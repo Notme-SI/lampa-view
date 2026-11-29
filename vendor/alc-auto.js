@@ -3248,6 +3248,28 @@
   }
   try { Lampa.Player.listener.follow('destroy', function () { playingNow = null; }); } catch (e) {}
 
+  function playWithIosInfuse(data, alive, play) {
+    if (!Lampa.Platform.is('apple') || (data.launch_player || Lampa.Storage.field('player')) !== 'infuse' ||
+        typeof data.minimalExternalPlaylist !== 'function') return play();
+    var resolver, timer, ready = false, requested = false, sent = false;
+    function send() {
+      if (!ready) { requested = true; return; }
+      if (sent) return;
+      sent = true;
+      clearTimeout(timer);
+      try {
+        var portable = resolver && resolver.list();
+        if (portable) data.playlist = portable;
+      } catch (e) {}
+      if (resolver) resolver.cancel();
+      if (alive()) play();
+    }
+    try { resolver = data.minimalExternalPlaylist(send); } catch (e) {}
+    ready = true;
+    if (!resolver || requested) send();
+    else timer = setTimeout(send, EXT_PL_WAIT);
+  }
+
   Playback.prototype.start = function (episode, episodes) {
     var self = this;
     primeVideo();   // still inside the tap (a screen's episode / voice): the player's element may play later
@@ -3271,12 +3293,14 @@
       }
       setMulti(self, episode);
       hidden(first, 'alc_pb', self);   // an external player gets the season's links (extPlaylist)
-      Lampa.Player.play(first);
-      registerPlaying(self, episode);
-      self.verifySoon(episode);
-      if (playlist.length) Lampa.Player.playlist(playlist);
-      if (r.from) self.seekInto(r.from, episode);
-      else if (self.restart) seekOnce(0);   // watched to the end: again from the start, not at the credits
+      playWithIosInfuse(first, alive, function () {
+        Lampa.Player.play(first);
+        registerPlaying(self, episode);
+        self.verifySoon(episode);
+        if (playlist.length) Lampa.Player.playlist(playlist);
+        if (r.from) self.seekInto(r.from, episode);
+        else if (self.restart) seekOnce(0);   // watched to the end: again from the start, not at the credits
+      });
     });
   };
 
@@ -6666,7 +6690,7 @@
   // internals for test harnesses (classifier / UI tests)
   window.alc_auto_debug = { classify: classify, saveChoice: saveChoice, Session: Session, Playback: Playback, TitleModel: TitleModel, quickStart: quickStart, quickPlan: quickPlan, labelButton: labelButton, pressButton: pressButton,
     withServer: withServer, serverCands: function () { return packSrv().cands(SCRIPT_ORIGIN); }, ownBase: ownBase, pickTrack: pickTrack, fixTrack: fixTrack, playTrack: playTrack, lang2: lang2,
-    extPlaylist: extPlaylist, obtainSession: obtainSession, srcOff: srcOff, sourcesMenu: sourcesMenu, srv: srv, base: function () { return BASE; },
+    extPlaylist: extPlaylist, playWithIosInfuse: playWithIosInfuse, obtainSession: obtainSession, srcOff: srcOff, sourcesMenu: sourcesMenu, srv: srv, base: function () { return BASE; },
     downWhy: downWhy, spdOptions: spdOptions, spdMeasure: spdMeasure, spdSwitch: spdSwitch, speedCheck: speedCheck, speed: function () { return spdLast; },
     spdKey: spdKey, spdHosts: function () { return spdHosts; }, notSourceAnswer: notSourceAnswer, eventSources: eventSources,
     playingOurs: playingOurs, subsLang: subsLang, hosts: function () { return hosts; }, getJSON: getJSON, hostKey: hostKey, retryAfter: retryAfter,

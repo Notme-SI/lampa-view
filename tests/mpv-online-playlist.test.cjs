@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),native=require('./fixtures/native-lampa.cjs'),until=require('./fixtures/until.cjs');
-test('desktop resolves lazy episodes on both sides while Android retains its eight-ahead policy',async()=>{
+test('desktop and iOS resolve online playlists while Android retains its eight-ahead policy',async()=>{
  const n=await native({built:true}),{w}=n;
  try{
   let requests=[],active=0,maximum=0;w.XMLHttpRequest=class{open(method,url){this.url=url;}setRequestHeader(){}getResponseHeader(){return null;}send(){requests.push(this.url);maximum=Math.max(maximum,++active);this.status=200;this.responseText=JSON.stringify({url:'https://stream.test/episode-'+new URL(this.url).searchParams.get('e')+'.mp4'});w.setTimeout(()=>{active--;this.onload();},0);}};
@@ -27,6 +27,18 @@ test('desktop resolves lazy episodes on both sides while Android retains its eig
   context.window=context;
   vm.runInNewContext(fs.readFileSync(require.resolve('../plugins/mpvplus-ios.js'),'utf8'),context);
   selected.minimalExternalPlaylist=resolve=>w.alc_auto_debug.extPlaylist(selected,resolve,{previous:true});
+  const infuse={...selected};
+  let handedOff=false;
+  const platform=L.Platform.is;
+  L.Platform.is=name=>name==='apple';
+  infuse.launch_player='infuse';
+  infuse.minimalExternalPlaylist=resolve=>w.alc_auto_debug.extPlaylist(infuse,resolve,{previous:true});
+  w.alc_auto_debug.playWithIosInfuse(infuse,()=>true,()=>{handedOff=true;});
+  assert.equal(handedOff,false,'Infuse receives ready URLs before launch');
+  await until(()=>handedOff,'the native Infuse launch boundary');
+  assert.deepEqual(Array.from(infuse.playlist,item=>item.episode),episodes.map(ep=>ep.e));
+  assert.equal(infuse.playlist[11].url,infuse.url);
+  L.Platform.is=platform;
   const original=[selected,{episode:13,url:()=>{}}];
   L.Player.play(selected);
   L.Player.playlist(original);
