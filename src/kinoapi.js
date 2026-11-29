@@ -108,7 +108,7 @@ export default function kinoapi(L){
  }
  function refresh(){blocked=0;clear();const controller=L.Controller && L.Controller.enabled && L.Controller.enabled();if(L.Settings && L.Settings.update && controller && /^settings/.test(controller.name))L.Settings.update();}
  function input(){
-  L.Input.edit({title:t('KinoAPI · Ключ API'),value:key(),free:true,nosave:true,nomic:true},value=>{
+  L.Input.edit({name:'minimal_kinoapi',title:t('KinoAPI · Ключ API'),value:key(),free:true,nosave:true,nomic:true},value=>{
    // Keep the existing key name so native settings backups restore older installations too.
    const clean=String(value||'').trim();L.Storage.set(KEY,clean);L.Storage.set('minimal_kinoapi_enabled',!!clean);refresh();
   });

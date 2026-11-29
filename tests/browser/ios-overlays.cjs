@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {chromium, webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {setup} = require('../fixtures/native-browser.cjs');
@@ -61,6 +62,7 @@ async function check(browser, engine, standalone) {
     const activate = locator => engine === chromium ? locator.tap() : locator.dispatchEvent('click');
     const input = page.locator('.settings-input .simple-keyboard-input');
     const save = page.locator('.settings-input .simple-keyboard-buttons__enter');
+    const cancel = page.locator('.settings-input .simple-keyboard-buttons__cancel');
     const hit = node => node.evaluate(element => {
       const rect = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
@@ -81,6 +83,18 @@ async function check(browser, engine, standalone) {
         throw new Error(error.message + JSON.stringify({engine: engine.name(), open, standalone, state}));
       });
     };
+    const enterValue = async value => {
+      assert.equal(await page.locator('.settings-input.pt-unified-input[role=dialog]').count(), 1);
+      assert.ok(await hit(input), 'The dialog must receive pointer input above the settings or extension list');
+      await input.focus();
+      assert.equal(await input.evaluate(node => node === document.activeElement), true);
+      await keyboard(true);
+      await input.fill('');
+      await input.pressSequentially(value.slice(0, 4));
+      await page.keyboard.insertText(value.slice(4));
+      assert.equal(await input.inputValue(), value);
+      assert.ok(await hit(input) && await hit(save) && await hit(cancel), 'The visible viewport fits the field and both actions');
+    };
 
     await activate(page.locator('.navigation-bar [data-action=settings]'));
     await page.waitForSelector('body.settings--open');
@@ -89,16 +103,8 @@ async function check(browser, engine, standalone) {
       const row = page.locator('.settings__content [data-name=' + name + ']');
       await row.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
       await input.waitFor();
-      assert.equal(await page.locator('.settings-input.pt-unified-input[role=dialog]').count(),1);
       assert.ok((await page.locator('.settings-input__title').textContent()).trim().length>0);
-      assert.ok(await hit(input), 'Settings must not intercept the URL field');
-      await input.focus();
-      assert.equal(await input.evaluate(node => node === document.activeElement), true);
-      await keyboard(true);
-      await input.fill(url.slice(0, -3));
-      await page.keyboard.insertText('.js');
-      assert.equal(await input.inputValue(), url);
-      assert.ok(await hit(save), 'Save stays reachable while the keyboard is visible');
+      await enterValue(url);
       if (blur) {
         await input.blur();
         await keyboard(false);
@@ -112,31 +118,73 @@ async function check(browser, engine, standalone) {
     const urlRow=page.locator('.settings__content [data-name=torrserver_url]');
     await urlRow.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
     await input.fill('discarded');
-    await activate(page.locator('.settings-input .simple-keyboard-buttons__cancel'));
+    await activate(cancel);
     await input.waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>Lampa.Storage.get('torrserver_url')),url);
     const saved='https://saved.example.invalid/';
     await page.evaluate(saved=>Lampa.Storage.set('setting_member',[saved]),saved);
-    await urlRow.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
-    await activate(page.locator('.settings-input button.settings-input__links'));
-    const selected=page.locator('.selectbox-item').filter({hasText:saved});
-    await selected.waitFor();assert.ok(await hit(selected),'Saved URL choices stay above the common dialog');
-    await selected.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
-    await input.waitFor({state:'visible'});
-    assert.equal(await input.inputValue(),saved);
-    await activate(save);await input.waitFor({state:'detached'});
-    assert.equal(await page.evaluate(()=>Lampa.Storage.get('torrserver_url')),saved);
+    for (const name of ['torrserver_url', 'torrserver_url_two']) {
+      await page.locator('.settings__content [data-name=' + name + ']').evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
+      await activate(page.locator('.settings-input button.settings-input__links'));
+      const selected=page.locator('.selectbox-item').filter({hasText:saved});
+      await selected.waitFor();assert.ok(await hit(selected),'Saved URL choices stay above the common dialog');
+      await selected.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
+      await input.waitFor({state:'visible'});
+      assert.equal(await input.inputValue(),saved);
+      assert.equal(await page.evaluate(name => Lampa.Storage.get(name), name), url);
+      await activate(save);await input.waitFor({state:'detached'});
+      assert.equal(await page.evaluate(name => Lampa.Storage.get(name), name), saved);
+    }
     await page.evaluate(() => Lampa.Settings.create('minimal_settings_services'));
     await page.locator('.settings__content [data-name=minimal_kinoapi]').evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     await input.waitFor();
-    assert.equal(await page.locator('.settings-input.pt-unified-input').count(),1);
     assert.equal(await page.locator('.settings-input button.settings-input__links').count(),0,'API key never appears in saved URL controls');
-    assert.ok(await hit(input), 'Settings must not intercept the plugin API field');
-    await input.fill('test-key');
+    await enterValue('test-key');
     await activate(save);
     await input.waitFor({state: 'detached'});
     assert.equal(await page.evaluate(() => Lampa.Storage.get('lampa_view_kinoapi_key')), 'test-key');
+    await keyboard(false);
+    await page.locator('.settings__content [data-name=minimal_trakt_client_id]').evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
+    await enterValue('test-trakt-client');
+    await activate(save);
+    await input.waitFor({state: 'detached'});
+    assert.equal(await page.evaluate(() => Lampa.Storage.get('minimal_trakt_client_id')), 'test-trakt-client');
+    await keyboard(false);
     await page.evaluate(() => Lampa.Controller.toggle('content', true));
+
+    // The production entry is gated by a CUB session. Exercise the same native textarea parameters offline.
+    await page.evaluate(() => {
+      Lampa.Input.edit({title: 'Тестовый комментарий', value: '', nosave: true, textarea: true, align: 'top', keyboard: 'integrate'}, value => {
+        window.qaComment = value;
+        Lampa.Controller.toggle('content');
+      });
+    });
+    const textarea = page.locator('.pt-unified-input textarea.simple-keyboard-input');
+    await textarea.focus();
+    await keyboard(true);
+    await textarea.fill('Первая строка');
+    await textarea.press('Enter');
+    await page.keyboard.insertText('Вторая строка');
+    assert.equal(await textarea.inputValue(), 'Первая строка\nВторая строка');
+    assert.ok(await hit(textarea) && await hit(save));
+    await activate(save);
+    await textarea.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(() => qaComment), 'Первая строка\nВторая строка');
+    await keyboard(false);
+    await page.evaluate(() => {
+      Lampa.Input.edit({title:'Тестовый PIN', value:'', free:true, nosave:true, layout:'nums', keyboard:'lampa', password:true}, value => {
+        window.qaPin = value;
+        Lampa.Controller.toggle('content');
+      });
+    });
+    await input.waitFor();
+    assert.equal(await input.getAttribute('type'), 'password');
+    assert.equal(await input.getAttribute('inputmode'), 'numeric');
+    assert.equal(await page.locator('.pt-unified-input .settings-input__input').isVisible(), false);
+    await input.fill('718625');
+    await activate(cancel);
+    await input.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(() => qaPin), '');
 
     await page.evaluate(() => {
       document.body.appendChild(Lampa.Search.render(true));
@@ -159,17 +207,33 @@ async function check(browser, engine, standalone) {
     assert.ok(await hit(extensionsBack));
     const add = page.locator('.extensions__block-add');
     await add.waitFor();
+    const extensionsController = await page.evaluate(() => Lampa.Controller.enabled().name);
     await add.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     await input.waitFor();
-    assert.ok(await hit(input));
-    await input.fill(url);
+    assert.equal(await page.locator('.settings-input button.settings-input__links').count(), 0);
+    await enterValue(url);
+    await activate(cancel);
+    await input.waitFor({state: 'detached'});
+    await keyboard(false);
+    assert.equal(await page.evaluate(() => window.qaPlugin), undefined);
+    assert.equal(await page.evaluate(() => Lampa.Controller.enabled().name), extensionsController);
+    await add.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
+    await enterValue(url);
+    const card = await page.locator('.pt-unified-input .settings-input__content').boundingBox();
+    assert.ok(card.height < 300, 'Plugin URL uses a compact card with the keyboard open');
+    if (process.env.LAMPA_QA_OUTPUT && engine === webkit && !standalone) {
+      fs.mkdirSync(process.env.LAMPA_QA_OUTPUT, {recursive: true});
+      await page.screenshot({path: path.join(process.env.LAMPA_QA_OUTPUT, 'iphone-webkit-plugin.png')});
+    }
     await activate(save);
     await input.waitFor({state: 'detached'});
     assert.equal(await page.evaluate(() => qaPlugin?.url), url);
+    assert.equal(await page.evaluate(() => Lampa.Controller.enabled().name), extensionsController);
+    await keyboard(false);
     await activate(extensionsBack);
     await extensionsBack.waitFor({state: 'detached'});
     assert.deepEqual(errors, []);
-    console.log(engine.name(), standalone ? 'Home Screen' : 'Safari', 'URL save, search Back, extension installation and Back passed');
+    console.log(engine.name(), standalone ? 'Home Screen' : 'Safari', 'compact editors, multiline entry, keyboard viewport, saved links, confirmation and Back passed');
   } finally {
     await context.close();
   }

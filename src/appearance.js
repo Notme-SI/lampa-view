@@ -44,7 +44,7 @@ export function darkAccentSetting(L){
   onRender:item=>item.find('.settings-param__name').after('<div class="settings-param__value">'+darkAccent(L)+'</div>'),
   onChange:()=>{
    if(themeValue(L.Storage.get('lampa_view_theme','minimal'))!=='minimal')return;
-   L.Input.edit({title:t(label),value:darkAccent(L),free:true,nosave:true,nomic:true},value=>{
+   L.Input.edit({name:accentKey,title:t(label),value:darkAccent(L),free:true,nosave:true,nomic:true},value=>{
     const raw=String(value ?? '').trim(),color=normalizeAccent(raw);
     if(raw && !color){L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));return;}
     L.Storage.set(accentKey,color || defaultAccent);

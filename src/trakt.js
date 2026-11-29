@@ -188,7 +188,7 @@ export default function installTrakt(L){
    item.find('.settings-param__value').text(client());
   },
   onChange(){
-   L.Input.edit({title:'Trakt · Client ID',value:client(),free:true,nosave:true,nomic:true},value=>{
+   L.Input.edit({name:'minimal_trakt_client_id',title:'Trakt · Client ID',value:client(),free:true,nosave:true,nomic:true},value=>{
     const id=String(value || '').trim();
     L.Storage.set('minimal_trakt_client_id',id);L.Storage.set('minimal_trakt_enabled',!!id);
     clear();cache.clear();refresh();

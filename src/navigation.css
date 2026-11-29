@@ -402,14 +402,19 @@ body.lampa_view .settings-input.pt-unified-input {
 body.lampa_view .pt-unified-input .settings-input__content {
  position:relative;inset:auto;transform:none;width:min(100%,38em);min-width:0;max-width:100%;
  margin:auto;padding:1em;box-sizing:border-box;border:1px solid var(--pt-line);border-radius:1em;
- background:var(--pt-panel-solid,#171717);overflow:visible
+ overflow:visible
 }
-body.lampa_view.pt-theme-glass .settings-input.pt-unified-input .settings-input__content {background:var(--pt-panel-solid,#171717)!important}
-body.lampa_view .pt-unified-input .settings-input__title {margin:0 0 .6em;overflow-wrap:anywhere}
-body.lampa_view .pt-unified-input button.settings-input__links {display:inline-block;margin-top:.65em;font:inherit;color:var(--pt-accent,#fff)}
-body.lampa_view .pt-unified-input-actions {display:flex;justify-content:flex-end;gap:.5em;margin-top:.65em}
-body.lampa_view .pt-unified-input-actions>button {font:inherit;color:inherit;background:var(--pt-panel);padding:.5em .8em;border:1px solid var(--pt-line);border-radius:.5em}
-body.lampa_view .pt-unified-input-actions>button:focus-visible {outline:2px solid var(--pt-accent,#fff)}
+body.lampa_view .pt-unified-input .settings-input__title {margin-bottom:.35em;overflow-wrap:anywhere}
+body.lampa_view .pt-unified-input .simple-keyboard-input {min-width:0}
+body.lampa_view .pt-unified-input input.simple-keyboard-input {height:1.65em}
+body.lampa_view.pt-mobile .pt-unified-input input.simple-keyboard-input {min-height:44px}
+body.lampa_view .pt-unified-input textarea.simple-keyboard-input {max-height:min(11em,36vh);overflow:auto}
+body.lampa_view .pt-unified-input .pt-unified-input-actions {display:flex;justify-content:flex-start;gap:1em;padding-top:.35em}
+body.lampa_view .pt-unified-input-actions>button {font-family:inherit;border:0}
+body.lampa_view .pt-unified-input-actions>.simple-keyboard-buttons__cancel:not(:hover):not(.focus) {background:transparent;color:var(--pt-muted)}
+body.lampa_view .pt-unified-input button.settings-input__links {display:block;width:100%;margin-top:.65em;font:inherit;color:var(--pt-text);border:1px solid var(--pt-shell-border)}
+body.lampa_view.pt-mobile .pt-unified-input button.selector {min-height:44px}
+body.lampa_view .pt-unified-input button.selector:is(.focus,:focus-visible) {outline:2px solid var(--pt-row-edge);outline-offset:-2px}
 body.lampa_view.selectbox--open:has(.settings-input.pt-unified-input) .selectbox {z-index:140!important}
 body.lampa_view.pt-cub-playlists-unavailable .menu__item:is([data-action="my_playlists"],[data-action="personal_playlists"],[data-action="cub_playlists"]) {display:none!important}
 /* The readable dialog and dock use the same viewport, including the iOS safe area. */
