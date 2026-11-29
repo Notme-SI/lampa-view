@@ -1,9 +1,9 @@
 {
   "version": 1,
   "shards": 64,
-  "records": 6394,
+  "records": 6395,
   "sources": {
-    "filmgrab": 4156,
+    "filmgrab": 4157,
     "kinoafisha": 1386,
     "bluscreens": 494,
     "kinomail": 257,
@@ -14,5 +14,5 @@
     "hsmedia": 1,
     "srtimes": 1
   },
-  "updated": "2026-11-28T12:02:35.077Z"
+  "updated": "2026-11-29T12:15:20.218Z"
 }
