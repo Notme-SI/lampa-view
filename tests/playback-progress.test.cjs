@@ -3,6 +3,47 @@ const {progressChannel}=require('../src/mpv-progress.cjs');
 function bundle(name){return esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/'+name+'.js')],bundle:true,write:false,format:'iife',globalName:'TestModule'}).outputFiles[0].text;}
 function events(){const hooks={};return {follow(name,fn){(hooks[name] ||= []).push(fn);},send(name,event){for(const fn of hooks[name] || [])fn(event);}};}
 
+test('automatic terminal skip saves confirmed completion and only follows the next-episode preference',async()=>{
+ const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  let item,nextEnabled=true,nextCount=0;const writes=[],media={currentTime:0,duration:1900};
+  const player={listener:events(),playdata:()=>item},video={listener:events(),video:()=>media};
+  const playlist={canNext:()=>true,next(){nextCount++;},position:()=>0};
+  const L={Player:player,PlayerVideo:video,PlayerPlaylist:playlist,Storage:{get:(key,def)=>def,field:key=>key==='playlist_next'&&nextEnabled}};
+  w.eval(bundle('playback-progress'));w.TestModule.default(L,()=>true);
+  function start(skip){
+   item={timeline:{hash:'fixture',handler:(percent,time,duration)=>writes.push({percent,time,duration})},segments:{duration_ms:1900000,skip}};
+   player.listener.send('start',item);
+  }
+  async function tick(from,to){media.currentTime=from;video.listener.send('timeupdate',{current:from,duration:1900});media.currentTime=to;await Promise.resolve();}
+  start([{start:1745,end:1896}]);await tick(1745,1745);assert.equal(nextCount,0);assert.ok(writes.every(x=>x.percent!==100));
+  await tick(1746,1896);assert.deepEqual(writes.at(-1),{percent:100,time:1900,duration:1900});assert.equal(nextCount,1);
+  await tick(1747,1896);assert.equal(nextCount,1,'Duplicate media updates do not skip two episodes');
+  start([{start:20,end:80}]);await tick(20,80);assert.equal(nextCount,1,'An intro is not credited as an episode');
+  nextEnabled=false;start([{start:1745,end:1896}]);await tick(1745,1896);
+  assert.deepEqual(writes.at(-1),{percent:100,time:1900,duration:1900});assert.equal(nextCount,1);
+ }finally{w.close();}
+});
+
+test('an explicit valid closing skip finishes without auto-next, unlike opening, pause or a normal seek',()=>{
+ const dom=new JSDOM('<div class="player"><button class="player-skip"></button></div>',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  let called=0,playing;const writes=[],media={currentTime:0,duration:1900};
+  const player={listener:events(),playdata:()=>playing},video={listener:events(),video:()=>media};
+  const playlist={canNext:()=>true,next(){called++;},position:()=>0};
+  const L={Player:player,PlayerVideo:video,PlayerPlaylist:playlist,Storage:{get:()=> 'user',field:()=>false}};
+  w.eval(bundle('playback-progress'));w.TestModule.default(L,()=>true);
+  playing={timeline:{hash:'fixture',handler:(percent,time,duration)=>writes.push({percent,time,duration})},segments:{duration_ms:1900000,skip:[{start:1745,end:1896}]}};
+  player.listener.send('start',playing);assert.deepEqual(writes,[]);
+  media.currentTime=1745;video.listener.send('timeupdate',{current:1745,duration:1900});
+  video.listener.send('pause',{});assert.ok(writes.every(x=>x.percent!==100));assert.equal(media.currentTime,1745);
+  media.currentTime=1200;video.listener.send('timeupdate',{current:1200,duration:1900});assert.equal(called,0);
+  const button=w.document.querySelector('.player-skip');button.addEventListener('hover:enter',()=>playlist.next());
+  media.currentTime=1746;button.dispatchEvent(new w.Event('hover:enter',{bubbles:true}));
+  assert.equal(media.currentTime,1896);assert.deepEqual(writes.at(-1),{percent:100,time:1900,duration:1900});assert.equal(called,0);
+ }finally{w.close();}
+});
+
 test('torrent auto-next callback keeps episode identity through an old native host and page restart',async()=>{
  const native=require('./fixtures/native-lampa.cjs');
  const card={id:95403,name:'Периферийные устройства',original_name:'The Peripheral',source:'tmdb',media_type:'tv'};

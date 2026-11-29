@@ -3,6 +3,7 @@ import {completedSeason,episodeCaption,watchClock} from './series-status.js';
 import {WATCHED_PERCENT} from './watch-threshold.js';
 import watchHistory,{latestEpisode} from './watch-history.js';
 import {broadcastEpisode} from './anime-index.js';
+import {bindBookmark} from './favorite-menu.js';
 
 export function watchSummary(L,card,online,entry){
  const series=card.media_type!=='movie' && !!(card.name || card.original_name || card.first_air_date || card.media_type==='tv');
@@ -75,6 +76,7 @@ export function onlineButton(root){
 export function watchActions(L,root,card,link){
  const buttons=root.querySelector('.full-start-new__buttons'),play=buttons?.querySelector('.button--play');
  const info=root.querySelector('.full-start-new__right');if(!play || !info)return;
+ const unbindBookmark=bindBookmark(L,root,card);
  const $=window.jQuery;
  const history=watchHistory(L),status=document.createElement('div'),chip=document.createElement('button');
  const episode=document.createElement('span'),state=document.createElement('span');
@@ -144,6 +146,7 @@ export function watchActions(L,root,card,link){
   link.use({
    onToggle:updateStatus,
    onDestroy(){
+    unbindBookmark?.();
     unsubscribe();
     L.Listener?.remove?.('state:changed',stateChanged);
     L.Timeline?.listener?.remove?.('update',updateStatus);

@@ -89,6 +89,8 @@ async function check(browser, engine, standalone) {
       const row = page.locator('.settings__content [data-name=' + name + ']');
       await row.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
       await input.waitFor();
+      assert.equal(await page.locator('.settings-input.pt-unified-input[role=dialog]').count(),1);
+      assert.ok((await page.locator('.settings-input__title').textContent()).trim().length>0);
       assert.ok(await hit(input), 'Settings must not intercept the URL field');
       await input.focus();
       assert.equal(await input.evaluate(node => node === document.activeElement), true);
@@ -107,9 +109,28 @@ async function check(browser, engine, standalone) {
       assert.equal(await page.locator('body.settings--open').count(), 1);
       await keyboard(false);
     }
+    const urlRow=page.locator('.settings__content [data-name=torrserver_url]');
+    await urlRow.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
+    await input.fill('discarded');
+    await activate(page.locator('.settings-input .simple-keyboard-buttons__cancel'));
+    await input.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>Lampa.Storage.get('torrserver_url')),url);
+    const saved='https://saved.example.invalid/';
+    await page.evaluate(saved=>Lampa.Storage.set('setting_member',[saved]),saved);
+    await urlRow.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
+    await activate(page.locator('.settings-input button.settings-input__links'));
+    const selected=page.locator('.selectbox-item').filter({hasText:saved});
+    await selected.waitFor();assert.ok(await hit(selected),'Saved URL choices stay above the common dialog');
+    await selected.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
+    await input.waitFor({state:'visible'});
+    assert.equal(await input.inputValue(),saved);
+    await activate(save);await input.waitFor({state:'detached'});
+    assert.equal(await page.evaluate(()=>Lampa.Storage.get('torrserver_url')),saved);
     await page.evaluate(() => Lampa.Settings.create('minimal_settings_services'));
     await page.locator('.settings__content [data-name=minimal_kinoapi]').evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     await input.waitFor();
+    assert.equal(await page.locator('.settings-input.pt-unified-input').count(),1);
+    assert.equal(await page.locator('.settings-input button.settings-input__links').count(),0,'API key never appears in saved URL controls');
     assert.ok(await hit(input), 'Settings must not intercept the plugin API field');
     await input.fill('test-key');
     await activate(save);

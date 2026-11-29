@@ -54,7 +54,7 @@ export default function fitRail(line,root,card,state,enabled,layout){
  root.style.removeProperty('--minimal-poster-width');
  const target=parseFloat(getComputedStyle(card).width),padding=getComputedStyle(content),second=card.nextElementSibling;
  const trailingMargin=parseFloat(getComputedStyle(card).marginRight)||0;
- let gap=second?.matches('.card')?(parseFloat(getComputedStyle(second).marginLeft)||0)+trailingMargin:font;
+ let gap=mode!=='mobile' && second?.matches('.card')?(parseFloat(getComputedStyle(second).marginLeft)||0)+trailingMargin:font;
  const inset=parseFloat(padding.paddingLeft)||0,available=viewWidth-inset-(parseFloat(padding.paddingRight)||0);
  // The next offscreen poster starts after the right focus gutter.
  // At 4K the gutter can exceed the fixed gap and expose a thin strip.
@@ -79,6 +79,7 @@ export default function fitRail(line,root,card,state,enabled,layout){
  const width=Math.floor((available-(count-1)*gap)/count*64)/64;
  if(width<=0)return;
  root.style.setProperty('--minimal-poster-width',width+'px');
+ if(mode==='mobile')document.body.style.setProperty('--pt-mobile-library-poster-width',width+'px');
  root.style.setProperty('--pt-more-gap',Math.max(0,gap-trailingMargin)+'px');
  root.style.setProperty('--minimal-poster-gap',Math.max(0,gap-trailingMargin)+'px');
  root.classList.add('minimal-posters-sized');

@@ -8,6 +8,7 @@ import {namedSeason} from './episode-metadata.js';
 import {animeSeasonTitle,groupedAnimeRelease} from './anime-release.js';
 import {animeBroadcastRanges,animeTarget,broadcastEpisode} from './anime-index.js';
 import {isAnime} from './metadata.js';
+import watchHistory,{latestEpisode} from './watch-history.js';
 const day=value=>String(value || '').slice(0,10);
 function absoluteAnimeId(card){
  const target=animeTarget(card);
@@ -101,7 +102,16 @@ function watchFooter(L,node,data,series){
   slot.removeAttribute('data-watch-state');
  }
  const state=window.LampaView && window.LampaView.online;
- const shared=series && state && state.lastWatched?state.lastWatched(data):null;
+ const shared=series?latestEpisode(data,state,data.watch_history || watchHistory(L).entry(data)):null;
+ const savedBadge=node.querySelector('.pt-card-watch__episode-only');
+ if(series && shared && !shared.hash){
+  if(wrap)wrap.classList.add('pt-card-watch--empty');clearProgress();
+  const coords=broadcastEpisode(data,shared.season,shared.episode),badge=savedBadge || document.createElement('div');
+  badge.className='pt-card-watch__badge pt-card-watch__episode-only';badge.textContent=episodeCaption(coords.season,coords.episode);
+  if(!savedBadge)node.querySelector('.card__view')?.appendChild(badge);
+  slot.classList.add('pt-card-watch--has-progress');return;
+ }
+ savedBadge?.remove();
  const target=shared;
  const title=data.original_title || data.original_name || data.title || data.name || '';
  const targetHash=target && (target.season!==shared.season || target.episode!==shared.episode)?L.Utils.hash([target.season,target.season>10?':':'',target.episode,title].join('')):shared && shared.hash;

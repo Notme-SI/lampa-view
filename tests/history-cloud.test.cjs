@@ -84,6 +84,25 @@ test('a later cloud episode can replace stale coordinates without borrowing a ti
   assert.deepEqual({...latestEpisode(card,online,entry)},{season:2,episode:7});
   assert.equal(latestEpisode(card,online,{...entry,watched_at:'2026-11-25T06:00:00Z'}),local);
   assert.equal(latestEpisode(card,online,{...entry,last:{season:2,episode:6}}),local);
+  const confirmed={found:true,hash:'e7',time:145,percent:6,duration:2400};
+  online.reader=()=>((season,episode)=>{assert.equal(season,2);assert.equal(episode,7);return confirmed;});
+  assert.deepEqual({...latestEpisode(card,online,entry)},{...confirmed,season:2,episode:7});
+ }finally{w.close();}
+});
+
+test('a confirmed episode without a timecode appears in both history posters and card details',()=>{
+ const d=new JSDOM('<div class="card focus"><div class="card__view"></div></div>',{runScripts:'outside-only'}),w=d.window;
+ try{
+  const entry={last:{season:2,episode:3},watched_at:'2026-11-29T17:00:00Z'};
+  const card={id:81,name:'Series',media_type:'tv',watch_history:entry};
+  const online={lastWatched:()=>null,reader:()=>()=>({found:false})};w.LampaView={online};
+  const L={Storage:{get:(key,def)=>def},Utils:{hash:x=>x}};
+  const api=load(w,'series-status')(L,()=>{}),node=w.document.querySelector('.card');
+  api.track(node,card);api.paint(node);
+  const badge=node.querySelector('.pt-card-watch__episode-only');assert.ok(badge);
+  load(w,'watch-actions');const summary=w.Module.watchSummary(L,card,online,entry);
+  assert.equal(badge.textContent,summary.number);assert.equal(summary.label,summary.number);
+  assert.equal(summary.time,'');assert.equal(summary.complete,undefined);
  }finally{w.close();}
 });
 

@@ -134,7 +134,10 @@ export default function fillRows(L,enabled){
     };
   }
   let resize;
-  window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>lines.forEach((state,line)=>schedule(line,state.data)),150);});
+  window.addEventListener('resize',()=>{
+    clearTimeout(resize);document.body.style.removeProperty('--pt-mobile-library-poster-width');
+    resize=setTimeout(()=>lines.forEach((state,line)=>schedule(line,state.data)),150);
+  });
   document.addEventListener('minimal:hero-layout',()=>lines.forEach((state,line)=>schedule(line,state.data)));
   function resumeDeferred(){
     for(const line of deferred){const state=lines.get(line);if(state)schedule(line,state.data);}

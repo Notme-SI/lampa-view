@@ -7,6 +7,7 @@ import studioCatalogue from './studio-catalogue.js';
 import installI18n from './i18n.js';
 import {version} from '../package.json';
 import inputs from './inputs.js';
+import cubBackup from './cub-backup.js';
 import searchHistory from './search-history.js';
 import tmdbGet,{installTmdb,installFullGuard,installListGuard} from './tmdb.js';
 import {animeMode,isAnimeHome,SHIKI_WATCH} from './catalogue.js';
@@ -349,6 +350,7 @@ if (!ROOT.LampaView) {
     document.body.classList.toggle('pt-hero-page',active.component==='main' || anime);
     document.body.classList.toggle('pt-full',active.component==='full');
     document.body.classList.toggle('pt-favorites',/^(favorite|bookmarks)$/.test(active.component || ''));
+    document.body.classList.toggle('pt-viewing-library',/^(favorite|bookmarks|watch_history)$/.test(active.component || ''));
     $('.pt-topnav__item,.pt-mobile-nav__item').each(function() {this.classList.toggle('active', this.getAttribute('data-section') === section);});
   }
   function openCard(card) {
@@ -718,7 +720,7 @@ if (!ROOT.LampaView) {
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
     installI18n(L,P);
-    favoriteMenu(L,()=>yes('lampa_view_enabled'));
+    favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);
     artwork=installArtwork(L,()=>yes('lampa_view_enabled'));

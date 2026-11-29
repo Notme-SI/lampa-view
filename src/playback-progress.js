@@ -1,6 +1,19 @@
 import {identity} from './identity.cjs';
 import {linkFor,profileScope,torrentHash} from './timeline-meta.cjs';
 
+export function closingSegment(segments,duration,time){
+ if(!Array.isArray(segments?.skip) || !(duration>0) || !Number.isFinite(time))return null;
+ const reference=Number(segments.duration_ms)/1000 || duration;
+ for(const segment of segments.skip){
+  let start=Number(segment.start),end=Number(segment.end);
+  if(!Number.isFinite(start) || !Number.isFinite(end) || end<=start || start<reference*.7 || Math.abs(end-reference)>15)continue;
+  const slack=duration-reference,length=end-start;
+  if(slack>2){start=duration-length-(slack<length?Math.floor(slack*.3):0);end=duration;}
+  if(start>=duration*.7 && end>=duration-15 && time>=start && time<Math.min(end,duration)-.4)return {end:Math.min(end,duration)};
+ }
+ return null;
+}
+
 // Save the native player's measured position while it is still playing. Its
 // two-minute save interval can leave another screen/device on the last manual
 // mark. Never create progress merely because a file was opened.
@@ -126,6 +139,12 @@ export default function playbackProgress(L,enabled,torrents){
   if(!Number.isFinite(duration) || duration<=0)return;
   state.sample={percent:100,time:duration,duration};return save(state);
  }
+ function finishCredits(state,duration){
+  if(state.completedCredits || !complete(state,duration))return false;
+  state.completedCredits=true;
+  if(!state.torrent)state.video.viewed?.(Math.round(duration));
+  return true;
+ }
  const playlistControl=L.PlayerPlaylist;
  function creditAction(event){
   if(!current || !active() || !event.target?.closest?.('.player .player-skip:not(.hide):not(.player-skip--preview)'))return;
@@ -137,10 +156,20 @@ export default function playbackProgress(L,enabled,torrents){
   playlistControl.next=function(){
    // The native skip button invokes next() only for the closing segment.
    // An intro skip seeks inside the current file instead.
-   if(skipPressed && current && playlistControl.canNext?.()){
-    const video=playlistControl.get?.()[playlistControl.position()+1];
+   if(skipPressed && current){
+    const state=current,element=L.PlayerVideo?.video?.(),duration=Number(element?.duration || state.sample?.duration);
+    const marker=closingSegment(state.video.segments,duration,Number(element?.currentTime));
+    const canNext=playlistControl.canNext?.(),advance=canNext && (!L.Storage?.field || L.Storage.field('playlist_next'));
+    if(marker && !advance && L.Player.playdata?.()===state.video){
+     // A confirmed final marker can finish the current episode even when
+     // auto-next is off (or there is no following file).
+     try{element.currentTime=marker.end;}catch{return;}
+     if(element.currentTime>=marker.end-.25)finishCredits(state,duration);
+     return;
+    }
+    const video=canNext && playlistControl.get?.()[playlistControl.position()+1];
     if(video && video!==current.video){
-     creditNext={video,state:current,duration:Number(media?.duration || current.sample?.duration)};
+     creditNext={video,state,duration};
     }
    }
    return next.apply(this,arguments);
@@ -169,9 +198,7 @@ export default function playbackProgress(L,enabled,torrents){
   listener.follow('start',video=>{
    save();
    const previous=creditNext;creditNext=null;
-   if(previous?.video===video && complete(previous.state,previous.duration) && !previous.state.torrent){
-    previous.state.video.viewed?.(Math.round(previous.duration));
-   }
+   if(previous?.video===video)finishCredits(previous.state,previous.duration);
    current=track(video);
    if(current)bindTorrent(current);
   });
@@ -209,7 +236,21 @@ export default function playbackProgress(L,enabled,torrents){
   current.sample={time:Math.min(time,duration),duration,percent:Math.min(100,Math.round(time/duration*100))};
   if(flush || !current.savedAt || Date.now()-current.savedAt>=10000)save(current,flush);
  }
- video?.follow?.('timeupdate',event=>position(event));
+ video?.follow?.('timeupdate',event=>{
+  position(event);
+  const state=current,element=L.PlayerVideo?.video?.(),time=Number(event?.current),duration=Number(event?.duration);
+  if(!state || !element || state.completedCredits || !active() || L.Player.playdata?.()!==state.video ||
+     L.Storage?.get?.('player_segments_skip','auto')!=='auto')return;
+  const credits=closingSegment(state.video.segments,duration,time);if(!credits)return;
+  // The native host dispatches its timeupdate immediately before checking
+  // segments. Only credit the episode after that handler actually seeks.
+  Promise.resolve().then(()=>{
+   if(current!==state || state.completedCredits || L.Player.playdata?.()!==state.video ||
+      element.currentTime<credits.end-.25 || element.currentTime-time<.4)return;
+   if(!finishCredits(state,duration))return;
+   if(L.Storage?.field?.('playlist_next') && playlistControl?.canNext?.() && !L.Select?.opened?.())playlistControl.next();
+  });
+ });
  video?.follow?.('pause',()=>{
   const element=L.PlayerVideo?.video?.();
   if(element && Number.isFinite(element.currentTime) && element.currentTime>0 && Number.isFinite(element.duration) && element.duration>0){

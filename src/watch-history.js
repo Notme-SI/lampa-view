@@ -16,7 +16,10 @@ export function latestEpisode(card,online,entry){
  const watchedAt=typeof date==='string' && !/^\d+$/.test(date)?Date.parse(date):Number(date);
  const timestamp=watchedAt>=1e9 && watchedAt<1e11?watchedAt*1000:watchedAt;
  // CUB can identify a later episode even when the device has not received its timecode.
- return !progress || timestamp>Number(progress.updated || 0)?{season,episode}:progress;
+ if(progress && !(timestamp>Number(progress.updated || 0)))return progress;
+ const saved=online?.reader?.(card)?.(season,episode);
+ if(saved?.found && (saved.time>0 || saved.percent>0))return {...saved,season,episode};
+ return {season,episode};
 }
 
 // Current CUB viewing history is separate from the old 'history' bookmark.
@@ -155,13 +158,13 @@ export default function watchHistory(L){
   cards(){ensure();return cloud?cloud.results:favorite?.get?.({type:'history'}) || [];},
   entry(card){
    ensure();
-   if(!cloud)return null;
+   if(!cloud)return card?.watch_history || null;
    const key=cardKey(card);
    for(const {result} of pages.values()){
     const entry=result.results.find(row=>cardKey(row)===key);
     if(entry)return entry.watch_history || null;
    }
-   return null;
+   return card?.watch_history || null;
   },
   status(){ensure();return {lastSuccess,failed,busy,cloud:!!scope && !!nativeHistory()};},
   subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
