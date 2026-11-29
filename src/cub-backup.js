@@ -4,14 +4,16 @@ const installed=new WeakSet();
 const portable=['plugins','language','tmdb_lang','source','setting_member','menu_sort','menu_hide','minimal_collections',
  'minimal_kinoapi_enabled','minimal_trakt_client_id','minimal_trakt_enabled','torrents_filter_data',
  'lampa_view_personal_scale','minimal_artwork_quality_choice'];
+// The three manual input fields are portable as exact top-level strings only.
+const manualCredentials=new Set(['lampa_view_kinoapi_key','torrserver_login','torrserver_password']);
 const nonPortable=/^(?:account(?:_|$)(?!use$)|favorite(?:_|$)|file_view(?:_|$)|search_history$|history(?:_|$)|online_(?:view|watched|last|quality)|torrents_view$|minimal_bookmark_hidden_|minimal_playback_links_|minimal_frame_catalogue_|minimal_series_release_|minimal_collection_rows_|user_clarifys$|device_name$|cloud_token$|developer_)/i;
 const transient=/(?:^|_)(?:cache|snapshot|session)(?:_|$)/i;
-const secret=/(?:^|_)(?:token|tokens|password|passwd|pwd|pin|secret|credential|credentials|authorization|cookie|api_key|apikey)(?:_|$)/i;
+const secret=/(?:^|_)(?:token|tokens|password|passwd|pwd|pin|secret|credential|credentials|authorization|cookies?|api_key|apikey|kinoapi_key)(?:_|$)/i;
 const settingsTypes=new Set(['input','select','toggle','trigger','add']);
 const normalize=key=>key.replace(/([a-z\d])([A-Z])/g,'$1_$2').replace(/[-.]/g,'_').toLowerCase();
 const excluded=key=>{
  const name=normalize(key);
- return nonPortable.test(name) || transient.test(name) || secret.test(name);
+ return manualCredentials.has(name) || nonPortable.test(name) || transient.test(name) || secret.test(name);
 };
 
 function portableUrl(value,server=false){
@@ -64,11 +66,13 @@ export function backupSettings(L){
  const data=Object.create(null);
  const names=L.Storage.keys?.() || Object.keys(window.localStorage);
  for(const key of names){
-  if(typeof key!=='string' || excluded(key) ||
-     !(keys.has(key) || /^minimal_catalogue_filters_(?:movie|tv|tvshow|cartoon|anime|dorama)$/.test(key)))continue;
+  if(typeof key!=='string')continue;
+  const manual=manualCredentials.has(key);
+  if(!manual && (excluded(key) ||
+     !(keys.has(key) || /^minimal_catalogue_filters_(?:movie|tv|tvshow|cartoon|anime|dorama)$/.test(key))))continue;
   const value=L.Storage.value?.(key) ?? window.localStorage.getItem(key);
   if(typeof value==='string'){
-   const filtered=portableValue(key,value);
+   const filtered=manual?value:portableValue(key,value);
    if(filtered!==undefined)data[key]=filtered;
   }
  }

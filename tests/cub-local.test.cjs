@@ -4,63 +4,113 @@ const bundle=name=>esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/'
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const json=x=>JSON.parse(JSON.stringify(x));
 
-test('native CUB Settings backup sends only portable configuration and still restores old and new payloads',async t=>{
- const n=await native({deferPlugin:true}),{L,w}=n;
+async function readBackup(w,file){
+ const text=await new Promise((resolve,reject)=>{
+  const read=new w.FileReader();read.onload=()=>resolve(read.result);read.onerror=reject;read.readAsText(file);
+ });
+ return JSON.parse(text);
+}
+
+function initAccount(L,w,id){
+ w.lampa_settings.account_use=true;w.lampa_settings.account_sync=true;
+ L.Storage.set('account',{token:'test-only-'+id,profile:{id,name:'Fixture'}});
+ L.Account.init();
+}
+
+async function selectBackup(L,w,kind){
+ L.Settings.create('account');
+ const button=w.jQuery('.settings--account-user-backup');assert.equal(button.length,1);
+ button.trigger('hover:enter');
+ const entries=L.Select.render().find('.selectbox-item');assert.ok(entries.length>=2);
+ entries.eq(kind).trigger('hover:enter');
+ await delay(220);
+ L.Select.render().find('.selectbox-item').first().trigger('hover:enter');
+ await delay(220);
+}
+
+test('native CUB Settings backs up manual credentials and safe configuration, and restores new and legacy payloads',async t=>{
+ let sent,restored;
+ const n=await native({built:true,prepare(w){
+  w.jQuery.ajax=options=>{sent=options;options.success?.({secuses:true});return w.jQuery.Deferred().resolve().promise();};
+  w.XMLHttpRequest=function(){assert.fail('This test must never open a real request');};
+ }}),{L,w}=n;
  try{
-  w.lampa_settings.account_use=true;w.lampa_settings.account_sync=true;
-  L.Account.init();
-  const data={account:{token:'test-only',profile:{id:2,name:'Fixture'}},account_use:true,language:'ru',torrserver_url:'http://fixture.invalid',
+  initAccount(L,w,2);
+  const manual={lampa_view_kinoapi_key:'https://fixture.invalid/?token=key-form',torrserver_login:'user-fixture-00',torrserver_password:'{"token":"выдуманный-пароль","number":"001"}'};
+  const excluded={account_user:{premium:'tomorrow'},account_token:'fixture',cloud_token:'fixture',session_token:'fixture',cookies:'fixture',
+   fixture_session:{items:[1]},fixture_cache:{items:[1,2]},fixture_api_key:'fixture',lampa_view_kinoapi_key_other:'fixture',
+   fixture_backup_snapshot:{items:[1]},torrserver_password_old:'fixture',minimal_frame_catalogue_v1:'x'.repeat(1_300_000),
+   favorite:{card:[{id:9}],history:[9]},file_view_2:{fixture:{time:731}},online_watched_last:{fixture:1},
+   search_history:['fixture'],recomends_list:[{id:5}],account_extensions:{data:[{code:'fixture'}]}};
+  const urls={torrserver_url:'http://fixture.invalid',torrserver_url_two:'http://secondary.fixture.invalid'};
+  const data={account_use:true,language:'ru',...urls,
    plugins:[{url:'https://fixture.invalid/plugin.js',status:1,source:'discarded cache',accessToken:'discarded token'},'https://fixture.invalid/private.js?token=fixture'],
    setting_member:['http://fixture.invalid','localhost:8090','https://fixture.invalid/?apikey=fixture'],
-   fixture_option:{mode:'compact',cache:[1],history:[2],account:{token:'fixture'},nested:{accessToken:'fixture',scale:1}},fixture_api_key:'fixture',
-   minimal_frame_catalogue_v1:'x'.repeat(1_300_000),fixture_cache:{items:[1,2]},
-   account_user:{premium:'tomorrow'},favorite:{card:[{id:9}],history:[9]},file_view_2:{fixture:{time:731}},
-   online_watched_last:{fixture:1},recomends_list:[{id:5}],account_extensions:{data:[{code:'fixture'}]}};
+   fixture_option:{mode:'compact',cache:[1],history:[2],account:{token:'fixture'},nested:{accessToken:'fixture',cookies:['fixture'],
+    lampa_view_kinoapi_key:'fixture',torrserver_login:'fixture',torrserver_password:'fixture',scale:1}},
+   fixture_private_url:'https://user-fixture:pass-fixture@private.invalid/',...excluded};
   L.SettingsApi.addComponent({component:'fixture',name:'Fixture'});
-  for(const name of ['fixture_option','fixture_cache','fixture_api_key'])L.SettingsApi.addParam({component:'fixture',param:{name,type:'input',default:''},field:{name}});
+  for(const name of ['fixture_option','fixture_cache','fixture_api_key','fixture_session','cookies','fixture_private_url','fixture_backup_snapshot',
+   'lampa_view_kinoapi_key_other','torrserver_password_old'])L.SettingsApi.addParam({component:'fixture',param:{name,type:'input',default:''},field:{name}});
   Object.entries(data).forEach(([key,value])=>L.Storage.set(key,value));
-  let sent;
-  w.jQuery.ajax=options=>{sent=options;options.success?.({secuses:true});return w.jQuery.Deferred().resolve().promise();};
-  w.eval(bundle('cub-backup'));w.TestModule.default(L);
-  const select=(kind)=>{
-   L.Settings.create('account');
-   const button=w.jQuery('.settings--account-user-backup');assert.equal(button.length,1);
-   button.trigger('hover:enter');
-   const entries=L.Select.render().find('.selectbox-item');assert.ok(entries.length>=2);
-   entries.eq(kind).trigger('hover:enter');
-   return delay(220).then(()=>L.Select.render().find('.selectbox-item').first().trigger('hover:enter'));
+  L.Input.edit=(options,submit)=>{
+   const key=options.name || 'lampa_view_kinoapi_key';assert.ok(key in manual);
+   submit(options.name?manual[key]:' '+manual[key]+' ');
   };
-  await select(0);await delay(220);
-  assert.equal(sent.type,'POST');assert.match(sent.url,/\/users\/backup\/export$/);assert.equal(sent.headers.token,'test-only');
-  const file=sent.data.get('file');assert.equal(file.name,'backup.json');assert.ok(file.size<1024);
+  L.Settings.create('minimal_settings_services');
+  const kino=w.jQuery('.settings [data-name="minimal_kinoapi"]');assert.equal(kino.length,1);kino.trigger('hover:enter');
+  L.Settings.create('server');
+  for(const name of ['torrserver_auth','torrserver_login','torrserver_password','torrserver_use_link']){
+   const row=w.jQuery('.settings [data-name="'+name+'"]');assert.equal(row.length,1,name);
+   if(name!=='torrserver_use_link')row.trigger('hover:enter');
+  }
+  L.Storage.set('torrserver_use_link','two');
+  for(const [key,value] of Object.entries(manual))assert.equal(L.Storage.value(key),value,key);
+  assert.equal(L.Storage.field('torrserver_auth'),true);
+  await selectBackup(L,w,0);
+  assert.equal(sent.type,'POST');assert.match(sent.url,/\/users\/backup\/export$/);assert.equal(sent.headers.token,'test-only-2');
+  const file=sent.data.get('file');assert.equal(file.name,'backup.json');assert.ok(file.size<16*1024);
   t.diagnostic('Synthetic configuration: '+file.size+' bytes JSON');
-  const content=await new Promise((yes,no)=>{const read=new w.FileReader();read.onload=()=>yes(read.result);read.onerror=no;read.readAsText(file);});
-  const exported=JSON.parse(content);
-  for(const name of ['account_use','language','torrserver_url','plugins','setting_member','fixture_option'])assert.ok(name in exported,name);
-  for(const name of ['account','account_user','minimal_frame_catalogue_v1','fixture_cache','fixture_api_key','file_view_2','online_watched_last','favorite','account_extensions','recomends_list'])assert.ok(!(name in exported),name);
+  const exported=await readBackup(w,file);
+  for(const name of ['account_use','language','plugins','setting_member','fixture_option','minimal_kinoapi_enabled','torrserver_auth'])assert.ok(name in exported,name);
+  for(const [key,value] of Object.entries({...manual,...urls,torrserver_use_link:'two'}))assert.equal(exported[key],value,key);
+  for(const name of [...Object.keys(excluded),'account','fixture_private_url'])assert.ok(!(name in exported),name);
   const installed=[{url:'https://fixture.invalid/plugin.js',status:1}];
   assert.deepEqual(JSON.parse(exported.plugins),installed);
   assert.deepEqual(JSON.parse(exported.setting_member),['http://fixture.invalid','localhost:8090']);
   assert.deepEqual(JSON.parse(exported.fixture_option),{mode:'compact',nested:{scale:1}});
   assert.equal(w.localStorage.getItem('minimal_frame_catalogue_v1').length,1_300_000);
+  restored=await native({deferPlugin:true});
+  const target=restored.L, win=restored.w;
+  initAccount(target,win,3);
+  for(const key of Object.keys(manual))assert.equal(win.localStorage.getItem(key),null);
   const updates=[];let restore=exported;
-  w.testNetwork=(url,ok)=>{if(/users\/backup\/import$/.test(url)){updates.push(url);ok({data:restore});}else ok({results:[]});};
-  w.localStorage.removeItem('plugins');
-  await select(1);await delay(180);
-  assert.equal(updates.length,1);assert.deepEqual(JSON.parse(L.Storage.value('plugins')),installed);
-  assert.deepEqual(JSON.parse(L.Storage.value('favorite')),data.favorite,'New copies leave existing timeline/favorites untouched');
+  win.testNetwork=(url,ok)=>{if(/users\/backup\/import$/.test(url)){updates.push(url);ok({data:restore});}else ok({results:[]});};
+  await selectBackup(target,win,1);
+  assert.equal(updates.length,1);assert.deepEqual(JSON.parse(target.Storage.value('plugins')),installed);
+  for(const [key,value] of Object.entries({...manual,...urls,torrserver_use_link:'two'}))assert.equal(target.Storage.value(key),value,key);
+  assert.equal(JSON.parse(target.Storage.value('account')).token,'test-only-3');
+  assert.equal(win.localStorage.getItem('file_view_2'),null);
+  assert.equal(JSON.parse(L.Storage.value('favorite')).history[0],9);
   restore={...exported,torrserver_url:'http://imported.invalid',menu_sort:'["Главная","История"]',
    favorite:'{"card":[{"id":19}],"history":[19]}',file_view_2:'{"legacy":{"time":731}}'};
-  await select(1);await delay(180);
-  assert.equal(updates.length,2);assert.equal(L.Storage.value('torrserver_url'),'http://imported.invalid');
-  assert.deepEqual(JSON.parse(L.Storage.value('menu_sort')),['Главная','История']);
-  assert.deepEqual(JSON.parse(L.Storage.value('favorite')).history,[19]);
-  assert.equal(JSON.parse(L.Storage.value('file_view_2')).legacy.time,731,'Historical backups still use the unmodified native importer');
+  await selectBackup(target,win,1);
+  assert.equal(updates.length,2);assert.equal(target.Storage.value('torrserver_url'),'http://imported.invalid');
+  assert.deepEqual(JSON.parse(target.Storage.value('menu_sort')),['Главная','История']);
+  assert.deepEqual(JSON.parse(target.Storage.value('favorite')).history,[19]);
+  assert.equal(JSON.parse(target.Storage.value('file_view_2')).legacy.time,731,'Historical backups still use the unmodified native importer');
+  L.Storage.set('torrserver_use_link','one');
+  L.Input.edit=(_options,submit)=>submit('');
+  L.Settings.create('server');w.jQuery('.settings [data-name="torrserver_password"]').trigger('hover:enter');
+  await selectBackup(L,w,0);
+  const cleared=await readBackup(w,sent.data.get('file'));
+  assert.equal(cleared.torrserver_use_link,'one');assert.equal(cleared.torrserver_login,manual.torrserver_login);
+  assert.equal(cleared.torrserver_password,'','An explicitly cleared credential survives backup as an empty string');
   const form=new w.FormData();form.append('file',new w.Blob(['unrelated']),'backup.json');
   w.jQuery.ajax({type:'POST',url:'https://unrelated.invalid/api/users/backup/export',data:form});assert.equal(sent.data,form);
-  const timeline={type:'POST',url:L.Account.Api.url()+'timeline/update',data:form,headers:{token:'test-only',profile:2}};
+  const timeline={type:'POST',url:L.Account.Api.url()+'timeline/update',data:form,headers:{token:'test-only-2',profile:2}};
   w.jQuery.ajax(timeline);assert.equal(sent,timeline,'Ordinary CUB sync keeps its original request, payload and headers');
- }finally{n.close();}
+ }finally{n.close();if(restored)restored.close();}
 });
 
 test('muted legacy duplicates survive a reload and a CUB refresh, and failed additions can be retried',async()=>{
