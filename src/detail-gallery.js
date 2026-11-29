@@ -1,5 +1,6 @@
 import {locale,text as t} from './i18n.js';
 import {frameLimit} from './gallery-frames.js';
+import {animeBroadcastRanges,broadcastEpisode} from './anime-index.js';
 
 function airDate(value){
  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));if(!match)return null;
@@ -8,13 +9,14 @@ function airDate(value){
 }
 export function nextDetailEpisode(card,book,now=new Date(),timetable=[]){
  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const ranges=animeBroadcastRanges(card || {});
  let next=null;
  for(const rows of [[card?.next_episode_to_air],book?.episodes,book?.episodes_original,timetable]){
   if(!Array.isArray(rows))continue;
   for(const row of rows){
    const date=airDate(row?.air_date);
    if(!date || date.date<today || String(row.season_number)==='0')continue;
-   const season=Number(row.season_number)||0,episode=Number(row.episode_number)||0;
+   const {season,episode}=broadcastEpisode(card,Number(row.season_number)||0,Number(row.episode_number)||0,ranges);
    if(!next || date.iso<next.iso || date.iso===next.iso && episode>0 &&
       (!next.episode || season<next.season || season===next.season && episode<next.episode))next={...date,season,episode};
   }

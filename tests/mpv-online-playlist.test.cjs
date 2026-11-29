@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),native=require('./fixtures/native-lampa.cjs'),until=require('./fixtures/until.cjs');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),native=require('./fixtures/native-lampa.cjs'),until=require('./fixtures/until.cjs');
 test('desktop resolves lazy episodes on both sides while Android retains its eight-ahead policy',async()=>{
  const n=await native({built:true}),{w}=n;
  try{
@@ -15,5 +15,30 @@ test('desktop resolves lazy episodes on both sides while Android retains its eig
   assert.deepEqual(Array.from(android.list(),x=>x.episode),[12,13,14,15,16,17,18,19,20]);
   assert.equal(requests.length,8);assert.deepEqual(n.errors,[]);
   requests=[];const cancelled=w.alc_auto_debug.extPlaylist(selected,()=>assert.fail('Cancelled resolver completed'),{previous:true});cancelled.cancel();await new Promise(r=>setTimeout(r,30));assert.equal(requests.length,4,'Only already-running requests survive cancellation');
+  let chooser,launched,continued;
+  const L=n.L,nativePlay=L.Player.play,nativePlaylist=L.Player.playlist;
+  L.Player.play=video=>continued=video;
+  L.Player.playlist=()=>{};
+  L.Select.show=options=>chooser=options;
+  L.Select.hide=()=>{};
+  L.Storage.set('player','mpvplus');
+  const context={Lampa:L,appready:true,URL,Blob,navigator:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)'},setTimeout,clearTimeout,
+   btoa:value=>Buffer.from(value,'binary').toString('base64'),location:{href:'https://lampa.test/',assign:url=>launched=url},alert:assert.fail};
+  context.window=context;
+  vm.runInNewContext(fs.readFileSync(require.resolve('../plugins/mpvplus-ios.js'),'utf8'),context);
+  selected.minimalExternalPlaylist=resolve=>w.alc_auto_debug.extPlaylist(selected,resolve,{previous:true});
+  const original=[selected,{episode:13,url:()=>{}}];
+  L.Player.play(selected);
+  L.Player.playlist(original);
+  await until(()=>!!chooser,'iOS playlist receiver chooser');
+  chooser.onSelect(chooser.items[0]);
+  const document=JSON.parse(Buffer.from(new URL(launched).searchParams.get('data'),'base64url').toString('utf8'));
+  assert.equal(document.items.length,24);
+  assert.equal(document.items[document.selected].episode,12);
+  assert.equal(document.items[23].url,'https://stream.test/episode-24.mp4');
+  chooser.onSelect(chooser.items[1]);
+  assert.equal(typeof continued.playlist[1].url,'function','The native choice keeps lazy callbacks');
+  L.Player.play=nativePlay;
+  L.Player.playlist=nativePlaylist;
  }finally{n.close();}
 });

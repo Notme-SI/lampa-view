@@ -1,5 +1,6 @@
 import {isAnime} from './metadata.js';
 import {locale,text as t} from './i18n.js';
+import {animeBroadcastRanges} from './anime-index.js';
 export function metadataText(value,language=locale()){
  const text=String(value || '').trim().replace(/[\u2013\u2014]/g,'-');
  return ['ru','uk','be','bg'].includes(language) && /[a-z\u0590-\u08ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/i.test(text) && !/[\u0400-\u04ff]/.test(text) && text.length>1?'':text;
@@ -38,10 +39,25 @@ export function absoluteSeasons(card,files){
 }
 export function groupBook(book,group){
  if(!book || !group)return null;
+ if(group.broadcast){
+  const rows=Object.entries(book).filter(([number])=>Number(number)>group.offset && Number(number)<=group.end);
+  return rows.length?Object.fromEntries(rows.map(([number,row])=>[number,{...row,lampa_grouped:true}])):null;
+ }
  if(group.coordinates){const keys=Object.keys(book).map(Number).sort((a,b)=>a-b),offset=group.coordinates[0].number-group.coordinates[0].episode,count=group.canonical_count,local=keys.length===count && keys.every((n,i)=>n===i+1),absolute=keys.length===count && keys.every((n,i)=>n===offset+i+1);if(!local && !absolute)return null;const result={};for(const row of group.coordinates){const episode=book[local?row.episode:row.number];if(!episode)return null;result[row.number]={...episode,lampa_grouped:true};}return result;}
  const rows=Object.values(book).sort((a,b)=>Number(a.episode_number)-Number(b.episode_number));
  if(rows.length!==group.count || !rows.every((e,i)=>Number(e.episode_number)===group.episodes[i]) && !rows.every((e,i)=>Number(e.episode_number)===i+1))return null;
  const result={};rows.forEach((e,i)=>result[group.episodes[i]]={...e,lampa_grouped:true});return result;
+}
+export function broadcastGroups(card,files){
+ const ranges=animeBroadcastRanges(card),numbers=[...new Set(files.map(Number))].sort((a,b)=>a-b);
+ const last=numbers[numbers.length-1];
+ if(ranges.length<2 || numbers.length<2 || numbers[0]<1 ||
+    last<=ranges[0].end || last>ranges[ranges.length-1].end ||
+    !numbers.every(Number.isSafeInteger))return null;
+ return ranges.flatMap(range=>{
+  const episodes=numbers.filter(number=>number>range.offset && number<=range.end);
+  return episodes.length?[{number:range.season,offset:range.offset,end:range.end,count:episodes.length,episodes,mal_id:range.mal,broadcast:true}]:[];
+ });
 }
 // Some dubs expose only an absolute tail or have gaps. Require numbers beyond
 // the first canonical season, so an ordinary local 1..N list is not reassigned.
@@ -184,12 +200,14 @@ export default function episodeMetadata(L,kino,anime){
   const nativeSeasons=(context && context.numbers || []).filter(number=>number>0);
   const partialAllowed=nativeSeasons.length<=1 && !(context && context.number>1);
   function fallback(){
+   const broadcast=partialAllowed && broadcastGroups(card,files);if(broadcast)return done(broadcast);
    const ready=absoluteSeasons(card,files);if(ready)return done(ready);
    if(!partialAllowed && (card.seasons || []).some(season=>season.season_number>0))return done(null);
    const id=Number(card.tmdb_id || card.id);
    if(!Number.isSafeInteger(id) || id<=0 || card.source==='minimal_shiki' && !card.tmdb_id || files.length<2)return done(null);
    request('tv/'+id+'?language='+encodeURIComponent(L.Storage.get('language','ru')),data=>{
     const value=data?{...card,...data,source:'tmdb',minimal_anime:true}:card;
+    const broadcast=partialAllowed && broadcastGroups(value,files);if(broadcast)return done(broadcast);
     const complete=data && absoluteSeasons(value,files);
     if(complete || !partialAllowed)return done(complete || null);
     const finish=groups=>done(groups || absoluteRangeSeasons(value,files) || null);

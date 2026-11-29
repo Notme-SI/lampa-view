@@ -2,16 +2,17 @@ import {text as lampaViewText,locale} from './i18n.js';
 import {completedSeason,episodeCaption,watchClock} from './series-status.js';
 import {WATCHED_PERCENT} from './watch-threshold.js';
 import watchHistory,{latestEpisode} from './watch-history.js';
+import {broadcastEpisode} from './anime-index.js';
 
 export function watchSummary(L,card,online,entry){
  const series=card.media_type!=='movie' && !!(card.name || card.original_name || card.first_air_date || card.media_type==='tv');
  const marks=L.Account?.Permit?.sync?L.Favorite?.cloud?.(card):L.Favorite?.check?.(card);
  const progress=series?latestEpisode(card,online,entry):online?.reader?.(card)(0,0);
- const episode=series && progress;
+ const episode=series && progress && broadcastEpisode(card,Number(progress.season),Number(progress.episode));
  const number=episode && Number(episode.episode)>0?episodeCaption(episode.season,episode.episode):'';
  const time=progress?.time>0?watchClock(progress.time):'';
  if(!series && (marks?.viewed || progress?.percent>=WATCHED_PERCENT))return {label:lampaViewText('Фильм просмотрен'),number,time,complete:'movie'};
- if(series && completedSeason(L,card,online,progress))return {label:lampaViewText('Сезон {0} просмотрен',[progress.season]),number,time,complete:'season'};
+ if(series && completedSeason(L,card,online,progress))return {label:lampaViewText('Сезон {0} просмотрен',[episode.season]),number,time,complete:'season'};
  if(progress?.percent>=WATCHED_PERCENT && number)return {label:lampaViewText('Просмотрено · {0}',[number]),number,time,complete:'episode'};
  if(progress && (number || time) && (progress.percent>0 || time)){
   const shown=online?.displayProgress?.(card,progress) || progress;

@@ -1,4 +1,5 @@
 import cardInfo from './card-info.js';
+import {animeBroadcastRanges,broadcastEpisode} from './anime-index.js';
 const instances=new WeakMap();
 const PAGE_TTL=30000;
 
@@ -6,7 +7,11 @@ export function latestEpisode(card,online,entry){
  const progress=online?.lastWatched?.(card);
  const season=Number(entry?.last?.season ?? 0),episode=Number(entry?.last?.episode);
  if(!Number.isInteger(season) || season<0 || !Number.isInteger(episode) || episode<1)return progress || null;
- if(progress && Number(progress.season)===season && Number(progress.episode)===episode)return progress;
+ if(progress){
+  const ranges=animeBroadcastRanges(card),stored=broadcastEpisode(card,Number(progress.season),Number(progress.episode),ranges);
+  const reported=broadcastEpisode(card,season,episode,ranges);
+  if(stored.season===reported.season && stored.episode===reported.episode)return progress;
+ }
  const date=entry.last.watched_at || entry.watched_at;
  const watchedAt=typeof date==='string' && !/^\d+$/.test(date)?Date.parse(date):Number(date);
  const timestamp=watchedAt>=1e9 && watchedAt<1e11?watchedAt*1000:watchedAt;

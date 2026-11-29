@@ -47,6 +47,26 @@ test('native UI displays the canonical season and metadata while retaining a pro
  }finally{n.close();}
 });
 
+test('merged online episode labels and next playback agree without rewriting old source hashes',async()=>{
+ const n=await native({built:true}),{w,L}=n;
+ try{
+  const movie={id:220542,name:'Монолог фармацевта',original_name:'Kusuriya no Hitorigoto',source:'tmdb',media_type:'tv',number_of_seasons:1,
+   seasons:[{season_number:1,episode_count:60}],last_episode_to_air:{season_number:1,episode_number:57,air_date:'2020-01-01'}};
+  L.Api.sources.tmdb.get=(url,p,ok)=>ok(url.includes('/season/')?{season_number:1,episodes:[47,48,49,57].map(episode_number=>({episode_number,season_number:1,name:'Серия '+episode_number}))}:movie);
+  const key=L.Utils.hash('148'+movie.original_name),file=L.Timeline.filename();
+  L.Timeline.update({hash:key,time:1440,duration:1440,percent:100});
+  const old=JSON.stringify(L.Storage.get(file,{}));
+  const view=await scene(n,movie,[1],[47,48,49,57]);
+  assert.equal(view.root.find('.nova-hero__season-label').text(),'Сезон 3');
+  const labels=Array.from(view.root.find('.nova-card__num > span'),node=>Number(node.textContent.match(/\d+/)?.[0]));
+  assert.deepEqual(labels.sort((a,b)=>a-b),[1,9]);
+  view.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.nova-card__num > span').text().trim().endsWith('1')).trigger('hover:enter');
+  assert.equal(view.played(),49);
+  assert.equal(JSON.stringify(L.Storage.get(file,{})),old);
+  assert.deepEqual(n.errors,[]);
+ }finally{n.close();}
+});
+
 test('native Kodik picker keeps separate TV release coordinates through nested season and dub lists',async()=>{
  const n=await native({built:true}),{w,L}=n,base='http://lampa.example.invalid/lite/kodik';try{
   const requested=[],rendered=[],tag=(data,cls='videos__item')=>'<div class="'+cls+'" data-json=\''+JSON.stringify(data)+'\'></div>';

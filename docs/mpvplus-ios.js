@@ -150,8 +150,10 @@
         } catch (error) { L.Noty.show(error.message); }
     }
     api.transfer = transfer;
+    var cancelResolve;
     function queue(video, items, card) {
         if (!enabled(video)) return;
+        if (cancelResolve) cancelResolve();
         pending = card ? Object.assign({}, video, { card: card }) : video;
         list = Array.isArray(items) ? items.slice() : [];
         if (!scheduled) { scheduled = true; root.setTimeout(show, 0); }
@@ -176,10 +178,35 @@
         scheduled = false;
         if (!pending) return;
         var video = pending, raw = list.slice(); pending = null;
+        if (typeof video.minimalExternalPlaylist !== 'function') return choose(video, raw, raw);
+        // Online playlists can contain callbacks that resolve the stream only
+        // when Lampa opens its own player. Resolve the portable links first.
+        var resolver, timeout, ready = false, requested = false, finished = false;
+        function cancel() {
+            finished = true;
+            cancelResolve = null;
+            if (timeout != null) root.clearTimeout(timeout);
+            try { if (resolver && resolver.cancel) resolver.cancel(); } catch (error) {}
+        }
+        function finish() {
+            if (!ready) { requested = true; return; }
+            if (finished) return;
+            var portable;
+            try { if (resolver) portable = resolver.list(); } catch (error) {}
+            cancel();
+            choose(video, raw, portable && portable.length ? portable : raw);
+        }
+        try { resolver = video.minimalExternalPlaylist(finish); } catch (error) {}
+        ready = true;
+        if (!resolver || requested) return finish();
+        cancelResolve = cancel;
+        timeout = root.setTimeout(finish, 2500);
+    }
+    function choose(video, raw, portable) {
         var activity = L.Activity.active() || {};
         var card = video.card || video.movie || activity.card || activity.movie || activeCard || {};
         try {
-            var document = build(video, raw, card, {
+            var document = build(video, portable, card, {
                 quality: L.Player.getUrlQuality ? function (q) { return L.Player.getUrlQuality(q, false); } : null,
                 torrent: L.Torserver && L.Torserver.toPlayUrl ? function (url) { return L.Torserver.toPlayUrl(url); } : null
             });

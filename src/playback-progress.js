@@ -198,7 +198,7 @@ export default function playbackProgress(L,enabled,torrents){
   media?.addEventListener?.('ended',ended,true);
  }
  if(video && video.follow)video.follow('loadeddata',bindMedia);
- if(video && video.follow)video.follow('timeupdate',event=>{
+ function position(event,flush=false){
   if(!active() || !current || !event || !L.Player.playdata || L.Player.playdata()!==current.video)return;
   const time=Number(event.current),duration=Number(event.duration);
   if(!Number.isFinite(time) || time<=0 || !Number.isFinite(duration) || duration<=0 || time>duration+2)return;
@@ -207,7 +207,14 @@ export default function playbackProgress(L,enabled,torrents){
   // The first frame can arrive before the native resume seek completes.
   if(!current.sample && resumeMode!=='again' && Number(timeline.time)>time+2 && Number(timeline.time)<duration)return;
   current.sample={time:Math.min(time,duration),duration,percent:Math.min(100,Math.round(time/duration*100))};
-  if(!current.savedAt || Date.now()-current.savedAt>=10000)save(current,false);
+  if(flush || !current.savedAt || Date.now()-current.savedAt>=10000)save(current,flush);
+ }
+ video?.follow?.('timeupdate',event=>position(event));
+ video?.follow?.('pause',()=>{
+  const element=L.PlayerVideo?.video?.();
+  if(element && Number.isFinite(element.currentTime) && element.currentTime>0 && Number.isFinite(element.duration) && element.duration>0){
+   position({current:element.currentTime,duration:element.duration},true);
+  }else save();
  });
  const hide=()=>save();
  window.addEventListener('pagehide',hide);

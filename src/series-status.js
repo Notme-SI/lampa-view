@@ -6,7 +6,7 @@ import {text as lampaViewText} from './i18n.js';
 import tmdbGet from './tmdb.js';
 import {namedSeason} from './episode-metadata.js';
 import {animeSeasonTitle,groupedAnimeRelease} from './anime-release.js';
-import {animeTarget} from './anime-index.js';
+import {animeBroadcastRanges,animeTarget,broadcastEpisode} from './anime-index.js';
 import {isAnime} from './metadata.js';
 const day=value=>String(value || '').slice(0,10);
 function absoluteAnimeId(card){
@@ -57,6 +57,11 @@ function canonicalReleaseStatus(data={},episodes=[],today=day(new Date().toISOSt
  const last=data.last_episode_to_air;
  if(last && Number(last.season_number)>0 && last.air_date && day(last.air_date)<=today)aired.push(last);
  if(!aired.length)return null;
+ const ranges=animeBroadcastRanges(data);
+ if(ranges.length>1 && aired.every(row=>Number(row.season_number)===1)){
+  const latest=Math.max(...aired.map(row=>Number(row.episode_number)||0)),broadcast=broadcastEpisode(data,1,latest,ranges);
+  if(broadcast.total)return {season:broadcast.season,count:broadcast.episode,total:broadcast.total};
+ }
  const season=Math.max(...aired.map(e=>Number(e.season_number))),rows=aired.filter(e=>Number(e.season_number)===season);
  let count=Math.max(...rows.map(e=>Number(e.episode_number)));const detail=(Array.isArray(data.seasons)?data.seasons:[]).find(s=>Number(s.season_number)===season);
  const total=Number(detail && detail.episode_count)||0;
@@ -191,8 +196,9 @@ function watchFooter(L,node,data,series){
  slot.classList.toggle('pt-card-watch--complete',hideProgress);
  const savedProgress=target || timeline;
  const shown=state?.displayProgress?.(data,savedProgress) || savedProgress;
- if(complete){watchEpisode=0;label=series?lampaViewText("Сезон {0} просмотрен", [shared.season]):lampaViewText("Фильм просмотрен");}
- else if(watchEpisode)label=episodeCaption(watchSeason,watchEpisode);
+ const broadcast=series && broadcastEpisode(data,watchSeason,watchEpisode);
+ if(complete)label=series?lampaViewText("Сезон {0} просмотрен", [broadcast.season]):lampaViewText("Фильм просмотрен");
+ else if(watchEpisode)label=episodeCaption(broadcast.season,broadcast.episode);
  slot.dataset.watchState=complete?'complete':'progress';
  // Keep the native timeline node and subscriptions. Only the status and its
  // real saved time move into the small poster badge.

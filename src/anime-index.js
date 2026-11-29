@@ -40,6 +40,30 @@ export function animeSeed(card){
  const main=rows.filter(r=>['tv','ona'].includes(r.kind) && r.season===1 && !r.offset);
  return (main.length?main:rows).slice().sort((a,b)=>a.mal-b.mal)[0];
 }
+// Anime-Lists can map several broadcasts into one native catalogue season.
+// Explicit offsets are the boundaries. Keep the original coordinates for
+// media requests and saved Timeline hashes.
+export function animeBroadcastRanges(card){
+ const seasons=(Array.isArray(card.seasons)?card.seasons:[]).filter(row=>Number(row.season_number)>0);
+ const total=Number(seasons.length===1 && Number(seasons[0].season_number)===1?seasons[0].episode_count:
+  !seasons.length && Number(card.number_of_seasons)===1?card.number_of_episodes:0);
+ if(!Number.isSafeInteger(total) || total<2 || total>3000)return [];
+ const matched=animeRecords(card);
+ const records=(matched.length===1 && matched[0].tv?animeRecords({id:matched[0].tv,source:'tmdb',media_type:'tv'}):matched)
+  .filter(row=>['tv','ona'].includes(row.kind));
+ if(records.length<2 || records.some(row=>row.season!==1 || row.absolute || row.rules.length || !Number.isSafeInteger(row.offset) || row.offset<0))return [];
+ records.sort((a,b)=>a.offset-b.offset);
+ if(records[0].offset!==0 || records.some((row,index)=>index && row.offset===records[index-1].offset))return [];
+ return records.flatMap((row,index)=>{
+  if(row.offset>=total)return [];
+  const end=Math.min(total,records[index+1]?.offset ?? total);
+  return [{season:index+1,offset:row.offset,end,total:end-row.offset,mal:row.mal}];
+ });
+}
+export function broadcastEpisode(card,season,episode,ranges=animeBroadcastRanges(card)){
+ const range=season===1 && ranges.length>1 && ranges.find(row=>episode>row.offset && episode<=row.end);
+ return range?{season:range.season,episode:episode-range.offset,total:range.total}:{season,episode};
+}
 // A mapping describes metadata coordinates, never the provider's numbering.
 // Explicit one-to-many, duplicate, absent and out-of-range targets stay unresolved.
 export function animeEpisodeMap(record,count,card,books={}){

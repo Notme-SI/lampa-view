@@ -331,6 +331,7 @@ body.lampa_view .wrap__left .menu__item {min-height:44px}
 /* Touch keeps one search above and one set of navigation controls below. */
 body.lampa_view.pt-mobile {
  --pt-safe-top:env(safe-area-inset-top,0px);--pt-shell-top:calc(12px + var(--pt-safe-top));
+ --pt-mobile-overlay-top:var(--pt-safe-top);
  --pt-header-space:calc(68px + var(--pt-safe-top));--pt-dock-y:var(--pt-header-space);
  --pt-shell-inset:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
  --pt-mobile-nav-height:calc(68px + env(safe-area-inset-bottom,0px));--pt-mobile-viewport:100vh;
@@ -367,6 +368,33 @@ html.pt-ios-standalone body.lampa_view.pt-mobile.pt-ios-dock-positioned .navigat
 }
 body.lampa_view.pt-mobile .navigation-bar__body,body.lampa_view.pt-mobile.orientation--landscape .navigation-bar .navigation-bar__body {display:flex;flex-direction:row;justify-content:space-around;gap:0}
 body.lampa_view.pt-mobile .navigation-bar__item {flex:1 1 0;min-width:0}
+/* Native full-screen windows hide the dock. Keep their own Back controls
+   inside the visible viewport, including in the Home Screen app. */
+body.lampa_view.pt-mobile .main-search .head-backward,
+body.lampa_view.pt-mobile .extensions .head-backward {
+ min-height:calc(var(--pt-mobile-overlay-top) + 52px);margin-top:0;
+ padding-top:calc(var(--pt-mobile-overlay-top) + 8px);display:flex;align-items:center
+}
+body.lampa_view.pt-mobile .main-search .head-backward__button,
+body.lampa_view.pt-mobile .extensions .head-backward__button {
+ top:calc(var(--pt-mobile-overlay-top) + 8px);min-width:44px;min-height:44px
+}
+body.lampa_view.pt-mobile .extensions .head-backward {
+ box-sizing:border-box;padding-inline:calc(var(--pt-shell-inset) + 52px) var(--pt-shell-inset)
+}
+body.lampa_view.pt-mobile .extensions .head-backward__button {
+ left:var(--pt-shell-inset);padding:0;display:grid;place-items:center
+}
+/* The mobile Settings layer is above native Lampa's input z-index. */
+body.lampa_view.pt-mobile .settings-input {
+ z-index:135!important;bottom:auto;height:var(--pt-mobile-viewport);
+ box-sizing:border-box;overflow:auto;padding-top:var(--pt-mobile-overlay-top)
+}
+body.lampa_view.pt-mobile .settings-input__content {
+ box-sizing:border-box;max-width:100%;min-height:min-content
+}
+body.lampa_view.pt-mobile .settings-input .simple-keyboard-input {font-size:max(16px,1em)}
+body.lampa_view.pt-mobile .settings-input.settings-input--focus .settings-input__content {justify-content:safe center}
 /* The readable dialog and dock use the same viewport, including the iOS safe area. */
 body.lampa_view.pt-mobile .modal.minimal-readable-modal {inset:0 0 auto;height:calc(var(--pt-mobile-viewport) - var(--pt-mobile-nav-height));padding:0}
 body.lampa_view.pt-mobile .minimal-readable-modal .modal__content {

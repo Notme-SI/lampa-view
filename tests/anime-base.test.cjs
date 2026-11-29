@@ -3,6 +3,27 @@ function mod(name){const m={exports:{}},code=esbuild.buildSync({entryPoints:[pat
 const index=mod('anime-index'),{franchiseModel}=mod('anime-franchise'),{releaseGroups,default:install}=mod('anime-catalogue');
 const graph=require('./fixtures/anime-franchise-demon.json');
 const {nextDetailEpisode}=mod('detail-gallery');
+test('merged Apothecary episodes use broadcast numbers for releases and history, preserving source coordinates',()=>{
+ const {broadcastGroups,groupBook}=mod('episode-metadata'),{releaseStatus}=mod('series-status'),{watchSummary}=mod('watch-actions');
+ const card={id:220542,name:'Монолог фармацевта',source:'tmdb',number_of_seasons:1,seasons:[{season_number:1,episode_count:60}],
+  last_episode_to_air:{season_number:1,episode_number:57,air_date:'2026-11-27'},
+  next_episode_to_air:{season_number:1,episode_number:58,air_date:'2026-12-04'}};
+ const original=JSON.stringify(card),partial={season:1,episode:48,hash:'native-48',time:700,duration:1400,percent:50};
+ const summary=watchSummary({},card,{lastWatched:()=>partial},{last:{season:2,episode:24,watched_at:'2026-11-29'}});
+ assert.match(summary.number,/24.*2/);
+ assert.equal(summary.time,'11:40');
+ assert.deepEqual(partial,{season:1,episode:48,hash:'native-48',time:700,duration:1400,percent:50});
+ const next=nextDetailEpisode(card,null,new Date(2026,10,29));
+ assert.deepEqual([next.season,next.episode,next.iso],[3,10,'2026-12-04']);
+ assert.deepEqual(releaseStatus(card,[],'2026-11-29'),{season:3,count:9,total:12});
+ const groups=broadcastGroups(card,[46,48,49,57]);
+ assert.deepEqual(groups.map(group=>[group.number,group.offset,group.episodes]),[[2,24,[46,48]],[3,48,[49,57]]]);
+ const book={49:{season_number:1,episode_number:49},57:{season_number:1,episode_number:57}};
+ assert.equal(groupBook(book,groups[1])[57].episode_number,57);
+ assert.equal(broadcastGroups(card,[1,30,61]),null,'numbers outside the catalogue are unverified');
+ assert.deepEqual(index.broadcastEpisode({...card,seasons:[{season_number:1,episode_count:24},{season_number:2,episode_count:24}]},2,24),{season:2,episode:24});
+ assert.equal(JSON.stringify(card),original);
+});
 test('provider seasons use the complete primary TV release chain and checked episode dates for a merged canonical season',async()=>{
  const movie={id:95479,name:'Anime',source:'tmdb',media_type:'tv',minimal_anime:true,seasons:[{season_number:1,episode_count:4}]},metadata=[{id:40748,name:'First',kind:'tv',episodes:2,aired_on:'2020-01-01',released_on:'2020-01-08'},{id:51009,name:'Second',kind:'tv',episodes:2,aired_on:'2023-01-01',released_on:'2023-01-08'}],episodes=['2020-01-01','2020-01-08','2023-01-01','2023-01-08'].map((air_date,i)=>({season_number:1,episode_number:i+1,air_date,name:'Episode '+(i+1),still_path:'/frame.jpg',overview:'Description'})),g={current_id:40748,nodes:metadata.map(v=>({id:v.id,name:v.name,kind:'TV Сериал'})),links:[{source_id:40748,target_id:51009,relation:'sequel'}]},L={Api:{sources:{tmdb:{get(path,p,ok){ok({episodes});}},minimal_shiki:{franchise(seed,ok){ok({graph:g,metadata});}}}}},api=install(L);
  const read=(number,numbers,files)=>new Promise(done=>api.providerBook(movie,number,numbers,files,done));const book=await read(2,[1,2],[1,2]);assert.equal(book[1].name,'Episode 3');assert.equal(book[1].episode_number,3);assert.equal(book[1].still_path,'/frame.jpg');assert.equal(await read(2,[1,2],[1]),null);assert.equal(await read(2,[1,3],[1,2]),null);assert.equal(await read(3,[1,2,3],[1,2]),null);

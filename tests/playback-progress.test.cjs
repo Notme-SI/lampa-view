@@ -50,8 +50,13 @@ test('TV playback saves measured episode progress before close and keeps profile
   L.PlayerVideo.listener.send('timeupdate',{current:120,duration:2400});
   assert.equal(records.file_view_7['provider-file-6'].card,'tv_95403');assert.equal(records.file_view_7['provider-file-6'].episode,6);assert.equal(records.file_view_7['provider-file-6'].percent,5);
   clock+=100;L.PlayerVideo.listener.send('timeupdate',{current:121,duration:2400});assert.equal(records.file_view_7['provider-file-6'].time,120,'Checkpoints are throttled');
+  L.PlayerVideo.video=()=>({currentTime:122,duration:2400});
+  L.PlayerVideo.listener.send('pause',{});
+  assert.equal(records.file_view_7['provider-file-6'].time,122,'Pause saves the measured position during the throttle interval');
+  assert.equal(records.file_view_7['provider-file-6'].percent,5,'Pausing leaves the episode partially watched');
   clock+=10000;L.PlayerVideo.listener.send('timeupdate',{current:240,duration:2400});assert.equal(records.file_view_7['provider-file-6'].time,240);
   w.eval(bundle('online-state'));const online=w.TestModule.default(L);assert.equal(online.lastWatched(card).episode,6,'An opaque provider hash is read through its stable card link');
+  assert.deepEqual({...online.resume(card)},{season:1,episode:6,time:240,percent:10});
   profile=8;clock+=20000;L.PlayerVideo.listener.send('timeupdate',{current:270,duration:2400});api.stop();assert.equal(records.file_view_8,undefined,'A profile switch cannot receive the old playback');
  }finally{w.close();}
 });

@@ -8,6 +8,7 @@ export default function mobileViewport(){
  meta('apple-mobile-web-app-capable','yes');
  meta('apple-mobile-web-app-status-bar-style',ios?'black-translucent':'default');
  if(ios && !document.querySelector('meta[name="theme-color"]'))meta('theme-color','#101113');
+ document.documentElement.classList.toggle('pt-ios',ios);
  document.documentElement.classList.toggle('pt-ios-standalone',ios &&
   (navigator.standalone===true || !!window.matchMedia?.('(display-mode: standalone)').matches));
 }
