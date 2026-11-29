@@ -1138,6 +1138,8 @@ body.lampa_view.card--no-cover .minimal-detail-header>.full-start__background {d
 body.lampa_view .pt-studio-white {--pt-studio-tone:brightness(0) invert(1);filter:var(--pt-studio-tone)}
 /* A proxy without CORS cannot be classified safely; retain its colours. */
 body.lampa_view .pt-studio-unreadable {background:rgba(255,255,255,.7);border-radius:.15em}
+/* The detail header already outlines the logo against light and dark art. */
+body.lampa_view .minimal-detail-studio.pt-studio-unreadable {background:transparent}
 body.lampa_view .nova-initial-loading .nova__hero {display:none!important}
 
 /* Keep the mobile detail artwork at banner proportions, independent of content height. */
