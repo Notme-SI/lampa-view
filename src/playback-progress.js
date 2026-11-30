@@ -1,5 +1,7 @@
 import {identity} from './identity.cjs';
 import {linkFor,profileScope,torrentHash} from './timeline-meta.cjs';
+import {animeBroadcastRanges,broadcastEpisode} from './anime-index.js';
+import {absoluteRangeSeasons} from './episode-metadata.js';
 
 export function closingSegment(segments,duration,time){
  if(!Array.isArray(segments?.skip) || !(duration>0) || !Number.isFinite(time))return null;
@@ -19,8 +21,63 @@ export function closingSegment(segments,duration,time){
 // mark. Never create progress merely because a file was opened.
 export default function playbackProgress(L,enabled,torrents){
  const bindings=new Map(),wrapped=new WeakSet(),torrentPlayback=new WeakMap(),bindingKey='minimal_playback_links_v1',limit=2000;
- let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null;
+ const explicitTorrents=new WeakMap(),positionRoutes=new WeakSet();
+ let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null;
  const active=()=>!stopped && enabled();
+ function coordinates(card,video){
+  if(!card)return null;
+  const {season,episode}=identity(card,video);
+  return Number.isInteger(season) && Number.isInteger(episode)?linkFor(L,card,season,episode):null;
+ }
+ function selectEpisode(card,video){
+  if(!active())return;
+  const meta=coordinates(card,video);
+  if(meta?.episode)selectedOnline={meta,card,hash:video.timeline?.hash,scope:profileScope(L),expires:Date.now()+90000};
+ }
+ function selectedEpisode(video){
+  if(!active() || !video?.timeline?.hash)return null;
+  const selection=video.torrent_hash?explicitTorrents.get(video):selectedOnline;
+  if(!selection || selection.scope!==profileScope(L) || selection.expires<Date.now())return null;
+  const activity=L.Activity?.active?.(),card=video.card || activity?.movie || activity?.card || selection.card;
+  const chosen=selection.meta,sameHash=selection.hash && String(selection.hash)===String(video.timeline.hash);
+  if(selection.hash && !sameHash)return null;
+  const actual=coordinates(card,video);
+  const meta=actual || (sameHash?linkFor(L,card,chosen.season,chosen.episode):null);
+  if(!meta || meta.card!==chosen.card || meta.season!==chosen.season || meta.episode!==chosen.episode)return null;
+  const {season,episode}=meta,ranges=animeBroadcastRanges(card);
+  let display=broadcastEpisode(card,season,episode,ranges);
+  // A season label can accompany an absolute file number.
+  if(display.episode===episode && season>1){
+   const absolute=broadcastEpisode(card,1,episode,ranges);
+   if(absolute.season===season)display=absolute;
+   else if(!ranges.length && Array.isArray(video.playlist)){
+    const numbers=Array.from(new Set(video.playlist.filter(row=>Number(row?.season)===season).map(row=>Number(row.episode))));
+    const groups=absoluteRangeSeasons(card,numbers);
+    const match=groups?.find(group=>group.number===season)?.coordinates.find(row=>row.number===episode);
+    if(match)display={season,episode:match.episode};
+   }
+  }
+  return {...meta,season:display.season,episode:display.episode};
+ }
+ function clearSelection(video){
+  if(video.torrent_hash)explicitTorrents.delete(video);else selectedOnline=null;
+ }
+ function markExternalSelection(video){
+  const meta=selectedEpisode(video);
+  if(!meta)return;
+  clearSelection(video);
+  if(!L.Platform?.is?.('apple') || positionRoutes.has(video))return;
+  const release=torrentHash(video.torrent_hash),timeline=video.timeline;
+  if(typeof video.url!=='string' || !video.url.trim() || video.torrent_hash && !release)return;
+  const stream=L.Torserver?.toPlayUrl?.(video.url) || video.url;
+  let url;try{url=new URL(stream,window.location.href);}catch(error){return;}
+  if(!/^https?:$/.test(url.protocol))return;
+  const read=L.Timeline.view?.(timeline.hash);
+  const time=Number(read?.time || timeline.time)||0,duration=Number(read?.duration || timeline.duration)||0;
+  // Direct web handoff has no report. Keep any already measured position.
+  L.Timeline.update({...meta,...(release?{torrentHash:release}:{}),
+   hash:timeline.hash,percent:100,time,duration,profile:read?.profile ?? timeline.profile});
+ }
  const cached=L.Storage && L.Storage.get?L.Storage.get(bindingKey,[]):[];
  if(Array.isArray(cached))for(const row of cached.slice(-limit)){
   if(row && /^[a-zA-Z0-9_.:-]{1,128}$/.test(String(row.hash)) && typeof row.scope==='string' && row.meta && /^[a-z0-9_]{1,64}$/.test(row.meta.card || '') && Date.now()-row.at<7*86400000)bindings.set(String(row.hash),row);
@@ -40,11 +97,11 @@ export default function playbackProgress(L,enabled,torrents){
   const file=L.Timeline.filename && L.Timeline.filename(),records=file && L.Storage && L.Storage.get?L.Storage.get(file,{}):null;
   if(records && records[hash] && L.Storage.set){Object.assign(records[hash],meta);L.Storage.set(file,records);}
  });
- function track(video){
+ function track(video,selected){
   if(!active() || !video || !video.timeline || !video.timeline.hash)return null;
   const activity=L.Activity && L.Activity.active && L.Activity.active() || {};
   const card=video.card || activity.movie || activity.card;
-  const coordinates=identity(card || {},video),meta=linkFor(L,card,coordinates.season,coordinates.episode);
+  const coordinates=identity(card || {},video),meta=selected || linkFor(L,card,coordinates.season,coordinates.episode);
   const release=torrentHash(video.torrent_hash);
   if(meta && release)meta.torrentHash=release;
   const timeline=video.timeline,scope=profileScope(L);
@@ -65,12 +122,13 @@ export default function playbackProgress(L,enabled,torrents){
    timeline.handler=function(percent,time,duration){
     if(scope!==profileScope(L))return;
     const result=handler.apply(this,arguments);
-    if(active() && meta && L.Timeline && L.Timeline.update){
+    const linked=bindingFor(timeline.hash)?.meta || meta;
+    if(active() && linked && L.Timeline && L.Timeline.update){
      const file=L.Timeline.filename && L.Timeline.filename();
      const records=file && L.Storage && L.Storage.get?L.Storage.get(file,{}) || {}:{};
      const saved=records[timeline.hash];
-     if(!saved || Object.keys(meta).some(key=>saved[key]!==meta[key])){
-      L.Timeline.update({hash:timeline.hash,percent,time,duration,profile:timeline.profile,...meta});
+     if(!saved || Object.keys(linked).some(key=>saved[key]!==linked[key])){
+      L.Timeline.update({hash:timeline.hash,percent,time,duration,profile:timeline.profile,...linked});
      }
     }
     return result;
@@ -179,6 +237,12 @@ export default function playbackProgress(L,enabled,torrents){
  L.Listener?.follow?.('torrent_file',event=>{
   if(!active() || event.type!=='render')return;
   const video=event.element,timeline=video?.timeline;
+  const item=event.item?.nodeType?event.item:event.item?.[0],card=video?.card || event.params?.movie;
+  if(item && video?.torrent_hash && timeline?.hash)item.addEventListener('hover:enter',()=>{
+   if(!active())return;
+   const meta=coordinates(card,video);
+   if(meta?.episode)explicitTorrents.set(video,{meta,card,hash:timeline.hash,scope:profileScope(L),expires:Date.now()+90000});
+  },true);
   const release=torrentHash(video?.torrent_hash),meta=linkFor(L,video?.card,video?.season,video?.episode);
   if(!release || !meta || !timeline?.hash || !(timeline.time>0))return;
   const file=L.Timeline.filename?.(),saved=file && L.Storage?.get?.(file,{})?.[timeline.hash];
@@ -193,16 +257,26 @@ export default function playbackProgress(L,enabled,torrents){
    // Android serializes the complete playlist inside play(), before the host
    // calls Player.playlist(). Bind auto-next files before that serialization.
    if(Array.isArray(data.playlist))data.playlist.slice(0,limit).forEach(track);
-   track(data);if(active())persist();
+    track(data,selectedEpisode(data));if(active())persist();
   });
   listener.follow('start',video=>{
    save();
    const previous=creditNext;creditNext=null;
    if(previous?.video===video)finishCredits(previous.state,previous.duration);
-   current=track(video);
+    const selected=selectedEpisode(video);
+    if(selected)clearSelection(video);
+    current=track(video,selected);
    if(current)bindTorrent(current);
   });
-  listener.follow('external',()=>{save();current=null;});
+   listener.follow('infuse_build_url',event=>{
+    if(event?.data && event.data.infuse_mode!=='save')positionRoutes.add(event.data);
+   });
+   listener.follow('external_url',event=>{
+    if(!event?.data)return;
+    // A host that presents a position-aware launch URI keeps ownership of its report.
+    try{const params=new URL(event.url).searchParams;if(params.has('position') && params.has('x-success'))positionRoutes.add(event.data);}catch(error){}
+   });
+   listener.follow('external',video=>{save();current=null;markExternalSelection(video);});
   listener.follow('close',()=>{save();current=null;creditNext=null;});
   listener.follow('destroy',()=>{save();current=null;});
  }
@@ -260,5 +334,5 @@ export default function playbackProgress(L,enabled,torrents){
  const hide=()=>save();
  window.addEventListener('pagehide',hide);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
- return {save(){save();},stop(){save();stopped=true;current=null;creditNext=null;media?.removeEventListener?.('ended',ended,true);media=null;bindings.clear();window.removeEventListener('pagehide',hide);document.removeEventListener('hover:enter',creditAction,true);}};
+ return {selectEpisode,save(){save();},stop(){save();stopped=true;current=null;creditNext=null;selectedOnline=null;media?.removeEventListener?.('ended',ended,true);media=null;bindings.clear();window.removeEventListener('pagehide',hide);document.removeEventListener('hover:enter',creditAction,true);}};
 }

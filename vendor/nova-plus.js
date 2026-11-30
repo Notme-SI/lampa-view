@@ -2503,7 +2503,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(typeof comp.contextMenu==='function'){
       var nativeContextMenu=comp.contextMenu;
       comp.contextMenu=function(params){
-        if(params && params.html && params.element)params.html.data('nova-native-actions',params);
+        if(params && params.html && params.element){
+          params.html.data('nova-native-actions',params);
+          var node=params.html[0], element=params.element;
+          if(node && !element.lampa_unassigned_episode && Number(element.episode)>0)node.addEventListener('hover:enter',function(){
+            var sync=window.LampaView && window.LampaView.sync;
+            if(sync && sync.selectEpisode)sync.selectEpisode(object && (object.movie || object.card) || movie,element);
+          },true);
+        }
         return nativeContextMenu.apply(this,arguments);
       };
     }
@@ -3311,15 +3318,24 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return next;
   }
 
-  function play(item) {
+  function play(item, explicit) {
     if (!item) return;
+    function launch(row, selected) {
+      var sync = window.LampaView && window.LampaView.sync;
+      if (selected && sync && sync.selectEpisode && serial && !row.folder && !row.soon && !row.unassigned && row.num>0) {
+        var actions = row.origin.data('nova-native-actions'), element = actions && actions.element;
+        sync.selectEpisode(movie, {season: element && element.season || seasonNumber(), episode: element && element.episode || row.num,
+          timeline: element && element.timeline || {hash:row.hash}});
+      }
+      row.origin.trigger('hover:enter');
+    }
     if(item.variants && item.variants.length>1){
       Lampa.Select.show({title:lampaViewText('Серия {0}',[displayEpisodeNumber(item)]),items:item.variants.map(function(variant,index){
         return {title:lampaViewText('Версия {0}',[index+1]),subtitle:variant.quality || '',variant:variant};
-      }),onSelect:function(row){Lampa.Controller.toggle('content');row.variant.origin.trigger('hover:enter');},onBack:function(){Lampa.Controller.toggle('content');}});
+      }),onSelect:function(row){Lampa.Controller.toggle('content');launch(row.variant,explicit);},onBack:function(){Lampa.Controller.toggle('content');}});
       return;
     }
-    try { item.origin.trigger('hover:enter'); } catch (e) {}
+    try { launch(item,explicit); } catch (e) {}
   }
 
   function longPress(item) {
@@ -3629,7 +3645,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       card.find('.nova-card__line').remove();
     } else {
       card.attr('data-nova-focus', 'item:' + item.index);
-      bind(card, function () { play(item); }, item.folder ? null : function () { longPress(item); });
+      bind(card, function () { play(item,true); }, item.folder ? null : function () { longPress(item); });
     }
 
     item.card = card;
@@ -3745,7 +3761,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           try { Lampa.Controller.toggle(active); } catch (e) {}
           if(a.marks){Lampa.Select.hide();return longPress(a.marks);}
           if (a.jump) return uiToggle('jump');
-          play(a.item);
+          play(a.item,true);
         }
       });
     } catch (e) {}

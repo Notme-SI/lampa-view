@@ -26,11 +26,12 @@ export default function externalProgress(L,enabled){
   }
   const position=seconds(value?.position ?? value?.time ?? value?.currentTime);
   const duration=seconds(value?.duration ?? value?.totalDuration ?? target.duration);
-  if(position===null || position===0 || duration && position>duration+2)return false;
+  const finished=value.status==='finished';
+  if(position===null || !finished && position===0 || duration && position>duration+2)return false;
   const file=L.Timeline.filename?.(),saved=file && L.Storage.get(file,{})?.[target.hash];
   const updated=Number(saved?.updated) || Date.parse(saved?.updated) || 0;
   if(updated>session.at){put(rows.filter(row=>row.id!==token));return false;}
-  const percent=value.status==='finished'?100:duration?Math.min(100,Math.round(position/duration*100)):0;
+  const percent=finished?100:duration?Math.min(99,Math.round(position/duration*100)):0;
   L.Timeline.update({hash:target.hash,time:position,duration:duration || 0,percent,profile:target.profile,...target.meta});
   put(rows.filter(r=>r.id!==token));
   return true;
@@ -53,7 +54,7 @@ export default function externalProgress(L,enabled){
   if(url.hostname.toLowerCase()!=='x-callback-url' || !/^\/(play|stream)\/?$/i.test(url.pathname) || url.searchParams.has('x-success'))return;
   if(!/^https?:$/.test(location.protocol) || !window.crypto?.getRandomValues)return;
   const video=event.data,card=video.card || L.Activity.active()?.movie || L.Activity.active()?.card;
-  const coordinates=identity(card || {},video),meta=linkFor(L,card,coordinates.season,coordinates.episode);
+  const coordinates=identity(card || {},video),meta=linkFor(L,card,video.timeline.season ?? coordinates.season,video.timeline.episode ?? coordinates.episode);
   if(!meta)return;
   const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);
   const id=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),timeline=video.timeline;

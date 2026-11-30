@@ -1,3 +1,7 @@
+## 0.5.225
+
+- Bind manually selected Online and Torrent episodes to their native timeline key. On iPhone, a direct external route without a position report marks only that selected episode watched.
+
 ## 0.5.224
 
 - При холодном открытии истории и избранного используется штатный запрос подробностей CUB, в котором источник возвращает качество релиза.

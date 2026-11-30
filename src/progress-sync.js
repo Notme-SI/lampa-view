@@ -33,7 +33,7 @@ export default function progressSync(L,enabled){
  // Long-open TV home screens need updates even when no focus/visibility changes.
  const interval=setInterval(refresh,30000);
  schedule();
- return {refresh,status:shared.status,stop(){
+ return {refresh,selectEpisode:playback.selectEpisode,status:shared.status,stop(){
   playback.stop();torrents.stop();clearInterval(interval);clearTimeout(timer);shared.stop();
   for(const event of idleEvents)document.removeEventListener(event,refreshWhenIdle);
  }};

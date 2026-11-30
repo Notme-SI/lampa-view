@@ -3270,7 +3270,7 @@
     else timer = setTimeout(send, EXT_PL_WAIT);
   }
 
-  Playback.prototype.start = function (episode, episodes) {
+  Playback.prototype.start = function (episode, episodes, explicit) {
     var self = this;
     primeVideo();   // still inside the tap (a screen's episode / voice): the player's element may play later
     this.episodes = episodes || [];
@@ -3294,6 +3294,8 @@
       setMulti(self, episode);
       hidden(first, 'alc_pb', self);   // an external player gets the season's links (extPlaylist)
       playWithIosInfuse(first, alive, function () {
+        var sync = window.LampaView && window.LampaView.sync;
+        if (explicit && sync && sync.selectEpisode) sync.selectEpisode(self.session.card, first);
         Lampa.Player.play(first);
         registerPlaying(self, episode);
         self.verifySoon(episode);
@@ -5622,17 +5624,17 @@
     }
     // voice v plays episode e of season s (a movie: 0, 0); a cancel comes back here, a watched one
     // starts from the beginning
-    function startPb(v, s, e, list) {
+    function startPb(v, s, e, list, explicit) {
       var pb = new Playback(session, v, s);
       pb.prefer = model.pinFor(v) || null;
       pb.ctl = 'content';
       pb.restart = watched(timelineOf(movie, s, e));
-      pb.start(e, list);
+      pb.start(e, list, explicit);
     }
     // series: keep = the voice becomes the title's voice (a tap on its own card); else a one-off
     function playEpisode(v, s, e, keep) {
       if (keep) saveChoice(movie.id, { voice: v.key, season: s });
-      startPb(v, s, e, model.playlist(s, v));
+      startPb(v, s, e, model.playlist(s, v), true);
     }
     function playMovie(v) {
       if (v.key !== model.key) model.setVoice(v);
