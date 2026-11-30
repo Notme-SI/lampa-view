@@ -4,7 +4,7 @@ const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/quality.j
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const bucket='minimal_history_quality_v1';
 
-function fixture(saved=[],parse,metadata){
+function fixture(saved=[],parse,metadata,cub){
  const dom=new JSDOM('<body></body>',{url:'https://lampa.example.invalid',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
  const storage={favorite:{book:[{id:51}],history:[{id:51}]}},requests=[];
  if(parse)storage.jackett_url='https://parser.example.invalid';
@@ -14,6 +14,7 @@ function fixture(saved=[],parse,metadata){
   Reguest:function(){this.timeout=()=>{};this.silent=(url,ok)=>{
    const title=new URL(url).searchParams.get('title');requests.push(title);ok({Results:parse?.(title) || []});
   };}};
+ if(cub){L.TMDB={key:()=> 'fixture'};L.Api={sources:{cub:{list:({url},ok)=>ok(cub(url))}}};}
  if(metadata)w.alc_auto_api={metadataQuality:(card,ok)=>{ok({data:{quality:metadata(card)}});return ()=>{};}};
  w.eval(code);w.Quality.default(L);
  function row(cards,url='',source='cub'){
@@ -38,7 +39,7 @@ test('only the two history rows pick up catalogue evidence, including catalogue 
  const f=fixture();
  try{
   const progress={last:{season:1,episode:5},episodes:[{season:1,episode:5}]};
-  const watched={...anime,watch_history:progress};
+  const watched={...anime,source:'tmdb',watch_history:progress};
   const a=f.row([watched],history.anime,history.source),h=f.row([film,serial],history.regular,history.source);
   const favorites=f.row([film,serial,anime],'bookmarks','cub');
   const other=f.row([anime],'popular','cub');
@@ -61,7 +62,7 @@ test('history rejects stale and ambiguous evidence, unverified sources, and othe
   const variants=[film,serial,{...film,source:'tmdb'}, {...film,id:52},{...film,minimal_history_source_unverified:true},
    anime,{...anime,minimal_anime_release:{mal:63431}},{...anime,minimal_anime_release:{mal:63432}}];
   const only=f.row(variants,history.regular,history.source);
-  await wait(180);assert.deepEqual(only(),['WEB-DL','','','','','','WEBRip','']);
+  await wait(180);assert.deepEqual(only(),['WEB-DL','','WEB-DL','','','','WEBRip','']);
   const catalogue=f.row([{...film,id:52,quality:'WEB-DL'}],'watch','cub');
   await wait(130);assert.equal(only()[3],'WEB-DL');
   f.row([{...film,id:52,release_quality:'WEBRip'}],'trending','cub');
@@ -89,5 +90,23 @@ test('title-level online metadata cannot be assigned to an explicit MAL release'
   await wait(140);assert.deepEqual(watched(),['WEB-DL','']);assert.deepEqual(calls,[anime.id]);
   const catalogue=f.row([release],'watch','cub');
   await wait(170);assert.deepEqual(catalogue(),['WEB-DL']);assert.deepEqual(watched(),['WEB-DL','']);
+ }finally{f.close();}
+});
+
+test('a cold saved card queries CUB by type and ID and displays only the matching response',async()=>{
+ const calls=[],f=fixture([],null,null,path=>{
+  calls.push(path.split('?')[0]);
+  if(path.startsWith('3/tv/87?'))return {id:87,release_quality:'webdl'};
+  if(path.startsWith('3/tv/88?'))return {id:88,media_type:'movie',release_quality:'WEB-DL'};
+  if(path.startsWith('3/tv/89?'))return {id:90,release_quality:'WEBRip'};
+  return {id:91};
+ });
+ try{
+  const cards=[{...anime,source:'tmdb'},...([88,89,91].map(id=>({...anime,source:'tmdb',id}))),
+   {...anime,source:'tmdb',id:92,minimal_anime_release:{mal:63431}}];
+  const watched=f.row(cards,history.anime,history.source);
+  await wait(240);
+  assert.deepEqual(watched(),['WEB-DL','','','','']);
+  assert.deepEqual(calls,['3/tv/87','3/tv/88','3/tv/89','3/tv/91']);
  }finally{f.close();}
 });

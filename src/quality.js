@@ -12,7 +12,7 @@ import seriesStatus from './series-status.js';
 import posterSelection from './poster-selection.js';
 import {activeCard,scrollingCard,preparingCard,observeCard,forgetCard} from './card-activity.js';
 import {CONTINUE,ANIME_HISTORY} from './continue-watching.js';
-import historyQuality,{historyQualityKey} from './history-quality.js';
+import historyQuality,{cubHistoryQuality,historyQualityKey} from './history-quality.js';
 import {mobileGridFit} from './poster-size.js';
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
@@ -127,8 +127,13 @@ export default function quality(L,$,preparePoster){
         fallbackStarted=true;
         // Alloha's title-level metadata does not verify a particular MAL release.
         const release=job.data.source==='minimal_shiki' || !!job.data.minimal_anime_release;
-        if(!flag(L,'minimal_quality_fallback') || job.history && release)return finish('');
-        job.cancel=onlineQuality(job.data,q=>finish(q,!release));
+        const online=()=>{
+          if(finished || job.generation!==generation)return;
+          if(!flag(L,'minimal_quality_fallback') || job.history && release)return finish('');
+          job.cancel=onlineQuality(job.data,q=>finish(q,!release));
+        };
+        if(job.history && !release){const cancel=cubHistoryQuality(L,job.data,job.tv,q=>q?finish(q):online());if(cancel)job.cancel=cancel;}
+        else online();
       };
       function next(){
        if(finished || job.generation!==generation)return;
@@ -223,7 +228,9 @@ export default function quality(L,$,preparePoster){
     if(pending.has(key)){const job=pending.get(key);if(job.nodes.indexOf(node)<0)job.nodes.push(node);return;}
     if(!L.Reguest)return;
     if(queue.length>=40){overflow.add(item);return;}
-    const configured=String(L.Storage.get('jackett_url','') || '').trim();if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality))return;let base=configured;if(base && !/^https?:\/\//i.test(base))base='http://'+base;
+    const configured=String(L.Storage.get('jackett_url','') || '').trim();
+    if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality) && !(history && L.Api?.sources?.cub?.list))return;
+    let base=configured;if(base && !/^https?:\/\//i.test(base))base='http://'+base;
     const job={key,data,year,base:base.replace(/\/$/,''),apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity};pending.set(key,job);queue.push(job);drain();
   }
   function ROOTHEIGHT(){return window.innerHeight || 1080;}
