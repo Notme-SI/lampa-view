@@ -95,6 +95,9 @@ test('title-level online metadata cannot be assigned to an explicit MAL release'
 
 test('a cold saved card queries CUB by type and ID and displays only the matching response',async()=>{
  const calls=[],f=fixture([],null,null,path=>{
+  const query=new URL(path,'https://fixture.invalid/').searchParams;
+  assert.equal(query.get('append_to_response'),'content_ratings,release_dates,external_ids,keywords,alternative_titles,images');
+  assert.equal(query.get('include_image_language'),'ru,en,null');
   calls.push(path.split('?')[0]);
   if(path.startsWith('3/tv/87?'))return {id:87,release_quality:'webdl'};
   if(path.startsWith('3/tv/88?'))return {id:88,media_type:'movie',release_quality:'WEB-DL'};

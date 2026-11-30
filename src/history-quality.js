@@ -15,14 +15,17 @@ export function historyQualityKey(card,tv){
 export function cubHistoryQuality(L,card,tv,done){
  const cub=L.Api?.sources?.cub,key=L.TMDB?.key?.();
  if(!['cub','tmdb'].includes(card.source) || card.minimal_anime_release || typeof cub?.list!=='function' || !key)return done('');
- const type=tv?'tv':'movie',query=new URLSearchParams({api_key:key,language:L.Storage.get('tmdb_lang','ru')});
+ const type=tv?'tv':'movie',locale=L.Storage.field?.('tmdb_lang') || L.Storage.get('tmdb_lang','ru');
+ const images=[String(locale).split(/[-_]/)[0],'en','null'].filter((value,index,list)=>list.indexOf(value)===index);
+ const fields='content_ratings,release_dates,external_ids,keywords,alternative_titles,images';
+ const query=`api_key=${encodeURIComponent(key)}&append_to_response=${fields}&include_image_language=${images.join(',')}&language=${encodeURIComponent(locale)}`;
  let settled=false;
  function finish(q){if(!settled){settled=true;clearTimeout(timer);done(q);}}
  const timer=setTimeout(()=>finish(''),5000);
- // Use the same lightweight title endpoint as the CUB detail component.
- // The ID and type come from the exact saved card, never from a title search.
+ // CUB supplies release_quality on its native detail query even when a
+ // plain request to the same title does not contain that field.
  try{cub.list({url:`3/${type}/${card.id}?${query}`},result=>{
-  const match=result && String(result.id)===String(card.id) && (!result.media_type || result.media_type===type);
+  const match=result && !result.status_code && String(result.id)===String(card.id) && (!result.media_type || result.media_type===type);
   finish(match?(qualityLabel(result.release_quality) || qualityLabel(result.quality)):'');
  },()=>finish(''));}catch(error){finish('');}
  return settled?null:()=>{settled=true;clearTimeout(timer);};
