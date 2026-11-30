@@ -1,5 +1,5 @@
 import {text as t} from './i18n.js';
-export const sourceKey=row=>String(typeof row==='string'?row:row && (row.balanser || row.source || row.name) || '').trim().split(/\s+/)[0].toLowerCase().replace(/_snack$/,'');
+export const sourceKey=row=>String(typeof row==='string'?row:row && (row.balanser || row.source || row.name || row.title) || '').trim().split(/\s+/)[0].toLowerCase().replace(/_snack$/,'');
 const russian=new Set('filmix pizdatoehd kinobase phantom aladin rudub kinogo leproduction veoveo collaps hdvb rutubemovie vkmovie kinoteatrkg lordfilm vibix kinotochka kodik ailiberty aniliberty animelib animedia animevost dreamerscast animebesst anidub zetflix alloha hdrezka'.split(' '));
 export function sourceLanguage(row){
  const key=sourceKey(row),label=String(row?.name || row?.title || row || ''),raw=String(row?.voice_lang || row?.lang || '').toLowerCase(),explicit=({eng:'en',rus:'ru',ukr:'uk',english:'en'})[raw] || raw.split(/[-_]/)[0];
@@ -19,7 +19,9 @@ export function filterSources(value,off){
 }
 export default function onlineSources(L){
  const OFF='alc_auto_src_off',KNOWN='minimal_online_sources_v1';let revision=0,loading=false,waiters=[],until=0,lastVisible;
+ const discoveries=new WeakMap();
  const off=()=>{const value=L.Storage.get(OFF,[]);return Array.isArray(value)?value.map(sourceKey):[];};
+ const disabled=row=>off().includes(sourceKey(row));
  const known=()=>{const value=L.Storage.get(KNOWN,[]);return Array.isArray(value)?value:[];};
  function merge(list,visible){
   if(!Array.isArray(list))return;
@@ -40,6 +42,21 @@ export default function onlineSources(L){
   if(JSON.stringify(next)!==JSON.stringify(saved))L.Storage.set(KNOWN,next);
  }
  function remember(value){merge(Array.isArray(value)?value:value?.online,false);}
+ function discover(owner,value,partial=false){
+  if(!owner || typeof owner!=='object')return;
+  const rows=Array.isArray(value)?value:value?.online;
+  if(!Array.isArray(rows))return;
+  // The host keeps its own filtered discovery snapshot. Retain only rows
+  // omitted by our settings so that enabling one can restore it in this title.
+  const blocked=off(),hidden=new Map(partial?(discoveries.get(owner) || []).map(row=>[sourceKey(row),row]):[]);
+  for(const row of rows){
+   const source=String(row?.balanser || row?.source || row?.name || '').trim().split(/\s+/)[0].toLowerCase();
+   const key=sourceKey(row);
+   if(!source || !row.url || !blocked.includes(key))continue;
+   hidden.set(key,{source,title:row.name || source,ghost:row.show===false});
+  }
+  discoveries.set(owner,Array.from(hidden.values()));
+ }
  function rememberVisible(list){
   if(!list || list===lastVisible)return;
   lastVisible=list;merge(list,true);
@@ -50,7 +67,12 @@ export default function onlineSources(L){
   function Request(...args){const request=new Native(...args);for(const method of ['silent','native']){const send=request[method];if(typeof send!=='function')continue;request[method]=function(url,ok,...rest){
     let discovery=false;try{discovery=/\/(?:lite\/events|lifeevents)\/?$/.test(new URL(String(url),typeof location==='undefined'?undefined:location.href).pathname);}catch(error){}
     if(!discovery || typeof ok!=='function')return send.call(this,url,ok,...rest);
-    return send.call(this,url,function(value,...extra){remember(value);return ok.call(this,request.lampaViewInventory?value:filterSources(value,off()),...extra);},...rest);
+    const owner=L.Activity?.active?.()?.activity?.component;
+    return send.call(this,url,function(value,...extra){
+     remember(value);
+     if(!request.lampaViewInventory)discover(owner,value);
+     return ok.call(this,request.lampaViewInventory?value:filterSources(value,off()),...extra);
+    },...rest);
    };}return request;}
   Object.setPrototypeOf(Request,Native);Request.prototype=Native.prototype;Request.lampaViewSources=true;L.Reguest=Request;
  }
@@ -66,6 +88,6 @@ export default function onlineSources(L){
  const back=()=>L.Controller.toggle('settings');
  function group(language){const disabled=off(),items=known().filter(row=>sourceLanguage(row)===language).map(row=>({title:row.name,src:sourceKey(row),checkbox:true,checked:!disabled.includes(sourceKey(row))}));L.Select.show({title:t(labels[language]),items:items.length?items:[{title:t('Нет доступных источников'),subtitle:t('Сервер не вернул источники на этом языке.'),noenter:true}],onCheck:item=>{if(!item.src)return;const next=off().filter(id=>id!==item.src);if(!item.checked)next.push(item.src);L.Storage.set(OFF,next);revision++;},onBack:menu});}
  function menu(){const rows=known();L.Select.show({title:t('Источники онлайна'),items:Object.keys(labels).filter(lang=>lang==='en' || rows.some(row=>sourceLanguage(row)===lang)).map(lang=>({title:t(labels[lang]),subtitle:String(rows.filter(row=>sourceLanguage(row)===lang).length),lang})).concat([{title:t('Обновить список'),refresh:true}]),onSelect:item=>{if(item.refresh){until=0;refresh(menu);}else group(item.lang);},onBack:back});}
- if(L.SettingsApi)L.SettingsApi.addParam({component:'lampa_view',param:{name:'minimal_online_sources',type:'button'},field:{name:t('Источники онлайна'),description:t('Включение по языкам. Изменения при следующем открытии онлайн.')},onChange:()=>refresh(menu)});
- return {off,remember,rememberVisible,menu,revision:()=>revision};
+ if(L.SettingsApi)L.SettingsApi.addParam({component:'lampa_view',param:{name:'minimal_online_sources',type:'button'},field:{name:t('Источники онлайна'),description:t('Включение по языкам.')},onChange:()=>refresh(menu)});
+ return {off,disabled,key:sourceKey,remember,discover,rememberVisible,menu,discovered:owner=>discoveries.get(owner) || [],revision:()=>revision};
 }

@@ -620,6 +620,124 @@ test('source menu shows verified availability and follows later provider answers
  }finally{if(s)s.close();n.close();}
 });
 
+test('source setting updates the open title, survives reopening and reload, and gates probing and auto-next',async()=>{
+ const rows=[
+  {title:'Kodik',source:'kodik',selected:true},
+  {title:'AnimeON',source:'animeon_snack'},
+  {title:'Mikai',source:'mikai'},
+  {title:'UAFilm',source:'uafilm'},
+  {title:'Eneyida',source:'eneyida'}
+ ];
+ const n=await native({built:true}),{L,w}=n;
+ const routes=[],switches=[],selected=[];
+ let view,reloaded,reopened;
+ try{
+  const Reguest=L.Reguest;
+  L.Reguest=function(){
+   const net=new Reguest(),send=net.native;
+   net.native=function(url,ok,...rest){
+    const provider=new URL(url,w.location.href).pathname.split('/').at(-1);
+    if(!['animeon_snack','mikai','uafilm','eneyida'].includes(provider))return send.call(net,url,ok,...rest);
+    routes.push(provider);
+    w.setTimeout(()=>ok(tag({method:'play',url:'/video'})),0);
+   };
+   return net;
+  };
+  const comp={
+   request(){},parse(){},changeBalanser(source){switches.push(source);},
+   startSource(value){view.filter.set('sort',value.map(row=>rows.find(item=>item.source===row.balanser)));}
+  };
+  view=screen(n,{id:220542,card:{name:'Монолог фармацевта'},component:comp});
+  view.filter.set('sort',rows);
+  view.filter.onSelect=(type,item)=>selected.push(item.source);
+  const menu=L.Select.render();
+  const open=async(current=view)=>{current.root.find('[data-nova-focus=source]').trigger('hover:enter');await until(()=>L.Select.opened() && menu.find('.nova-source-option').length,'source menu');};
+  const providers=()=>Array.from(menu.find('.nova-source-option[data-nova-provider]'),node=>node.getAttribute('data-nova-provider'));
+  const checkbox=async(name)=>{
+   w.LampaView.onlineSources.menu();
+   menu.find('.selectbox-item').filter((_,node)=>w.jQuery(node).find('.selectbox-item__title').text()==='Украинский').trigger('hover:enter');
+   await until(()=>menu.find('.selectbox-item__title').toArray().some(node=>node.textContent===name),'source checkbox '+name);
+   menu.find('.selectbox-item').filter((_,node)=>w.jQuery(node).find('.selectbox-item__title').text()===name).trigger('hover:enter');
+   L.Select.hide();
+  };
+  await until(()=>w.LampaView.onlineSources && view.root.find('[data-nova-focus=source]').length,'source toolbar');
+  await checkbox('AnimeON');
+  await checkbox('Mikai');
+  await open();
+  assert.deepEqual(providers(),['kodik','uafilm','eneyida']);
+  L.Storage.set('alc_auto_src_off',['animeon','mikai','uafilm']);
+  assert.deepEqual(providers(),['kodik','eneyida'],'an already visible source menu reacts to the same setting');
+  L.Storage.set('alc_auto_src_off',['animeon','mikai']);
+  assert.deepEqual(providers(),['kodik','uafilm','eneyida'],'reenabling a source restores its row immediately');
+  L.Select.hide();
+  const discovered=rows.map(row=>({balanser:row.source,name:row.title,url:'/lite/'+row.source,show:true}));
+  comp.startSource(discovered); // An Online plug-in that captured its native Request constructor early.
+  comp.request('https://online.example.test/lite/kodik?id=220542');
+  await until(()=>routes.includes('uafilm') && routes.includes('eneyida'),'enabled background probes',4500);
+  assert.ok(!routes.includes('animeon_snack') && !routes.includes('mikai'));
+  comp.changeBalanser('mikai',true);
+  assert.ok(selected.length===1 && ['uafilm','eneyida'].includes(selected[0]),'auto-next skips the disabled provider');
+  assert.deepEqual(switches,[]);
+  await checkbox('AnimeON');
+  await open();
+  assert.ok(providers().includes('animeon_snack'),'a provider omitted from the native snapshot is restored from this title discovery');
+  assert.ok(!providers().includes('mikai'));
+  L.Select.hide();view.close();view=null;
+  reopened=screen(n,{id:220542,card:{name:'Монолог фармацевта'}});
+  reopened.filter.set('sort',rows);
+  await until(()=>reopened.root.find('[data-nova-focus=source]').length,'reopened title');
+  await wait(100);
+  await open(reopened);
+  assert.deepEqual(providers(),['kodik','animeon_snack','uafilm','eneyida']);
+  const saved=JSON.parse(w.localStorage.getItem('alc_auto_src_off'));
+  assert.deepEqual(saved,['mikai']);
+  reloaded=await native({built:true,initialStorage:{alc_auto_src_off:saved}});
+  const afterReload=screen(reloaded,{id:220542,card:{name:'Монолог фармацевта'}});
+  afterReload.filter.set('sort',rows);
+  await until(()=>afterReload.root.find('[data-nova-focus=source]').length,'reloaded title');
+  await wait(100);
+  afterReload.root.find('[data-nova-focus=source]').trigger('hover:enter');
+  await until(()=>reloaded.L.Select.render().find('.nova-source-option').length,'source menu after reload');
+  assert.deepEqual(Array.from(reloaded.L.Select.render().find('[data-nova-provider]'),node=>node.getAttribute('data-nova-provider')),['kodik','animeon_snack','uafilm','eneyida']);
+  afterReload.close();
+  assert.deepEqual(n.errors,[]);assert.deepEqual(reloaded.errors,[]);
+ }finally{view?.close();reopened?.close();n.close();reloaded?.close();}
+});
+
+test('Filmix shows one default SD label separately from availability and prefers provider quality',async()=>{
+ const n=await native({built:true}),{L}=n;
+ let view;
+ try{
+  const comp={request(){},parse(){},doesNotAnswer(){},changeBalanser(){}};
+  view=screen(n,{id:73223,card:{name:'Чёрный клевер'},component:comp});
+  view.filter.set('sort',[{title:'Kodik',source:'kodik',selected:true},{title:'Filmix',source:'filmix',ghost:true},{title:'Filmix',source:'filmix_snack',ghost:true}]);
+  await until(()=>view.root.find('[data-nova-focus=source]').length,'source control');
+  view.root.find('[data-nova-focus=source]').trigger('hover:enter');
+  const menu=L.Select.render(),filmix=()=>menu.find('[data-nova-provider^=filmix]');
+  assert.equal(filmix().length,1);
+  assert.equal(filmix().find('.nova-source-option__quality').text(),'SD');
+  assert.equal(filmix().find('.nova-source-option__status').length,0);
+  comp.request('https://online.example.test/lite/filmix?id=73223');
+  comp.doesNotAnswer();
+  assert.equal(filmix().find('.nova-source-option__quality').text(),'SD');
+  assert.equal(filmix().attr('data-nova-availability'),'error');
+  L.Select.hide();
+  view.filter.set('sort',[{title:'Kodik',source:'kodik',selected:true},{title:'Filmix ~ SD',source:'filmix'},{title:'Filmix ~ 1080p',source:'filmix_snack',ghost:true}]);
+  await wait(100);
+  view.root.find('[data-nova-focus=source]').trigger('hover:enter');
+  assert.equal(filmix().length,1);assert.equal(filmix().find('.nova-source-option__quality').length,1);
+  assert.equal(filmix().find('.nova-source-option__quality').text(),'FHD');
+  assert.equal(filmix().find('.nova-source-option__status').length,0);
+  L.Storage.set('alc_auto_src_off',['filmix']);
+  assert.equal(filmix().length,0);
+  assert.equal(menu.find('[data-nova-provider=kodik]').length,1);
+  L.Storage.set('alc_auto_src_off',[]);
+  assert.equal(filmix().length,1);
+  assert.equal(filmix().find('.nova-source-option__quality').text(),'FHD');
+  assert.deepEqual(n.errors,[]);
+ }finally{view?.close();n.close();}
+});
+
 
 test('default background checks start before opening the source menu, share two slots and reuse successful cache',async()=>{
  const n=await native({built:true}),{L,w}=n;let s;try{

@@ -330,6 +330,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     mine.t = Date.now();
     all[id] = mine;
     save('nova_source_quality', all);
+    refreshSourceBadges(name);
   }
 
   function probeCache(id) {
@@ -413,7 +414,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function splitSourceName(name) {
     name = String(name || '');
     var badge = '';
-    var match = name.match(/\s*[-~–]\s*(2160p?|1440p?|1080p?|720p?|480p?|4k|uhd|fhd|hd)\b[^,]*$/i);
+    var match = name.match(/\s*[-~–]\s*(2160p?|1440p?|1080p?|720p?|576p?|480p?|360p?|4k|uhd|fhd|hd|sd)\b[^,]*$/i);
     if (match) {
       badge = shortQuality(match[1]);
       if (badge) name = name.slice(0, match.index);
@@ -1093,6 +1094,48 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return out;
   }
 
+  function sourceSettings(){
+    return window.LampaView && window.LampaView.onlineSources;
+  }
+
+  function sourceDisabled(item){
+    var settings=sourceSettings();
+    return !!(settings && settings.disabled(item));
+  }
+
+  function sourceList(){
+    var rows=groups.sort || [],settings=sourceSettings();
+    if(!settings)return rows;
+    var blocked=settings.off(),present=rows.map(settings.key);
+    var restored=settings.discovered(componentNow()).filter(function(item){return present.indexOf(settings.key(item))===-1;});
+    return rows.concat(restored).filter(function(item){return blocked.indexOf(settings.key(item))===-1;});
+  }
+
+  function filmix(item){
+    var settings=sourceSettings();
+    return (settings ? settings.key(item) : String(item.source || item.title || '').toLowerCase())==='filmix';
+  }
+
+  function sourceBadge(item,parts){
+    return knownQuality(item.source || item.title) || shortQuality(item.quality) || parts.badge || (filmix(item)?'SD':'');
+  }
+
+  function sourceChoices(){
+    var entries=[],filmixIndex=-1;
+    sourceList().forEach(function(item){
+      var state=sourceState(item.source || item.title),isFilmix=filmix(item);
+      if(!sourceActive(item,state) && !isFilmix)return;
+      var parts=splitSourceName(item.title);
+      var entry={title:parts.name,quality:sourceBadge(item,parts),selected:!!item.selected,provider:item,state:state};
+      if(!isFilmix){entries.push(entry);return;}
+      if(filmixIndex<0){filmixIndex=entries.length;entries.push(entry);return;}
+      var saved=entries[filmixIndex],best=(QUALITY_RANK[entry.quality] || 0)>(QUALITY_RANK[saved.quality] || 0)?entry.quality:saved.quality;
+      if(entry.selected || !saved.selected && entry.state==='ok')entries[filmixIndex]=entry;
+      entries[filmixIndex].quality=best;
+    });
+    return entries;
+  }
+
   function scope() {
     if (!enabled()) return null;
 
@@ -1118,10 +1161,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function sourceTitle() {
-    var sort = groups.sort || [];
+    var sort = sourceList();
     for (var i = 0; i < sort.length; i++) {
       if (sort[i].selected) return sort[i].title || '';
     }
+    if((groups.sort || []).some(function(item){return item.selected && sourceDisabled(item);}))return '';
     return sort.length ? (sort[0].title || '') : '';
   }
 
@@ -1592,7 +1636,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function lifeKnown() {
-    var list = groups.sort || [];
+    var list = sourceList();
     for (var i = 0; i < list.length; i++) {
       if (list[i] && typeof list[i].ghost !== 'undefined') return true;
     }
@@ -1616,7 +1660,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function nextSource() {
-    var list = groups.sort || [];
+    var list = sourceList();
     var pool = [];
 
     for (var i = 0; i < list.length; i++) {
@@ -1668,7 +1712,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function probeCovered() {
     if (!movie) return false;
-    var list = groups.sort || [];
+    var list = sourceList();
     if (list.length < 2) return false;
 
     var known = probeCache(qualityScope()).list || {};
@@ -1710,7 +1754,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var stamp = [
       movie ? movie.id : '',
-      (groups.sort || []).length,
+      sourceList().length,
       currentSourceKey(),
       probe_saves
     ].join('|');
@@ -1734,7 +1778,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function probeUrlFor(key) {
-    if (!probe_url || !key) return '';
+    if (!probe_url || !key || sourceDisabled(key)) return '';
     try {
       var url=new URL(probe_url,location.href);
       url.pathname=url.pathname.replace(/(\/lite\/)[^/]+$/, '$1'+encodeURIComponent(key));
@@ -1785,7 +1829,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       else chip.find('.nova-chip__label').before($('<span class="nova-chip__badge"></span>').text(value));
     }
 
-    if (state === 'empty' || state === 'error') {
+    if ((state === 'empty' || state === 'error') && !filmix({source:key})) {
       var focused=chip.hasClass('focus');chip.remove();refreshCollection();
       if(focused)focusChip('source');
     }
@@ -1880,7 +1924,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function probeRun() {
     if (!probeAllowed() || !probe_url || !movie || probe_busy) return;
-    var list = groups.sort || [];
+    var list = sourceList();
     if (list.length < 2) return;
 
     probeStop();
@@ -1932,7 +1976,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       };
 
       try {
-        probeRead(probeUrlFor(entry.key),done,function(){return probe_busy && generation===probe_generation && owner===componentNow() && scopeId===qualityScope();});
+        probeRead(probeUrlFor(entry.key),done,function(){return !sourceDisabled(entry.item) && probe_busy && generation===probe_generation && owner===componentNow() && scopeId===qualityScope();});
       } catch (e) {
         done('');
       }
@@ -1942,7 +1986,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function probeSchedule() {
-    if (!probeAllowed() || !movie || !probe_url || probe_busy || (groups.sort || []).length<2) return;
+    if (!probeAllowed() || !movie || !probe_url || probe_busy || sourceList().length<2) return;
     if (probe_done_for === qualityScope() || probe_timer) return;
     clearTimeout(probe_timer);
     probe_timer = setTimeout(function () {
@@ -1972,7 +2016,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function voiceWanted() {
-    if (!movie || !serial || nav) return false;
+    if (!movie || !serial || nav || sourceDisabled(currentSourceKey())) return false;
     var group = groups.voice;
     if (!group || !group.items || !group.items.length) return false;
     return true;
@@ -2499,6 +2543,22 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (typeof comp.changeBalanser !== 'function') return;
 
     comp.nova_host_hooked = true;
+    if(object){
+      ['lampac_custom_select','lampac_auto_select'].forEach(function(key){
+        if(sourceDisabled(object[key]))delete object[key];
+      });
+    }
+    if(typeof comp.startSource==='function'){
+      var startSource=comp.startSource;
+      comp.startSource=function(rows){
+        var settings=sourceSettings();
+        if(!settings || !Array.isArray(rows))return startSource.apply(this,arguments);
+        settings.remember(rows);
+        settings.discover(comp,rows,true);
+        var blocked=settings.off();
+        return startSource.call(this,rows.filter(function(row){return blocked.indexOf(settings.key(row))===-1;}));
+      };
+    }
     if(object && object.lampac_custom_select)comp.lampaViewManualSource=true;
     if(typeof comp.contextMenu==='function'){
       var nativeContextMenu=comp.contextMenu;
@@ -2706,6 +2766,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if(!parsing)folderChain=[];
         folderChain.push(String(url || ''));
         var source=String(url || '').match(/\/lite\/([^\/?#]+)/i);
+        if(source && sourceDisabled(source[1])){
+          if(componentNow()===comp){
+            var alternative=nextSource();
+            if(alternative && autoSwitchOn())return chooseSource(alternative,true);
+          }
+          if(typeof comp.empty==='function')return comp.empty();
+          return;
+        }
         resetAvailability(source ? source[1] : currentSourceKey());
         if(source)comp.lampaViewSource=source[1];
         if(source && source[1].toLowerCase()!=='kodik' && source[1].toLowerCase()!=='kodik_snack')comp.lampaViewProviderSeasons=null;
@@ -2985,6 +3053,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var real = comp.changeBalanser;
 
     comp.changeBalanser = function () {
+      if(sourceDisabled(arguments[0])){
+        var alternative=arguments[1]===true && componentNow()===comp && autoSwitchOn() && !comp.lampaViewManualSource &&
+          !comp.lampaViewManualNavigation && nextSource();
+        if(alternative)return chooseSource(alternative,true);
+        return;
+      }
       if(arguments[1]===true && (comp.lampaViewManualSource || comp.lampaViewManualNavigation))return;
       continuation.selected=null;
       resetAvailability(typeof arguments[0]==='string' ? arguments[0] : '');
@@ -4232,7 +4306,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     if (opening) {
       if (key === 'source') {
-        var list = groups.sort || [];
+        var list = sourceList();
         var pick = list[0];
         list.forEach(function (item) {
           if (item.selected) pick = item;
@@ -4295,6 +4369,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function chooseSource(item, automatic) {
+    if(sourceDisabled(item))return;
     var owner=componentNow();
     if(owner)owner.lampaViewManualSource=!automatic;
     if (wideOn()) return wideChooseSource(item, focusKey(item));
@@ -4429,39 +4504,43 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var scope=qualityScope();
     $('.selectbox--open .nova-source-option').each(function(){var node=$(this);if(node.attr('data-nova-provider')===key && node.attr('data-nova-source-scope')===scope)sourceIndicator(node,state);});
   }
+  function drawSourceBadge(node,value){
+    if(!value)return;
+    var badge=node.find('.nova-source-option__quality');
+    if(badge.length)badge.text(value);
+    else node.find('.selectbox-item__title').prepend($('<span class="nova-source-option__quality"></span>').text(value));
+  }
+  function refreshSourceBadges(key){
+    if(!Lampa.Select.opened())return;
+    var scope=qualityScope(),settings=sourceSettings(),id=settings && settings.key(key),choices=sourceChoices();
+    $('.selectbox--open .nova-source-option').each(function(){
+      var node=$(this),provider=node.attr('data-nova-provider');
+      if(node.attr('data-nova-source-scope')!==scope || provider!==key && !(id==='filmix' && settings.key(provider)===id))return;
+      var entry=choices.find(function(choice){return (choice.provider.source || choice.provider.title)===provider;});
+      if(entry)drawSourceBadge(node,entry.quality);
+    });
+  }
   function sourceMenu(){
     ui_open='';probeRun();
-    var entries=(groups.sort || []).filter(function(item){var key=item.source || item.title;return sourceActive(item,sourceState(key));}).map(function(item){
-      var parts=splitSourceName(item.title),quality=knownQuality(item.source || item.title) || parts.badge;
-      return {title:parts.name,quality:quality || '',selected:!!item.selected,provider:item,state:sourceState(item.source || item.title)};
-    });
+    var entries=sourceChoices();
     Lampa.Select.show({title:text('nova_source','nova_plus_source'),items:entries.length?entries:[{title:lampaViewText("Нет доступных источников"),noenter:true}],
       onDraw:function(node,entry){
         onlineChoiceDraw(node,entry);node.addClass('nova-source-option');if(entry.provider){node.attr({'data-nova-provider':entry.provider.source || entry.provider.title,'data-nova-source-scope':qualityScope()});sourceIndicator(node,entry.state);}
-        if(entry.quality)node.find('.selectbox-item__title').prepend($('<span class="nova-source-option__quality"></span>').text(entry.quality));
+        drawSourceBadge(node,entry.quality);
       },
-      onSelect:function(entry){if(!entry.provider)return;Lampa.Select.hide();contentEnable();if(entry.provider.selected){ui_focus='source';restoreFocus(false);}else chooseSource(entry.provider);},
+       onSelect:function(entry){if(!entry.provider || sourceDisabled(entry.provider))return;Lampa.Select.hide();contentEnable();if(entry.provider.selected){ui_focus='source';restoreFocus(false);}else chooseSource(entry.provider);},
       onBack:function(){Lampa.Select.hide();ui_focus='source';contentEnable();restoreFocus(false);}});
   }
 
   function sourceRow() {
-    var sort = groups.sort || [];
-    var probe = probeCache(qualityScope()).list || {};
-    var visible = [];
-    sort.forEach(function (item) {
-      var key = item.source || item.title;
-      var state = probe[key] ? probe[key].s : (item.ghost ? 'empty' : '');
-      if (sourceActive(item, state)) visible.push(item);
-    });
-
     var row = $('<div class="nova-drop"></div>');
 
-    visible.forEach(function (item, order) {
+    sourceChoices().forEach(function (entry) {
+      var item=entry.provider;
       var key = item.source || item.title;
-      var parts = splitSourceName(item.title);
-      var state = probe[key] ? probe[key].s : (item.ghost ? 'empty' : '');
-      var box = chip(focusKey(item), parts.name, {
-        badge: knownQuality(key) || parts.badge,
+      var state = entry.state || (item.ghost ? 'empty' : '');
+      var box = chip(focusKey(item), entry.title, {
+        badge: entry.quality,
         active: !!item.selected,
         empty: probeShow() && state === 'empty',
         dot: probeShow() && state === 'ok',
@@ -4612,7 +4691,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     addView();
 
-    var sort = groups.sort || [];
+    var sort = sourceList();
     if (sort.length) {
       var parts = splitSourceName(sourceTitle());
       addChip('source', text('nova_source', 'nova_plus_source'), parts.name, {});
@@ -5146,7 +5225,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     hostTimerStop(native);
     if (dead) hop.tried[dead] = true;
 
-    var next = (groups.sort || []).length > 1 ? nextSource() : null;
+    var available=sourceList();
+    var next = nextSource();
     var owner=componentNow();
     var auto = !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
 
@@ -5157,7 +5237,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       });
     }
 
-    if ((groups.sort || []).length > 1) {
+    if (available.length > 1) {
       addAction(text('nova_all_sources', 'nova_plus_all_sources'), ICON.chevron, function () {
         uiToggle('source');
       }, true);
@@ -5197,7 +5277,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         hopStop();
         chooseSource(next,true);
       }, 1000);
-    } else if (!next && (groups.sort || []).length > 1) {
+    } else if (!next && available.length > 1) {
       note.find('.nova-note__text').text(text('nova_dead_all', 'nova_plus_dead_all'));
     }
 
@@ -5851,6 +5931,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     hookReplace();
     hookRequest();
     hookXHR();
+
+    Lampa.Storage.listener.follow('change',function(event){
+      if(event.name!=='alc_auto_src_off' || !root || !componentNow())return;
+      probeStop();probe_done_for=0;probe_auto_stamp='';
+      voiceStop();hopStop();note_sig='';signature='';
+      if(Lampa.Select.opened() && Lampa.Select.render().find('.nova-source-option').length)sourceMenu();
+      if(ui_open==='source' && ui.rows)buildRows();
+      schedule();
+    });
 
     var lastW = 0;
     var lastH = 0;
@@ -7298,7 +7387,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       tool('direction','','',{plain:true,icon:directionIcon},function(){save(WIDE_LAYOUT_KEY,wideRow()?'grid':'row');lockFocus('direction');redraw();})
         .addClass('nova-chip--view-icon').attr({'aria-label':directionLabel,title:directionLabel,'data-current-direction':wideRow()?'horizontal':'vertical'}).find('svg').attr('aria-hidden','true');
     }
-    if(groups.sort && groups.sort.length){
+    if(sourceList().length){
       tool('source',text('nova_source','nova_plus_source'),'',{},function(){
         sourceMenu();
       });

@@ -2406,6 +2406,7 @@
   Session.prototype.itemsOf = function (c) { return c.items || (c.url && this.voiceCache[cacheKey(c)]) || null; };
   // Episodes of one candidate (fetching the voice page if needed); pri: the viewer waits (playback)
   Session.prototype.candItems = function (cand, cb, pri) {
+    if (srcOff(cand.src)) { cb(null); return; }
     if (cand.items) { cb(cand.items); return; }
     var self = this;
     if (this.voiceCache[cacheKey(cand)]) { cand.items = this.voiceCache[cacheKey(cand)]; cb(cand.items); return; }
@@ -2596,12 +2597,13 @@
       var job = null;
       while (queue.length && !job) {
         var j = queue.shift();
-        if (!tried[j.c.src + (j.exact ? '' : '~')]) job = j;
+        if (!srcOff(j.c.src) && !tried[j.c.src + (j.exact ? '' : '~')]) job = j;
       }
       if (!job) { cb(null); return; }
       var c = job.c;
       tried[c.src + (job.exact ? '' : '~')] = true;
       self.session.candItems(c, function (items) {
+        if (srcOff(c.src)) { step(); return; }
         var it = items && self.findItem(items, episode, job.exact);
         if (!it) {
           if (job.exact && items && self.findItem(items, episode, false)) queue.push({ c: c, exact: false });
@@ -2612,7 +2614,7 @@
         it.alc_src = c.src;
         var from = job.exact ? 0 : episodeRange(it, items.indexOf(it))[0];
         resolveItem(it, function (r) {
-          if (!r.url) { step(); return; }
+          if (srcOff(c.src) || !r.url) { step(); return; }
           if (self.session.substituted(c, self.voice.key, r.voice_name)) { self.session.changed(); step(); return; }
           r.src = c.src;
           if (costly(it)) r.costly = true;
