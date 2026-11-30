@@ -1,3 +1,8 @@
+## 0.5.226
+
+- Переключатели источников сразу применяются в открытом «Онлайне», в фоновых проверках и при автопереходе.
+- Filmix показывает одну плашку SD при неизвестном качестве. Качество из ответа источника имеет приоритет.
+
 ## 0.5.225
 
 - Bind manually selected Online and Torrent episodes to their native timeline key. On iPhone, a direct external route without a position report marks only that selected episode watched.
