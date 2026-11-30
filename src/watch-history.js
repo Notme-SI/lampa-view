@@ -57,7 +57,7 @@ export default function watchHistory(L){
   return (records || []).filter(card=>{
    const key=cardKey(card);
    if(seen.has(key))return false;seen.add(key);return true;
-  }).map(card=>info.read({...card,source:card.source || L.Storage.get('source','cub')}));
+  }).map(card=>info.read({...card,...(!card.source?{minimal_history_source_unverified:true}:{}),source:card.source || L.Storage.get('source','cub')}));
  }
  const nativeHistory=()=>L.Account && L.Account.Api && L.Account.Api.watchHistory;
  function page(number,ok,fail,stale,fresh=false){

@@ -350,7 +350,7 @@ if (!ROOT.LampaView) {
     document.body.classList.toggle('pt-hero-page',active.component==='main' || anime);
     document.body.classList.toggle('pt-full',active.component==='full');
     document.body.classList.toggle('pt-favorites',/^(favorite|bookmarks)$/.test(active.component || ''));
-    document.body.classList.toggle('pt-viewing-library',/^(favorite|bookmarks|watch_history)$/.test(active.component || ''));
+    document.body.classList.toggle('pt-mobile-poster-pages',/^(favorite|bookmarks|watch_history|category_full)$/.test(active.component || ''));
     $('.pt-topnav__item,.pt-mobile-nav__item').each(function() {this.classList.toggle('active', this.getAttribute('data-section') === section);});
   }
   function openCard(card) {

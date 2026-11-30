@@ -11,17 +11,18 @@ export function qualityCacheKey(card,tv){
 }
 // The parser searches substrings across films, remasters and entire franchises.
 // An anime entry needs its own title/year evidence, not the largest resolution.
-export function animeReleaseMatches(card,title,names,tv){
- const release=card.minimal_anime_release;if(release && release.mal){const aliases=[release.title,release.original].filter(Boolean);if(!aliases.length || !release.date)return false;return animeReleaseMatches({...card,minimal_anime_release:null,source:'minimal_shiki',original_name:release.original,original_title:release.original,name:release.title,title:release.title,first_air_date:release.date,release_date:release.date},title,aliases,tv);}
+export function animeReleaseMatches(card,title,names,tv,requireTitleStart=false){
+ const release=card.minimal_anime_release;if(release && release.mal){const aliases=[release.title,release.original].filter(Boolean);if(!aliases.length || !release.date)return false;return animeReleaseMatches({...card,minimal_anime_release:null,source:'minimal_shiki',original_name:release.original,original_title:release.original,name:release.title,title:release.title,first_air_date:release.date,release_date:release.date},title,aliases,tv,requireTitleStart);}
  const text=String(title || '').toLowerCase().replace(/ё/g,'е');
  if(/upscal|апск[еэ]йл|апскал|нейро|\b(?:ai[ ._-]*(?:enhanced|remaster|up)|topaz)\b/i.test(text))return false;
  if(tv && /\b(?:movie|film|gekijouban|gekijōban|live[ .-]?action)\b|полнометраж|фильм(?:\s|$|[.,:])/i.test(text))return false;
  const normalize=value=>String(value || '').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9\u3040-\u30ff\u3400-\u9fff]+/g,' ').trim();
  let matched=false;
  for(const part of text.split(/[\/|]/)){
-  const normalized=' '+normalize(part)+' ';let contains=false,exact=false;
+  const titlePart=requireTitleStart?part.replace(/^(?:\s*\[[^\]]+\])+/,''):part;
+  const normalized=' '+normalize(titlePart)+' ';let contains=false,exact=false;
   for(const name of names){
-   const needle=' '+normalize(name)+' ',at=normalized.indexOf(needle);if(at<0)continue;
+   const needle=' '+normalize(name)+' ',at=normalized.indexOf(needle);if(at<0 || requireTitleStart && at!==0)continue;
    contains=true;const tail=normalized.slice(at+needle.length).trim();
    if(!tail || /^(?:\d|s\d|season\b|сезон(?:\s|$)|tv\b|bd|blu|web|hd|dvd|uhd|hevc|avc|x26)/.test(tail))exact=true;
   }

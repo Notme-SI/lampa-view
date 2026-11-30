@@ -1,6 +1,6 @@
 // Keep card instances/data for Back and native indices, but only attach a
 // bounded row window. Spacers retain the full scroll range without empty cards.
-import {desktopPosterWidth,desktopPosterColumns} from './poster-size.js';
+import {desktopPosterWidth,desktopPosterColumns,mobileGridFit} from './poster-size.js';
 export default function catalogueWindow(item,viewport,grid,{attach,detach}){
  let cards=[],known=0,start=0,end=0,columns=0,pitch=0,width=0,key='',renderKey='',disposed=false,compatible=true,needsMeasure=true;
  const indices=new WeakMap();
@@ -14,27 +14,37 @@ export default function catalogueWindow(item,viewport,grid,{attach,detach}){
  function measure(){
   if(!needsMeasure && columns && pitch)return true;
   const first=cards[start]?.parentElement===grid?cards[start]:cards.find(card=>card.parentElement===grid);if(!first)return false;
+  const profile=getComputedStyle(document.body),fixed=desktopPosterWidth(profile),mobile=item.object?.component==='category_full' && document.body.classList.contains('pt-mobile');
   if(!grid.isConnected || !grid.clientWidth || !first.offsetWidth)return false;
-  const profile=getComputedStyle(document.body),fixed=desktopPosterWidth(profile),signature=[grid.clientWidth,innerWidth,innerHeight,profile.fontSize,profile.getPropertyValue('--pt-interface-scale'),fixed,document.body.classList.contains('pt-tv')].join('|');
+  if(mobile)grid.classList.add('pt-more-poster-grid','pt-poster-grid');
+  const signature=[grid.clientWidth,innerWidth,innerHeight,profile.fontSize,profile.getPropertyValue('--pt-interface-scale'),profile.getPropertyValue('--pt-card-scale'),fixed,mobile,document.body.classList.contains('pt-tv')].join('|');
   needsMeasure=false;
   if(key===signature && columns && pitch)return true;
-  // Measure responsive columns in a single offscreen probe. Never collapse
-  // live spacers: a layout read in that state can clamp a deep scrollTop.
-  const probe=grid.cloneNode(false),sample=first.cloneNode(false);
-  probe.removeAttribute('id');probe.classList.remove('pt-windowed-grid');
-  probe.style.cssText='position:absolute;left:-100000px;top:0;visibility:hidden;pointer-events:none;max-width:none;width:'+grid.clientWidth+'px';
-  sample.removeAttribute('id');probe.appendChild(sample);grid.parentElement.appendChild(probe);
-  const natural=getComputedStyle(probe),cardWidth=sample.offsetWidth;
-  const tracks=natural.display==='grid'?natural.gridTemplateColumns.split(/\s+/).filter(Boolean):[];
-  columns=Math.max(1,tracks.length || Math.round((probe.clientWidth-(parseFloat(natural.paddingLeft)||0)-(parseFloat(natural.paddingRight)||0))/cardWidth));
-  probe.remove();renderKey='';
+  if(mobile){
+   // Apply the shared width before measuring the window's fixed-height rows.
+   const fit=mobileGridFit(grid,first,profile);if(!fit)return false;
+   columns=fit.count;width=fit.width;
+  }else{
+   // Measure responsive columns in a single offscreen probe. Never collapse
+   // live spacers: a layout read in that state can clamp a deep scrollTop.
+   const probe=grid.cloneNode(false),sample=first.cloneNode(false);
+   probe.removeAttribute('id');probe.classList.remove('pt-windowed-grid');
+   probe.style.cssText='position:absolute;left:-100000px;top:0;visibility:hidden;pointer-events:none;max-width:none;width:'+grid.clientWidth+'px';
+   sample.removeAttribute('id');probe.appendChild(sample);grid.parentElement.appendChild(probe);
+   const natural=getComputedStyle(probe),cardWidth=sample.offsetWidth;
+   const tracks=natural.display==='grid'?natural.gridTemplateColumns.split(/\s+/).filter(Boolean):[];
+   columns=Math.max(1,tracks.length || Math.round((probe.clientWidth-(parseFloat(natural.paddingLeft)||0)-(parseFloat(natural.paddingRight)||0))/cardWidth));
+   probe.remove();
+   grid.classList.add('pt-windowed-grid');
+   const actual=getComputedStyle(grid),gap=parseFloat(actual.columnGap)||0;
+   const available=grid.clientWidth-(parseFloat(actual.paddingLeft)||0)-(parseFloat(actual.paddingRight)||0);
+   if(fixed)columns=desktopPosterColumns(available,gap,profile);
+   width=(available-gap*(columns-1))/columns;
+  }
+  renderKey='';
   grid.style.setProperty('--pt-window-cols',columns);
-  grid.classList.add('pt-windowed-grid');
-  const actual=getComputedStyle(grid),gap=parseFloat(actual.columnGap)||0;
-  const available=grid.clientWidth-(parseFloat(actual.paddingLeft)||0)-(parseFloat(actual.paddingRight)||0);
-  if(fixed){columns=desktopPosterColumns(available,gap,profile);grid.style.setProperty('--pt-window-cols',columns);}
-  width=(available-gap*(columns-1))/columns;
   grid.style.setProperty('--pt-window-width',width+'px');
+  grid.classList.add('pt-windowed-grid');
   // Every slot reserves two title lines, year and the existing progress area.
   // Title/year flow naturally inside it; an extra title line cannot shift rows.
   pitch=first.getBoundingClientRect().height;
@@ -89,7 +99,7 @@ export default function catalogueWindow(item,viewport,grid,{attach,detach}){
  }
  function restore(){
   const fragment=document.createDocumentFragment();for(const itemCard of item.items){const card=element(itemCard);if(card)fragment.appendChild(card);}grid.appendChild(fragment);
-  top.remove();bottom.remove();grid.classList.remove('pt-windowed-grid');
+  top.remove();bottom.remove();grid.classList.remove('pt-windowed-grid','pt-more-poster-grid');
   for(const property of ['--pt-window-cols','--pt-window-width','--pt-window-row'])grid.style.removeProperty(property);
   start=0;end=cards.length;key=renderKey='';needsMeasure=true;
  }

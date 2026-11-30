@@ -11,10 +11,23 @@ import flag from './storage-flag.js';
 import seriesStatus from './series-status.js';
 import posterSelection from './poster-selection.js';
 import {activeCard,scrollingCard,preparingCard,observeCard,forgetCard} from './card-activity.js';
+import {CONTINUE,ANIME_HISTORY} from './continue-watching.js';
+import historyQuality,{historyQualityKey} from './history-quality.js';
+import {mobileGridFit} from './poster-size.js';
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
   const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node)),badges=badgeLayout(status);
   const cache=new Map(),pending=new Map(),queue=[],tracked=new Map(),nodes=new WeakMap(),visible=new Set(),deferred=new Set(),releases=new Map(),overflow=new Set(),retries=new Set(),remembered=new WeakSet();let running=0,timer,saveTimer,generation=0;
+  const historyNodes=new WeakSet(),historyCards=new Map(),grades=historyQuality(L,key=>{
+    for(const [node,card] of historyCards)if(card.key===key && activeCard(node))schedule(card.item);
+  });
+  function savedCard(node){
+    if(historyNodes.has(node))return true;
+    if(!node.closest('.activity--active'))return false;
+    const active=L.Activity?.active?.();
+    return active && (['watch_history','favorite','bookmarks'].includes(active.component) ||
+      active.component==='category_full' && active.source==='minimal_continue' && [CONTINUE,ANIME_HISTORY].includes(active.url));
+  }
   const storage='minimal_quality_v2',valid=entry=>entry && Date.now()-entry.time<(entry.q?21600000:120000);
   const saved=L.Storage && readCache(L,storage,[]);if(Array.isArray(saved))saved.slice(-400).forEach(pair=>{if(Array.isArray(pair) && typeof pair[0]==='string' && valid(pair[1]))cache.set(pair[0],pair[1]);});
   const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(L.Storage && L.Storage.set)writeCache(L,storage,Array.from(cache.entries()));},250);};
@@ -38,7 +51,7 @@ export default function quality(L,$,preparePoster){
   function forget(item){
     deferred.delete(item);releases.delete(item);overflow.delete(item);
     const node=nodes.get(item);if(!node)return;
-    if(observer)observer.unobserve(node);visible.delete(node);badges.forget(node);forgetCard(node);
+    if(observer)observer.unobserve(node);visible.delete(node);historyNodes.delete(node);historyCards.delete(node);badges.forget(node);forgetCard(node);
     if(typeof $==='function')$(node).off('.lampaViewQuality');tracked.delete(node);nodes.delete(item);
   }
   function revisit(){
@@ -91,18 +104,32 @@ export default function quality(L,$,preparePoster){
       const job=queue.splice(index,1)[0];if(!job.nodes.some(activeCard)){pending.delete(job.key);continue;}
       running++;let attempts=0,expanded=false;const tried=new Set();
       let finished=false,fallbackStarted=false;
-      const finish=q=>{
+      const finish=(q,verifiedRelease=true)=>{
         if(finished || job.generation!==generation)return;
         finished=true;pending.delete(job.key);running--;
         if(q!==undefined){
-          cache.set(job.key,{q,time:Date.now()});save();
-          if(cache.size>400)cache.delete(cache.keys().next().value);
-          job.nodes.forEach(n=>paint(n,q));
+          if(!job.history){
+            cache.set(job.key,{q,time:Date.now()});save();
+            if(cache.size>400)cache.delete(cache.keys().next().value);
+          }
+          // The result belongs to the identity that issued this request. The older
+          // catalogue cache can also group display aliases, so do not promote them.
+          if(job.identity && verifiedRelease && (q || job.history))grades.set(job.identity,q);
+          const quality=job.history?grades.get(job.identity)?.q:q;
+          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.key===job.identity)paint(node,quality);});
         }
         drain();
         const next=overflow.values().next().value;if(next){overflow.delete(next);schedule(next);}
       };
-      const fallback=()=>{if(finished || fallbackStarted || job.generation!==generation)return;if(!job.nodes.some(activeCard))return finish();fallbackStarted=true;if(!flag(L,'minimal_quality_fallback'))return finish('');job.cancel=onlineQuality(job.data,finish);};
+      const fallback=()=>{
+        if(finished || fallbackStarted || job.generation!==generation)return;
+        if(!job.nodes.some(activeCard))return finish();
+        fallbackStarted=true;
+        // Alloha's title-level metadata does not verify a particular MAL release.
+        const release=job.data.source==='minimal_shiki' || !!job.data.minimal_anime_release;
+        if(!flag(L,'minimal_quality_fallback') || job.history && release)return finish('');
+        job.cancel=onlineQuality(job.data,q=>finish(q,!release));
+      };
       function next(){
        if(finished || job.generation!==generation)return;
        if(!job.nodes.some(activeCard))return finish();
@@ -116,17 +143,18 @@ export default function quality(L,$,preparePoster){
        const url=job.base+'/api/v2.0/indexers/all/results?apikey='+job.apiKey+'&title='+encodeURIComponent(query)+(!job.tv && job.year?'&year='+job.year:'');
        request.silent(url,json=>{
         const list=json && (json.Results || json.results) || [],names=variants.map(norm).filter(v=>v.length>=3);
-        if(job.generation!==generation)return;const rank={'CAM':1,'TS':2,'SD':3,'WEBRip':4,'BDRip':5,'WEB-DL':6,'720p':7,'1080p':8,'4K':9};let best='';
+        if(job.generation!==generation)return;const rank={'CAM':1,'TS':2,'SD':3,'WEBRip':4,'BDRip':5,'WEB-DL':6,'720p':7,'1080p':8,'4K':9};let best='',verified='';
         list.forEach(release=>{
           const title=release.Title || release.title || '',compact=norm(title);
-          if(isAnime(job.data) && !animeReleaseMatches(job.data,title,variants,job.tv))return;
+          if((job.history || isAnime(job.data)) && !animeReleaseMatches(job.data,title,variants,job.tv,job.history))return;
           if(!names.some(name=>compact.indexOf(name)>=0))return;
           const years=title.match(/\b(?:19|20)\d{2}\b/g) || [];
           if(job.year && !job.tv && years.indexOf(job.year)<0)return;
           if(job.tv && years.length && !years.some(y=>Number(y)>=Number(job.year || 1870) && Number(y)<=new Date().getFullYear()))return;
           const details=release.info || release.Info || {},q=label(title+' '+(details.quality || details.resolution || ''));
           if((rank[q] || 0)>(rank[best] || 0))best=q;
-        });if(best)return finish(best);
+          if((rank[q] || 0)>(rank[verified] || 0) && (job.history || job.identity && animeReleaseMatches(job.data,title,variants,job.tv,true)))verified=q;
+        });if(best)return finish(best,best===verified);
         // Enrich aliases only after the first name fails, and keep at most
         // three parser queries. Never infer a release quality from its poster.
         if(!expanded){expanded=true;return info.fetch(job.data,()=>next());}
@@ -175,16 +203,28 @@ export default function quality(L,$,preparePoster){
   }
   function inspectRelease(item,data,node,tv){
     if(!hydrating.has(node) && (info.incomplete(data) || node.matches('.focus,.hover,.pt-card-pointer'))){hydrating.add(node);info.fetch(data,result=>{if(result && node.isConnected)schedule(item);},()=>node.isConnected);}
-    const native=label(data.quality || data.release_quality);if(native){paint(node,native);return;}
-    const nativeNode=node.querySelector('.card__quality'),nativeLabel=nativeNode && label(nativeNode.textContent);
-    if(nativeLabel){paint(node,nativeLabel);return;}
-    const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=qualityCacheKey(data,tv);
-    const saved=cache.get(key);if(valid(saved)){paint(node,saved.q);return;}
+    const history=Boolean(savedCard(node)),identity=historyQualityKey(data,tv);
+    node.classList.toggle('pt-saved-quality',history);
+    if(history)historyCards.set(node,{key:identity,item});
+    const native=label(data.quality) || label(data.release_quality);
+    const confirmed=native || label(node.querySelector('.card__quality')?.textContent);
+    if(confirmed){if(!history)grades.set(identity,confirmed);paint(node,confirmed);return;}
+    const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+identity:qualityCacheKey(data,tv);
+    if(history){
+      const saved=grades.get(identity);
+      if(saved?.q){paint(node,saved.q);return;}
+      if(node.classList.contains('pt-has-quality')){
+        node.querySelector('.pt-quality')?.remove();node.classList.remove('pt-has-quality');badges.schedule(node);
+      }
+      if(saved || !identity)return;
+    }else{
+      const saved=cache.get(key);if(valid(saved)){paint(node,saved.q);return;}
+    }
     if(pending.has(key)){const job=pending.get(key);if(job.nodes.indexOf(node)<0)job.nodes.push(node);return;}
     if(!L.Reguest)return;
     if(queue.length>=40){overflow.add(item);return;}
     const configured=String(L.Storage.get('jackett_url','') || '').trim();if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality))return;let base=configured;if(base && !/^https?:\/\//i.test(base))base='http://'+base;
-    const job={key,data,year,base:base.replace(/\/$/,''),apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation};pending.set(key,job);queue.push(job);drain();
+    const job={key,data,year,base:base.replace(/\/$/,''),apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity};pending.set(key,job);queue.push(job);drain();
   }
   function ROOTHEIGHT(){return window.innerHeight || 1080;}
   // Postpone layout reads and new parser requests until pointer scrolling settles.
@@ -209,8 +249,22 @@ export default function quality(L,$,preparePoster){
   // internally. Its public DOM card_data is also used by third-party sources.
   // Observe added cards only; avoid scanning the document on every scroll.
   const gridSelector='.mapping--grid,.category-full';
+  const posterSelector='.card:not(.card--wide):not(.card--collection)';
+  let gridFrame;
+  function sizeMobileGrids(){
+    if(gridFrame || !document.body.matches('.lampa_view.pt-mobile'))return;
+    gridFrame=requestAnimationFrame(()=>{
+      gridFrame=0;
+      if(!document.body.matches('.lampa_view.pt-mobile.pt-mobile-poster-pages'))return;
+      const profile=getComputedStyle(document.body);
+      document.querySelectorAll('.activity--active .pt-poster-grid:not(.pt-windowed-grid)').forEach(grid=>{
+        const card=Array.prototype.find.call(grid.children,child=>child.matches(posterSelector));
+        if(card)mobileGridFit(grid,card,profile);
+      });
+    });
+  }
   function markGrid(grid){
-    const posters=Array.prototype.some.call(grid.children,child=>child.matches('.card:not(.card--wide):not(.card--collection)'));
+    const posters=Array.prototype.some.call(grid.children,child=>child.matches(posterSelector));
     grid.classList.toggle('pt-poster-grid',posters);
   }
   function legacy(root){
@@ -227,7 +281,11 @@ export default function quality(L,$,preparePoster){
         const card=record.target.closest('.card');
         if(card){
           const tags='.card__view,.card__vote,.card__quality,.card__marker,.card__new-episode,.card__icons,.card__icons-inner,.card__icon';
-          if(tracked.has(card) && (!observer || visible.has(card)) && (record.target.matches(tags) || [...record.addedNodes,...record.removedNodes].some(node=>node.nodeType===1 && node.matches(tags))))badges.schedule(card);
+          const item=tracked.get(card);
+          if(item && (!observer || visible.has(card))){
+            if(record.target.matches(tags) || [...record.addedNodes,...record.removedNodes].some(node=>node.nodeType===1 && node.matches(tags)))badges.schedule(card);
+            if(record.target.closest('.card__quality') || [...record.addedNodes].some(node=>node.nodeType===1 && node.matches('.card__quality')))schedule(item);
+          }
           continue;
         }
         record.addedNodes.forEach(node=>{
@@ -242,10 +300,14 @@ export default function quality(L,$,preparePoster){
         }
       }
       changedGrids.forEach(markGrid);
+      if(changedGrids.size)sizeMobileGrids();
     }).observe(document.body,{childList:true,subtree:true});
     legacy(document.body);
     document.querySelectorAll(gridSelector).forEach(markGrid);
   }
+  L.Listener.follow('activity',event=>{if(event?.type==='start')sizeMobileGrids();});
+  window.addEventListener('resize',sizeMobileGrids);
+  document.addEventListener('minimal:interface-size',sizeMobileGrids);
   function flush(){
     clearTimeout(timer);timer=null;
     if(document.body.classList.contains('pt-tv-busy') || document.hidden)return;
@@ -276,10 +338,17 @@ export default function quality(L,$,preparePoster){
   }
   L.Listener.follow('line',event=>{
     if(!event || !['append','visible','toggle'].includes(event.type))return;
+    const history=event.data?.source==='minimal_continue' && [CONTINUE,ANIME_HISTORY].includes(event.data.url);
     for(const card of (event.data || {}).results || []){
       if(card && typeof card==='object' && !remembered.has(card)){remembered.add(card);info.remember(card);}
     }
-    (event.items || []).forEach(schedule);
+    for(const item of event.items || []){
+      if(history){
+        const render=item.render?.(true),node=render && (render.nodeType?render:render[0]);
+        if(node)historyNodes.add(node);
+      }
+      schedule(item);
+    }
   });
   document.addEventListener('minimal:wheel-idle',()=>{if(!observer)revisit();flush();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush();});
@@ -346,5 +415,5 @@ export default function quality(L,$,preparePoster){
   },true);
   window.addEventListener('resize',revisit);
   document.addEventListener('minimal:interface-size',revisit);
-  cacheControl(L).register('quality',()=>{generation++;clearTimeout(saveTimer);pending.forEach(job=>{if(job.cancel)job.cancel();if(job.request && job.request.clear)job.request.clear();});cache.clear();pending.clear();queue.length=0;overflow.clear();retries.clear();running=0;if(L.Storage && L.Storage.set)writeCache(L,storage,[]);for(const [node] of tracked){node.querySelectorAll('.pt-quality').forEach(b=>b.remove());node.classList.remove('pt-has-quality');}revisit();});
+  cacheControl(L).register('quality',()=>{generation++;clearTimeout(saveTimer);pending.forEach(job=>{if(job.cancel)job.cancel();if(job.request && job.request.clear)job.request.clear();});cache.clear();grades.clear();pending.clear();queue.length=0;overflow.clear();retries.clear();running=0;if(L.Storage && L.Storage.set)writeCache(L,storage,[]);for(const [node] of tracked){node.querySelectorAll('.pt-quality').forEach(b=>b.remove());node.classList.remove('pt-has-quality');}revisit();});
 }

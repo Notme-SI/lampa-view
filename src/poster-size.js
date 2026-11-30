@@ -18,3 +18,32 @@ export function posterColumns(available,gap,target,scale){
  const normal=fit(target/scale*1.12),count=fit(target);
  return scale>1.12 && normal>=6?Math.min(count,normal-1):count;
 }
+
+// Touch rails and complete poster grids use the same slots at every scale.
+export function mobilePosterFit(width,font,scale,cards){
+ const inset=Math.ceil(font*.55),gap=font,available=width-inset*2;
+ const slots=size=>Math.max(1,Math.min(24,Math.round((width-2*Math.ceil(size*.55)+size)/(10.1*size))));
+ let count=slots(font);
+ if(scale>1){
+  const normal=slots(font/scale/(document.body.classList.contains('size--bigger') && innerWidth>=767?1.14:1));
+  if(normal>2)count=Math.min(count,normal-1);
+ }
+ count=Math.max(1,Math.round(count/cards));
+ const poster=Math.floor((available-(count-1)*gap)/count*64)/64;
+ return {count,width:poster,gap,inset};
+}
+
+export function mobileGridFit(grid,card,profile=getComputedStyle(document.body)){
+ const width=grid.getBoundingClientRect().width;
+ if(!width)return;
+ const font=parseFloat(getComputedStyle(card).fontSize)||16;
+ const scale=parseFloat(profile.getPropertyValue('--pt-interface-scale'))||1;
+ const cards=Math.max(.8,Math.min(2,parseFloat(profile.getPropertyValue('--pt-card-scale'))||1));
+ const fit=mobilePosterFit(width,font,scale,cards);
+ if(fit.width<=0)return;
+ grid.style.setProperty('--pt-mobile-grid-cols',fit.count);
+ grid.style.setProperty('--pt-mobile-grid-width',fit.width+'px');
+ grid.style.setProperty('--pt-mobile-grid-gap',fit.gap+'px');
+ grid.style.setProperty('--pt-mobile-grid-inset',fit.inset+'px');
+ return fit;
+}

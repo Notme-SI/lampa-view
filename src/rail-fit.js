@@ -1,6 +1,6 @@
 import homeStage from './home-stage.js';
 import {layoutProfile} from './layout-profile.js';
-import {desktopPosterWidth,posterColumns} from './poster-size.js';
+import {desktopPosterWidth,mobilePosterFit,posterColumns} from './poster-size.js';
 
 export function railLayout(){
  const style=getComputedStyle(document.body),classes=document.body.classList;
@@ -60,26 +60,26 @@ export default function fitRail(line,root,card,state,enabled,layout){
  // At 4K the gutter can exceed the fixed gap and expose a thin strip.
  if(inset>=gap)gap=Math.ceil(inset)+1;
  if(!target || available<=0)return;
- let count=Math.max(1,Math.min(24,Math.round((available+gap)/(target+gap))));
- if(mode==='tv'){
-  // Explicit slots prevent round-to-nearest from making adjacent TV sizes equal.
-  count=parseInt(columns,10) || count;
- }else if(scale>1 && !fixed){
-  const normal=normalSlots(root,font,viewWidth,scale);
-  if(normal>2){
-   if(mode==='mobile')count=Math.min(count,normal-1);
-   else{
+ let count,width;
+ if(mode==='mobile')({count,width,gap}=mobilePosterFit(viewWidth,font,scale,cards));
+ else{
+  count=Math.max(1,Math.min(24,Math.round((available+gap)/(target+gap))));
+  if(mode==='tv'){
+   // Explicit slots prevent round-to-nearest from making adjacent TV sizes equal.
+   count=parseInt(columns,10) || count;
+  }else if(scale>1 && !fixed){
+   const normal=normalSlots(root,font,viewWidth,scale);
+   if(normal>2){
     count=Math.max(2,Math.round(normal/scale));
     const normalScale=layoutProfile(false,'normal').scale,middle=Math.max(2,Math.round(normal/normalScale));
     if(scale>normalScale && middle>2)count=Math.min(count,middle-1);
    }
   }
+  count=fixed?posterColumns(available,gap,fixed,scale):Math.max(1,Math.round(count/cards));
+  width=Math.floor((available-(count-1)*gap)/count*64)/64;
  }
- count=fixed?posterColumns(available,gap,fixed,scale):Math.max(1,Math.round(count/cards));
- const width=Math.floor((available-(count-1)*gap)/count*64)/64;
  if(width<=0)return;
  root.style.setProperty('--minimal-poster-width',width+'px');
- if(mode==='mobile')document.body.style.setProperty('--pt-mobile-library-poster-width',width+'px');
  root.style.setProperty('--pt-more-gap',Math.max(0,gap-trailingMargin)+'px');
  root.style.setProperty('--minimal-poster-gap',Math.max(0,gap-trailingMargin)+'px');
  root.classList.add('minimal-posters-sized');

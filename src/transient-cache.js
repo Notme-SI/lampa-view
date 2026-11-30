@@ -1,5 +1,5 @@
 // Rebuildable metadata belongs to the tab, not the account backup.
-const keys=new Set(['minimal_catalogue_cache_v1','minimal_card_info_v1','minimal_quality_v2','minimal_series_release_v5','minimal_trakt_metadata_v1']);
+const keys=new Set(['minimal_catalogue_cache_v1','minimal_card_info_v1','minimal_quality_v2','minimal_history_quality_v1','minimal_series_release_v5','minimal_trakt_metadata_v1']);
 const instances=new WeakMap();
 function memoryFor(L){if(!instances.has(L))instances.set(L,new Map());return instances.get(L);}
 export function readCache(L,key,fallback=[]){
