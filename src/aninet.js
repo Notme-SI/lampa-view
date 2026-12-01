@@ -41,8 +41,18 @@ function identity(card){
 
 function seasonCatalogue(card,index,detail){
  const root=detail.card;
- if(root.number!==1 || root.id!==index.anchor.mal)return [];
+ if(root.id!==index.anchor.mal)return [];
  const catalogue=uniqueSeasons(Array.isArray(card.seasons)?card.seasons:[],row=>row.season_number);
+ // AniNet uses an explicit season 0 with no related rows for standalone anime.
+ // Confirm the exact indexed TV release against the sole native season first.
+ if(detail.standalone){
+  const native=catalogue.get(1),date=String(native?.air_date || '').slice(0,10);
+  if(catalogue.size!==1 || index.local.size!==1 || positive(card.number_of_seasons)>1 ||
+     !['tv','ona'].includes(index.anchor.kind) || index.anchor.rules.length ||
+     !root.count || positive(native?.episode_count)!==root.count || !date || date!==root.date)return [];
+  return [{...root,number:1}];
+ }
+ if(root.number!==1)return [];
  const related=uniqueSeasons(detail.related,row=>row.number);
  if(related.get(1)?.id!==root.id)return [];
  const confirmed=[];
@@ -67,6 +77,7 @@ function releaseRows(body){
  const release=row=>({id:positive(row.animeId),number:positive(row.seasonNumber),count:positive(row.episodes),original:row.name,date:String(row.date || '').slice(0,10)});
  return {
   card:release(body),
+  standalone:body.seasonNumber===0 && Array.isArray(body.related) && body.related.length===0,
   related:Array.isArray(body.related)?body.related.filter(row=>row && typeof row==='object').slice(0,40).map(release):[],
   studios:Array.isArray(body.kodikStudios)?body.kodikStudios.filter(row=>row && typeof row==='object').slice(0,200):[]
  };
@@ -230,7 +241,7 @@ export default function aniNet(L){
   const current=seasons.find(release=>release.number===number);
   const release=current && voices?(current.id===anchor.card.id?anchor:read(current.id,updated)):null;
   if(!current || !voices || release || pending && pending.id!==current.id)cancel();
-  return {seasons,studios:release?.card.number===number?release.studios:null};
+  return {seasons,studios:release && (release===anchor || release.card.number===number)?release.studios:null};
  }
  return {view,cancel,enabled,reorderKnown,kodikVoiceChoices,commentReleases,comments,key:ANINET_SETTING,
   hideNativeKey:ANINET_HIDE_NATIVE,hideNative:()=>enabled() && flag(L,ANINET_HIDE_NATIVE,false)};

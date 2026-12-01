@@ -144,6 +144,44 @@ test('ranked Kodik rows keep native indexes, unknown slots, ties, conflicting ID
  }finally{n.close();}
 });
 
+test('AniNet season zero supplies popularity only for the exact standalone S1',async()=>{
+ const calls=[];
+ const n=await experiment({prepare(w,L){
+  L.Storage.set('nova_plus_enabled',true);
+  w.fetch=url=>new Promise(resolve=>calls.push({url:new URL(url),resolve}));
+ }});
+ const {w,L}=n;
+ const card={id:313346,source:'tmdb',media_type:'tv',number_of_seasons:1,seasons:[{season_number:1,episode_count:12,air_date:'2026-10-07'}]};
+ const standalone={animeId:63431,seasonNumber:0,episodes:12,date:'2026-10-07T00:00:00',related:[],kodikStudios:studios};
+ async function load(response,index){
+  const updated=new Promise(resolve=>assert.equal(w.LampaView.aniNet.view(card,1,true,resolve),null));
+  await until(()=>calls.length===index+1,'exact AniNet release request');
+  assert.equal(calls[index].url.searchParams.get('id'),'63431');
+  calls[index].resolve({ok:true,json:async()=>response});
+  await updated;
+ }
+ try{
+  L.Storage.set(setting,true);
+  await load(standalone,0);
+  const view=(value=card,season=1)=>w.LampaView.aniNet.view(value,season,true,()=>{});
+  assert.deepEqual(Array.from(view().seasons,row=>[row.id,row.number]),[[63431,1]]);
+  assert.equal(view().studios.length,studios.length);
+  assert.equal(view(card,2).studios,null);
+  assert.equal(view({...card,seasons:[...card.seasons,{season_number:2,episode_count:12}]}).studios,null);
+  assert.equal(view({...card,seasons:[{...card.seasons[0],air_date:'2026-10-08'}]}).studios,null);
+  assert.equal(view({...card,seasons:[{...card.seasons[0],episode_count:8}]}).studios,null);
+  assert.equal(view({...card,shikimori_id:44406}),null);
+  L.Storage.set(setting,false);
+  L.Storage.set(setting,true);
+  await load({...standalone,related:[{animeId:44406,seasonNumber:2}]},1);
+  assert.equal(view().studios,null);
+  L.Storage.set(setting,false);
+  L.Storage.set(setting,true);
+  await load({...standalone,seasonNumber:undefined},2);
+  assert.equal(view().studios,null);
+ }finally{n.close();}
+});
+
 test('comments use native rows, preserve write, and restore native cards on pending, empty and failed seasons',async()=>{
  const calls=[];
  const n=await experiment({prepare(w){
