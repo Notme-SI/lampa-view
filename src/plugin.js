@@ -57,6 +57,7 @@ import animeCatalogue from './anime-catalogue.js';
 import kinoapi from './kinoapi.js';
 import kinoCatalogue from './kino-catalogue.js';
 import onlineSources from './online-sources.js';
+import aniNet,{ANINET_SETTING} from './aninet.js';
 import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
@@ -710,6 +711,7 @@ if (!ROOT.LampaView) {
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_detail_art',type:'select',values:{logo:'Логотип названия',poster:'Постер'},default:'logo'},field:{name:'Карточка фильма: изображение',description:'Что показывать над кнопками «Смотреть» и «Торренты».'},onChange:setTheme});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'card_interfice_cover',type:'trigger',default:true},field:{name:lampaViewText('Баннер в карточке'),description:lampaViewText('Изображение за логотипом названия. Выключите, чтобы оставить только логотип.')},onChange:setTheme});
     personalScale(L);
+    L.SettingsApi.addParam({component:'lampa_view',param:{name:ANINET_SETTING,type:'trigger',default:false},field:{name:lampaViewText('AniNet (эксперимент)'),description:lampaViewText('Порядок сезонов и озвучек Kodik по AniNet и ссылки на обсуждения. При включении Lampa View запрашивает карточку в AniNet.')}});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'minimal_banner_quality',type:'select',values:{medium:lampaViewText("Среднее"),high:lampaViewText("Высокое")},default:'high'},field:{name:lampaViewText("Качество баннеров и обложек"),description:lampaViewText("Общее качество баннеров, фонов загрузки и карточек. Высокое подбирает чёткий размер под экран и использует общий кеш обложек.")},onChange:()=>artwork && artwork.choose()});
   }
   function start() {
@@ -720,6 +722,7 @@ if (!ROOT.LampaView) {
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
     installI18n(L,P);
+    P.aniNet=aniNet(L);
     favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);

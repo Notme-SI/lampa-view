@@ -966,6 +966,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   var host = null;
   var items = [];
   var groups = { season: null, voice: null, sort: null };
+  var aniNetView = null;
   var extras = [];
   var extra_menu = null;
   var capturing = false;
@@ -1240,6 +1241,51 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(!groups.season){var comp=componentNow();return comp && comp.lampaViewSelectedRelease?comp.lampaViewSelectedRelease.season:1;}
     var selected=groups.season.items.filter(function(item){return item.selected;})[0];
     return selected?sourceSeason(selected):digits(groups.season.subtitle);
+  }
+
+  function aniNetApi() {
+    return window.LampaView && window.LampaView.aniNet;
+  }
+
+  function aniNetChoices(type, choices, getSeason) {
+    var api=aniNetApi();
+    if(!aniNetView || !api || !api.enabled())return choices;
+    if(type==='voice'){
+      var owner=componentNow(),voice=owner && owner.lampaViewAniNetVoices;
+      if(!voice || !/^kodik(?:_snack)?$/i.test(currentSourceKey()))return choices;
+      return api.orderKodikVoices(choices,voice.controls,voice.request,displaySeason(seasonNumber()),aniNetView.studios);
+    }
+    return api.reorderKnown(choices,function(item){
+      var number=getSeason(item);
+      return aniNetView.seasons.some(function(season){return season.number===number;})?number:null;
+    });
+  }
+
+  function aniNetChoiceDraw(name, node, item) {
+    $(node).attr('data-nova-aninet-menu',name);
+    onlineChoiceDraw(node,item);
+  }
+
+  function redrawAniNet() {
+    var key=Lampa.Select.opened() && Lampa.Select.render().find('[data-nova-aninet-menu]').first().attr('data-nova-aninet-menu');
+    wide_sig='';
+    redraw();
+    if(!key)return;
+    var action=chip_actions[key];
+    if(action && action.enter)action.enter();
+    else {Lampa.Select.hide();contentEnable();restoreFocus(false);}
+  }
+
+  function showAniNet() {
+    var api=aniNetApi(),owner=componentNow();
+    if(!api || !api.enabled() || !aniNetView || !aniNetView.seasons.length)return;
+    var number=displaySeason(seasonNumber());
+    Lampa.Select.show({title:'AniNet · '+lampaViewText('Сезоны и комментарии'),items:aniNetView.seasons.map(function(season){
+      return {title:lampaViewText('Сезон {0}',[season.number]),subtitle:wideCount(season.count)+' · '+lampaViewText('Открыть в AniNet'),selected:season.number===number,release:season};
+    }),onDraw:function(node,item){aniNetChoiceDraw('aninet',node,item);},onSelect:function(item){
+      Lampa.Select.hide();contentEnable();restoreFocus(false);
+      if(api.enabled() && componentNow()===owner && item.release)window.open(item.release.url,'_blank','noopener,noreferrer');
+    },onBack:function(){Lampa.Select.hide();contentEnable();restoreFocus(false);}});
   }
 
   function partTitle(value) {
@@ -2776,6 +2822,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         }
         resetAvailability(source ? source[1] : currentSourceKey());
         if(source)comp.lampaViewSource=source[1];
+        comp.lampaViewAniNetVoices=null;
         if(source && source[1].toLowerCase()!=='kodik' && source[1].toLowerCase()!=='kodik_snack')comp.lampaViewProviderSeasons=null;
         providerUrl=String(url || '');comp.lampaViewJoinedParts=null;comp.lampaViewSelectedRelease=selectedRelease(providerUrl);
         var target=continuationApi && continuation.base && continuationApi.route(providerUrl,continuation.base);
@@ -2789,6 +2836,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var parseRows=comp.parseJsonDate,seasonLinks=null,countScope='',counts={},countDone={},countWaiters={},countQueue=[],countBusy=false;
       comp.parseJsonDate=function(body,selector){
         var rows=parseRows.apply(this,arguments);
+        if(selector==='.videos__button' && /^kodik(?:_snack)?$/i.test(requestSource) && Array.isArray(rows)){
+          comp.lampaViewAniNetVoices={request:providerUrl,controls:rows};
+        }
         var card=object && (object.movie || object.card) || movie,state=onlineState(),metadata=window.LampaView && window.LampaView.episodeMetadata;
         if(selector==='.videos__item' && rows && state && state.episodeRows && card && tmdbKind(card)==='tv'){
           var mixed=rows.some(function(row){return /^(play|call)$/.test(row.method) && row.episode==null;});
@@ -4559,28 +4609,27 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function optionRow(group) {
-    var order = group.items.map(function (item, index) {
-      return { item: item, index: typeof item.index === 'number' ? item.index : index, seat: index };
-    });
-
+    var choices=group.items;
     if (group.stype === 'voice') {
-      order.sort(function (a, b) {
-        return (voiceRank(a.item.title) - voiceRank(b.item.title)) || (a.seat - b.seat);
+      choices=group.items.slice().sort(function (a, b) {
+        return (voiceRank(a.title) - voiceRank(b.title)) || (group.items.indexOf(a) - group.items.indexOf(b));
       });
     }
+    choices=aniNetChoices(group.stype,choices,function(item){return displaySeason(sourceSeason(item));});
 
     var plain_season = group.stype === 'season' && !serial;
 
     var row = $('<div class="nova-drop"></div>');
-    order.forEach(function (entry) {
-      var box = chip(group.stype + ':' + entry.index,
-        plain_season ? partTitle(entry.item.title) : entry.item.title, {
-        active: !!entry.item.selected,
+    choices.forEach(function (item) {
+      var index=typeof item.index==='number'?item.index:group.items.indexOf(item);
+      var box = chip(group.stype + ':' + index,
+        plain_season ? partTitle(item.title) : item.title, {
+        active: !!item.selected,
         plain: true
       });
       bind(box, function () {
-        if (entry.item.selected) return uiToggle(group.stype);
-        chooseOption(group, entry.index);
+        if (item.selected) return uiToggle(group.stype);
+        chooseOption(group, index);
       });
       row.append(box);
     });
@@ -4717,6 +4766,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       addChip('movievoice', label('nova_plus_voices'), selectedMovie ? selectedMovie.title : '', {});
     }
 
+    if(aniNetView && aniNetView.seasons.length)addChip('aninet','','AniNet',{action:showAniNet});
     rows.append(toolbar);
     fitToolbar(toolbar);
 
@@ -5346,6 +5396,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     patchHost(componentNow());
     filter = activeFilter(root) || filter;
     groups = readGroups(filter);
+    var aniNet=aniNetApi(),aniNetOwner=componentNow(),aniNetCard=movie;
+    aniNetView=aniNet?aniNet.view(movie,displaySeason(seasonNumber()),Boolean(groups.voice && aniNetOwner && aniNetOwner.lampaViewAniNetVoices && /^kodik(?:_snack)?$/i.test(currentSourceKey())),function(){
+      if(!aniNet.enabled() || componentNow()!==aniNetOwner)return;
+      var current=scope();
+      if(current && current.movie===aniNetCard)redrawAniNet();
+    }):null;
     var inventory=window.LampaView && window.LampaView.onlineSources;
     if(inventory && groups.sort)inventory.rememberVisible(groups.sort);
     probeSchedule();
@@ -5649,6 +5705,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     clearTimeout(timer);timer=null;
     lockStopWatch();
     loadingStop();
+    var aniNet=aniNetApi();if(aniNet)aniNet.cancel();
+    aniNetView=null;
     forget();
   }
 
@@ -5933,6 +5991,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     hookXHR();
 
     Lampa.Storage.listener.follow('change',function(event){
+      var aniNet=aniNetApi();
+      if(aniNet && event.name===aniNet.key){
+        if(root && componentNow())redrawAniNet();
+        return;
+      }
       if(event.name!=='alc_auto_src_off' || !root || !componentNow())return;
       probeStop();probe_done_for=0;probe_auto_stamp='';
       voiceStop();hopStop();note_sig='';signature='';
@@ -6688,6 +6751,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         return (typeof item.index === 'number' ? item.index : seat) + '|' + item.title;
       }).join(','));
     });
+    if(aniNetView)parts.push('aninet:'+aniNetView.seasons.map(function(season){return season.id;}).join(','));
     parts.push('sort:' + (groups.sort || []).length);
     if (!serial && !nav) parts.push('movie:' + movie_choice.scope + ':' + movie_choice.index + ':' + items.map(function (item) { return item.title; }).join('|'));
     parts.push('extras:' + extras.map(function (entry) { return entry.label + '=' + entry.value; }).join(','));
@@ -7367,8 +7431,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var compactGroup=function(name,title,row){
       var options=groups[name],selected=options.items.filter(function(item){return item.selected;})[0] || options.items[0];
       var control=tool(name,name==='season'?'':title,selected.title,{},function(){
-        Lampa.Select.show({title:title,items:options.items.map(function(item,seat){return {title:item.title,subtitle:name==='season'?wideSeasonCaption(sourceSeason(item)):'',selected:!!item.selected,index:typeof item.index==='number'?item.index:seat};}),
-          onDraw:onlineChoiceDraw,
+        var choices=aniNetChoices(name,options.items,function(item){return displaySeason(sourceSeason(item));});
+        Lampa.Select.show({title:title,items:choices.map(function(item){return {title:item.title,subtitle:name==='season'?wideSeasonCaption(sourceSeason(item)):'',selected:!!item.selected,index:typeof item.index==='number'?item.index:options.items.indexOf(item)};}),
+          onDraw:function(node,item){aniNetChoiceDraw(name,node,item);},
           onSelect:function(item){Lampa.Select.hide();ui_focus=name;contentEnable();wideChooseOption(name,item.index,name);restoreFocus(false);},
           onBack:function(){Lampa.Select.hide();ui_focus=name;contentEnable();restoreFocus(false);}});
       }).attr('aria-label',title);
@@ -7393,6 +7458,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       });
     }
 
+    if(aniNetView && aniNetView.seasons.length)tool('aninet','','AniNet',{},showAniNet);
+
     var continuations=kodikSeasons(),part=currentContinuation();
     if(wideAnimeCurrent() || continuations && !wideAnimePending()){
       var animeSeasons=group('','season'),activeArc=part || wideAnimeCurrent() || {number:1,count:continuations.count};
@@ -7403,6 +7470,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if(wideAnimeCurrent())continuations.groups=wide_anime.groups;
         seasonOptions=seasonOptions.concat(continuations.parts.map(function(entry){return continuationArc(continuations,entry);}));
       }
+      seasonOptions=aniNetChoices('season',seasonOptions,function(entry){return entry.part?0:entry.number;});
       var chooseArc=function(entry){
         if(entry.number===activeArc.number)return;
         if(continuations && (entry.part || part)){
@@ -7431,15 +7499,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           },[]),onFullDraw:function(scroll){
             var entries=scroll.body().find('.settings-param-title');
             entries.addClass('minimal-season-section');
-          },onDraw:onlineChoiceDraw,
+           },onDraw:function(node,item){aniNetChoiceDraw('anime-season',node,item);},
             onSelect:function(entry){Lampa.Select.hide();contentEnable();chooseArc(entry.arc);},onBack:function(){Lampa.Select.hide();contentEnable();restoreFocus(false);}});
         });
       }else seasonOptions.forEach(function(g){put(animeSeasons,'anime-season:'+g.number,lampaViewText("Сезон {0}",[g.number]),wideCount(g.count),{plain:true,active:g.number===activeArc.number},function(){chooseArc(g);});});
     }else if (!wideAnimePending() && groups.season && groups.season.items.length > 0) {
       var seasons = group('', 'season');
       if(groups.season.items.length > 4)compactGroup('season',groups.season.title || label('nova_plus_seasons'),seasons);
-      else groups.season.items.forEach(function (item, seat) {
-        var index = typeof item.index === 'number' ? item.index : seat;
+      else aniNetChoices('season',groups.season.items,function(item){return displaySeason(sourceSeason(item));}).forEach(function (item) {
+        var index = typeof item.index === 'number' ? item.index : groups.season.items.indexOf(item);
         var key = 'season:' + index;
         put(seasons, key, serial ? item.title : partTitle(item.title), '', { active: !!item.selected, plain: true }, function () {
           wideChooseOption('season', index, key);
