@@ -5,6 +5,7 @@ import {namedPartCount} from './episode-metadata.js';
 import {localizedTitle,isAnime} from './metadata.js';
 import {chooseLogo,pickStudio} from './logos.js';
 import comments from './comments.js';
+import aniNetComments from './aninet-comments.js';
 import {artworkSize,logoSize,detailBackdrop,officialBanner} from './artwork.js';
 import {onlineButton,watchActions,showWatchState} from './watch-actions.js';
 import {episodeCaption} from './series-status.js';
@@ -148,7 +149,11 @@ export default function detail(L,event,loadLogo){
  }
  if(event && event.type==='build' && event.name==='cards' && event.item)styleSuggestions(L,event);
  if(event && event.type==='build' && event.name==='episodes' && event.item){styleScreenshots(L,event);return;}
- if(event && event.type==='build' && event.name==='discuss' && event.item){const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);comments(L,node);}
+ if(event && event.type==='build' && event.name==='discuss' && event.item){
+  const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
+  comments(L,node);
+  aniNetComments(L,node,event.data?.movie || L.Activity.active()?.movie || L.Activity.active()?.card,event.item);
+ }
  if(event && event.type==='build' && event.name==='persons' && event.item && event.data && (event.data.title===L.Lang.translate('title_actors') || (event.data.results || []).some(p=>Object.prototype.hasOwnProperty.call(p,'character')))){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
   if(node){node.classList.add('minimal-cast-native');const heading=node.querySelector('.items-line__title');if(heading)heading.textContent=lampaViewText("Режиссёры и актёры");const container=event.body && event.body[0] && event.body[0].querySelector('.minimal-detail-columns');mountCast(container,node);}
