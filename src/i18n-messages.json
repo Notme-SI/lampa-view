@@ -4228,15 +4228,45 @@
  },
  "Написать": {
   "en": "Write",
-  "uk": "Написати"
+  "uk": "Написати",
+  "be": "Напісаць",
+  "zh": "写评论",
+  "pt": "Escrever",
+  "bg": "Напиши",
+  "he": "כתיבה",
+  "cs": "Napsat",
+  "ro": "Scrie",
+  "fr": "Écrire",
+  "pl": "Napisz",
+  "es": "Escribir"
  },
  "Скрывать блок комментариев Lampa": {
   "en": "Hide Lampa comments",
-  "uk": "Приховувати блок коментарів Lampa"
+  "uk": "Приховувати блок коментарів Lampa",
+  "be": "Хаваць блок каментароў Lampa",
+  "zh": "隐藏 Lampa 评论区",
+  "pt": "Ocultar comentários do Lampa",
+  "bg": "Скриване на коментарите в Lampa",
+  "he": "הסתרת תגובות Lampa",
+  "cs": "Skrýt komentáře Lampa",
+  "ro": "Ascunde comentariile Lampa",
+  "fr": "Masquer les commentaires Lampa",
+  "pl": "Ukryj komentarze Lampa",
+  "es": "Ocultar comentarios de Lampa"
  },
  "Скрывает блок, если доступны комментарии AniNet для выбранного сезона.": {
   "en": "Hides Lampa comments when AniNet comments are available for the selected season.",
-  "uk": "Приховує блок, якщо для вибраного сезону доступні коментарі AniNet."
+  "uk": "Приховує блок, якщо для вибраного сезону доступні коментарі AniNet.",
+  "be": "Хавае блок, калі для выбранага сезона даступныя каментары AniNet.",
+  "zh": "所选季有 AniNet 评论时，隐藏 Lampa 评论区。",
+  "pt": "Oculta os comentários do Lampa quando há comentários do AniNet para a temporada selecionada.",
+  "bg": "Скрива коментарите в Lampa, когато за избрания сезон има коментари от AniNet.",
+  "he": "מסתיר את תגובות Lampa כשיש תגובות AniNet לעונה שנבחרה.",
+  "cs": "Skryje komentáře Lampa, pokud jsou pro vybranou sezónu dostupné komentáře AniNet.",
+  "ro": "Ascunde comentariile Lampa atunci când există comentarii AniNet pentru sezonul selectat.",
+  "fr": "Masque les commentaires Lampa lorsque des commentaires AniNet sont disponibles pour la saison choisie.",
+  "pl": "Ukrywa komentarze Lampa, gdy dla wybranego sezonu są dostępne komentarze AniNet.",
+  "es": "Oculta los comentarios de Lampa cuando hay comentarios de AniNet para la temporada seleccionada."
  },
  "Написать комментарий": {
   "en": "Write a comment",

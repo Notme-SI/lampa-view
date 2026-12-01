@@ -5343,6 +5343,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
 
     ui.list.empty().append(note);
+    if (ui.strip) ui.strip.show();
     try { if (typeof wideNoteFit === 'function') wideNoteFit(); } catch (e) {}
     refreshCollection();
 
