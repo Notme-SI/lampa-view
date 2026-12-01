@@ -41,16 +41,19 @@ export function spoilerPreview(message){
  return preview;
 }
 
-export function openCommentReader(L,card,{title,message,sourceClass='',buttons,onClose}){
+export function openCommentReader(L,card,{title,message,loadMessage,sourceClass='',buttons,onClose}){
  if(!card.isConnected || L.Modal.opened())return;
  const $=window.jQuery,activity=L.Activity.active(),component=activity?.activity?.component;
  const row=card.closest('.items-line'),line=row && component?.items?.find(item=>item.render?.(true)===row);
  const scrolls=[component?.scroll,line?.scroll].filter(scroll=>scroll?.position && scroll?.shift).map(scroll=>[scroll,scroll.position()]);
  const text=document.createElement('div');
  text.className=['minimal-comment-text',sourceClass].filter(Boolean).join(' ');
- text.textContent=message || lampaViewText('Текст спойлера недоступен.');
+ const unavailable=()=>lampaViewText('Текст спойлера недоступен.');
+ const request=loadMessage && window.AbortController?new window.AbortController():null;
+ text.textContent=message || (request?lampaViewText('Загрузка…'):unavailable());
  function close(action){
   if(!text.isConnected)return;
+  request?.abort();
   L.Modal.close();
   onClose?.(action);
   if(L.Activity.active()!==activity || !card.isConnected)return;
@@ -68,6 +71,9 @@ export function openCommentReader(L,card,{title,message,sourceClass='',buttons,o
  const options={title:'',lampaViewCommentTitle:title,size:'large',html:$(text),onBack:()=>close(),
   ...(buttons?.length?{buttons:buttons.map(({name,action})=>({name,onSelect:()=>close(action)})),buttons_position:'outside'}:{})};
  L.Modal.open(options);
+ if(request)loadMessage(request).then(value=>{
+  if(text.isConnected && card.isConnected && L.Activity.active()===activity)text.textContent=value || unavailable();
+ });
 }
 
 export function keepCommentHeaderFocus(L,node,line,control){

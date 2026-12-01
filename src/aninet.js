@@ -193,16 +193,28 @@ export default function aniNet(L){
   return [...releases.values()].sort((a,b)=>a.number-b.number);
  }
 
- async function comments(card,id,page,controller){
-  if(!enabled() || !window.fetch || !controller || page<0 || page>=COMMENT_PAGE_LIMIT ||
+ async function commentRows(card,id,params,controller){
+  if(!enabled() || !window.fetch || !controller ||
      !commentReleases(card).some(release=>release.id===id))return null;
   commentJobs.add(controller);
-  const data=await get('AnimeCommentsForList',{id,translation:'ru',skip:page*COMMENT_PAGE_SIZE,take:COMMENT_PAGE_SIZE,orderBy:''},controller);
+  const data=await get('AnimeCommentsForList',{id,...params},controller);
   commentJobs.delete(controller);
   if(!enabled() || controller.signal.aborted || !Array.isArray(data))return null;
+  return data;
+ }
+ const availableComment=(entry,id)=>entry && Number(entry.animeId)===id && !entry.isTrash && !entry.isToxic;
+ async function commentText(card,id,key,controller){
+  const data=await commentRows(card,id,{commentId:key},controller);
+  const entry=data?.find(row=>availableComment(row,id) && positive(row.id)===key);
+  return commentSpoiler(entry?.text,true).message;
+ }
+ async function comments(card,id,page,controller){
+  if(page<0 || page>=COMMENT_PAGE_LIMIT)return null;
+  const data=await commentRows(card,id,{translation:'ru',skip:page*COMMENT_PAGE_SIZE,take:COMMENT_PAGE_SIZE,orderBy:''},controller);
+  if(!data)return null;
   const rows=[];
   for(const entry of data.slice(0,COMMENT_PAGE_SIZE)){
-   if(!entry || Number(entry.animeId)!==id || entry.isTrash || entry.isToxic)continue;
+   if(!availableComment(entry,id))continue;
    const key=positive(entry.id),{message:text,spoiler}=commentSpoiler(entry.text,entry.containsSpoilers===true);
    if(key && (text || spoiler))rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler,
     avatar:avatarUrl(entry.imageUrl),likes:vote(entry.likes),dislikes:vote(entry.disLikes),published:typeof entry.date==='string'?entry.date:''});
@@ -244,6 +256,6 @@ export default function aniNet(L){
   if(!current || !voices || release || pending && pending.id!==current.id)cancel();
   return {seasons,studios:release && (release===anchor || release.card.number===number)?release.studios:null};
  }
- return {view,cancel,enabled,reorderKnown,kodikVoiceChoices,commentReleases,comments,key:ANINET_SETTING,
+ return {view,cancel,enabled,reorderKnown,kodikVoiceChoices,commentReleases,comments,commentText,key:ANINET_SETTING,
   hideNativeKey:ANINET_HIDE_NATIVE,hideNative:()=>enabled() && flag(L,ANINET_HIDE_NATIVE,false)};
 }

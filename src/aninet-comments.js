@@ -22,7 +22,7 @@ function reaction(L,count,label,down=false){
  return vote;
 }
 
-function review(L,row,restore){
+function review(L,row,restore,loadMessage){
  const entry=document.createElement('button');
  entry.className='full-review minimal-aninet-comments__entry selector layer--visible';
  entry.type='button';
@@ -58,7 +58,7 @@ function review(L,row,restore){
  appendCommentDate(footer,aniNetPublicationDate(row.published));
  entry.appendChild(preview);
  entry.appendChild(footer);
- const open=()=>openCommentReader(L,entry,{title:author.textContent+' · AniNet',message:row.text,
+ const open=()=>openCommentReader(L,entry,{title:author.textContent+' · AniNet',message:row.text,loadMessage,
   sourceClass:'minimal-aninet-comment-text',onClose:()=>restore(entry)});
  window.jQuery(entry).on('hover:enter',open);
  entry.addEventListener('click',open);
@@ -170,7 +170,8 @@ export default function aniNetComments(L,link,card){
    for(const row of response.rows){
     if(seen.has(row.key))continue;
     seen.add(row.key);
-    insert(review(L,row,restore));
+   const loadMessage=row.spoiler && !row.text?controller=>api.commentText(card,id,row.key,controller):null;
+   insert(review(L,row,restore,loadMessage));
    }
    page++;
    more=response.more;

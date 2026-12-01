@@ -209,6 +209,8 @@ test('comments use native rows, preserve write, and restore native cards on pend
   const priorDay=offset=>new Date(date.getFullYear(),date.getMonth(),date.getDate()-offset,23,59).toISOString();
   const rows=(id,offset=0)=>Array.from({length:5},(_,i)=>({id:offset+i+1,animeId:id,userName:'<b>Author</b>',text:'<img src=x> Public comment',...(i===0?{imageUrl:'https://nya.gagl.art/images/avatar.png',likes:1,disLikes:0,date:new Date(2026,10,28,12).toISOString().replace('.000Z','.573743Z')}:i===1?{imageUrl:'https://wrong.test/img',date:'2026-02-31T12:10:58.573743Z',updatedAt:'2026-11-28T18:10:58Z'}:i===2?{text:'[spoiler]Reveal-only payload[/spoiler]',containsSpoilers:true,date:priorDay(1)}:i===3?{text:'Спойлер',containsSpoilers:true,date:priorDay(2)}:{date:priorDay(0)})}));
   const byPath=name=>calls.filter(call=>call.url.pathname.endsWith('/'+name));
+  const commentPages=()=>byPath('AnimeCommentsForList').filter(call=>!call.url.searchParams.has('commentId'));
+  const commentDetails=()=>byPath('AnimeCommentsForList').filter(call=>call.url.searchParams.has('commentId'));
   await until(()=>own(),'native comments section');
   assert.equal(comments(),null);
   assert.equal(calls.length,0);
@@ -216,11 +218,11 @@ test('comments use native rows, preserve write, and restore native cards on pend
   await until(()=>comments(),'AniNet native line');
   const component=L.Activity.active().activity.component;
   component.items.find(item=>item.render(true)===comments()).toggle();
-  await until(()=>byPath('AnimeCommentsForList').length===1 && byPath('GetDescription').length===1,'anonymous first page and season catalogue');
-  assert.equal(byPath('AnimeCommentsForList')[0].url.searchParams.get('id'),'44406');
-  assert.equal(byPath('AnimeCommentsForList')[0].options.credentials,'omit');
+  await until(()=>commentPages().length===1 && byPath('GetDescription').length===1,'anonymous first page and season catalogue');
+  assert.equal(commentPages()[0].url.searchParams.get('id'),'44406');
+  assert.equal(commentPages()[0].options.credentials,'omit');
   byPath('GetDescription')[0].resolve({ok:true,json:async()=>({...related[0],related,kodikStudios:studios})});
-  byPath('AnimeCommentsForList')[0].resolve({ok:true,json:async()=>rows(44406)});
+  commentPages()[0].resolve({ok:true,json:async()=>rows(44406)});
   const entries=()=>comments().querySelectorAll('.minimal-aninet-comments__entry');
   const hidden=()=>own().classList.contains('minimal-comments-hide-native');
   await until(()=>entries().length===5,'five sanitized comments');
@@ -260,7 +262,22 @@ test('comments use native rows, preserve write, and restore native cards on pend
   assert.equal(reader().querySelector('.minimal-comment-text').textContent,'Reveal-only payload');
   assert.doesNotMatch(reader().innerHTML,/<b>Author<\/b>/);
   L.Controller.back();
+  assert.equal(commentDetails().length,0,'text from the list needs no additional request');
   entries()[3].click();
+  const detail=commentDetails()[0];
+  assert.equal(detail.url.searchParams.get('id'),'44406');
+  assert.equal(detail.url.searchParams.get('commentId'),'4');
+  assert.equal(detail.options.credentials,'omit');
+  detail.resolve({ok:true,json:async()=>[{id:4,animeId:44406,text:'Recovered full payload',containsSpoilers:true}]});
+  await until(()=>reader().querySelector('.minimal-comment-text').textContent==='Recovered full payload','full text in the same modal');
+  L.Controller.back();
+  entries()[3].click();
+  commentDetails()[1].resolve({ok:true,json:async()=>[
+   {id:4,animeId:51898,text:'Another season'},
+   {id:99,animeId:44406,text:'Another comment'},
+   {id:4,animeId:44406,text:'Спойлер'}
+  ]});
+  await until(()=>reader().querySelector('.minimal-comment-text').textContent==='Текст спойлера недоступен.','the exact reply still has only a marker');
   assert.equal(reader().querySelector('button.minimal-comment-reveal'),null);
   assert.match(reader().textContent,/Текст спойлера недоступен/);
   L.Controller.back();
@@ -270,25 +287,25 @@ test('comments use native rows, preserve write, and restore native cards on pend
   assert.equal(hidden(),true);
   assert.ok(own().querySelector('.items-line__head .full-review-add'));
   entries()[4].dispatchEvent(new w.Event('hover:focus',{bubbles:true}));
-  await until(()=>byPath('AnimeCommentsForList').length===2,'next page at the row edge');
-  assert.equal(byPath('AnimeCommentsForList')[1].url.searchParams.get('skip'),'5');
-  byPath('AnimeCommentsForList')[1].resolve({ok:true,json:async()=>rows(44406,4)});
+  await until(()=>commentPages().length===2,'next page at the row edge');
+  assert.equal(commentPages()[1].url.searchParams.get('skip'),'5');
+  commentPages()[1].resolve({ok:true,json:async()=>rows(44406,4)});
   await until(()=>entries().length===9,'deduplicated page');
   const season=number=>{comments().querySelector('.minimal-aninet-comments__season').click();
    L.Select.render().find('.selectbox-item').filter((i,node)=>node.textContent.trim()==='Сезон '+number)[0].dispatchEvent(new w.Event('hover:enter',{bubbles:true}));};
   season(3);
   assert.equal(hidden(),false);
-  assert.equal(byPath('AnimeCommentsForList')[2].url.searchParams.get('id'),'60597');
-  byPath('AnimeCommentsForList')[2].resolve({ok:true,json:async()=>[]});
+  assert.equal(commentPages()[2].url.searchParams.get('id'),'60597');
+  commentPages()[2].resolve({ok:true,json:async()=>[]});
   await until(()=>comments().textContent.includes('Нет комментариев'),'selectable empty S3');
   assert.equal(hidden(),false);
   season(2);
-  assert.equal(byPath('AnimeCommentsForList')[3].url.searchParams.get('id'),'51898');
-  byPath('AnimeCommentsForList')[3].resolve({ok:false});
+  assert.equal(commentPages()[3].url.searchParams.get('id'),'51898');
+  commentPages()[3].resolve({ok:false});
   await until(()=>comments().textContent.includes('недоступны'),'network failure');
   assert.equal(hidden(),false);
   season(1);
-  const late=byPath('AnimeCommentsForList')[4];
+  const late=commentPages()[4];
   L.Storage.set(setting,false);
   assert.equal(late.options.signal.aborted,true);
   late.resolve({ok:true,json:async()=>rows(44406)});
