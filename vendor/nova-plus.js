@@ -1265,6 +1265,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function aniNetChoiceDraw(name, node, item) {
     $(node).attr('data-nova-aninet-menu',name);
     onlineChoiceDraw(node,item);
+    if(item.aniNetPercent!=null)aniNetPopularity(item.aniNetPercent).appendTo(node.find('.selectbox-item__title').first());
+  }
+
+  function aniNetPopularity(percent) {
+    return $('<span class="minimal-aninet-popularity"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4-2 6-2 9 0 1.5.8 2.5 2 3 .3-2.2 1.6-3.7 3.2-5 2.2 2 3.8 4 3.8 7a7 7 0 1 1-14 0c0-5.3 4.5-8 7-14Zm1 14c-1.6 1-2.5 2-2.5 3.2a2 2 0 1 0 4 0c0-1.2-.5-2.3-1.5-3.2Z"/></svg><span></span></span>').find('span').text(percent+'%').end();
   }
 
   function redrawAniNet() {
@@ -4618,7 +4623,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         plain: true
       });
       var percent=ranking.percent && ranking.percent.get(item);
-      if(percent!=null)box.append($('<span class="minimal-aninet-popularity"></span>').text(percent+'%'));
+      if(percent!=null)box.append(aniNetPopularity(percent));
       bind(box, function () {
         if (item.selected) return uiToggle(group.stype);
         chooseOption(group, index);
@@ -5158,11 +5163,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function loadingPanel() {
     cardListVersion++;
     uiFrame();
-    // The preceding movie layout may have hidden an empty episode strip.
-    // Loading owns that strip until real files or a terminal note arrive.
-    if(ui.strip)ui.strip.show();
-    // Life/discovery updates can repeat the same native loading state. Keep
-    // one mounted skeleton instead of restarting its animation on each update.
+    // Discovery updates reuse the same status, keeping its elapsed time.
     if(ui.load && ui.load.parent().length && ui.root.hasClass('nova-initial-loading')){loadingText();return;}
     ui.root && ui.root.addClass('nova-initial-loading');
     note_sig = '';
@@ -5174,15 +5175,18 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     if (!ui.load) {
       loading_started = Date.now();
-      ui.load = $('<div class="nova-loading">' +
+      ui.load = $('<div class="nova-loading" role="status">' +
         '<div class="nova-loading__title"></div>' +
         '<div class="nova-loading__text"></div>' +
-        '<div class="nova-loading__bar"><div></div></div>' +
+        '<div class="nova-loading__bar" aria-hidden="true"><div></div></div>' +
         '</div>');
+      ui.load[0].style.setProperty('max-width', 'min(28em, 100%)', 'important');
       ui.load.find('.nova-loading__title').text(text('nova_loading_title', 'nova_plus_loading_title'));
     }
 
-    listHold().empty().append(ui.load).append(skeleton(modeWide() ? 10 : 3));
+    listFree();
+    ui.list.empty();
+    ui.root.prepend(ui.load);
     loadingText();
 
     clearInterval(loading_timer);
@@ -5195,13 +5199,13 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var line = text('nova_loading_start', 'nova_plus_loading_start') +
       ' \u00b7 ' + seconds + text('nova_sec', 'nova_plus_sec');
     ui.load.find('.nova-loading__text').text(line);
-    ui.load.find('.nova-loading__bar>div').css('width', Math.min(90, seconds * 7) + '%');
   }
 
   function loadingStop() {
     if(ui.root)ui.root.removeClass('nova-initial-loading');
     clearInterval(loading_timer);
     loading_timer = null;
+    if(ui.load)ui.load.remove();
     ui.load = null;
   }
 
@@ -7426,7 +7430,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var ranking=name==='voice'?aniNetVoices(choices):{items:choices};
         Lampa.Select.show({title:title,items:ranking.items.map(function(item){
           var percent=ranking.percent && ranking.percent.get(item);
-          return {title:item.title,subtitle:name==='season'?wideSeasonCaption(sourceSeason(item)):percent==null?'':percent+'% · AniNet',selected:!!item.selected,index:typeof item.index==='number'?item.index:options.items.indexOf(item)};
+          return {title:item.title,subtitle:name==='season'?wideSeasonCaption(sourceSeason(item)):'',aniNetPercent:percent,selected:!!item.selected,index:typeof item.index==='number'?item.index:options.items.indexOf(item)};
         }),
           onDraw:function(node,item){aniNetChoiceDraw(name,node,item);},
           onSelect:function(item){Lampa.Select.hide();ui_focus=name;contentEnable();wideChooseOption(name,item.index,name);restoreFocus(false);},
