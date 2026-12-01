@@ -2,11 +2,23 @@ import {animeRecords} from './anime-index.js';
 import flag from './storage-flag.js';
 
 export const ANINET_SETTING='minimal_aninet_experiment';
+export const ANINET_HIDE_NATIVE='minimal_aninet_hide_native_comments';
 const endpoint='https://api.aninetapi.com/api/';
 const COMMENT_PAGE_SIZE=5;
 const COMMENT_PAGE_LIMIT=3;
 const positive=value=>Number.isSafeInteger(Number(value)) && Number(value)>0?Number(value):0;
 const titleKey=value=>String(value || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+const vote=value=>Number.isSafeInteger(value) && value>=0?value:null;
+
+function avatarUrl(value){
+ if(typeof value!=='string' || value.length>2048)return '';
+ try{
+  const url=new URL(value);
+  if(url.protocol!=='https:' || url.username || url.password || url.port)return '';
+  return (url.hostname==='nya.gagl.art' && url.pathname.startsWith('/images/') ||
+          url.hostname==='lh3.googleusercontent.com' && /^\/a(?:-\/|\/)/.test(url.pathname))?url.href:'';
+ }catch(error){return '';}
+}
 
 function uniqueSeasons(rows,numberOf){
  const byNumber=new Map();
@@ -43,7 +55,8 @@ function seasonCatalogue(card,index,detail){
   if(index.local.has(number))continue;
   // An extra related release needs a distinct catalogue season and a matching title.
   // The number of releases in a franchise does not establish a provider's availability.
-  if(positive(catalogue.get(number)?.episode_count)===release.count &&
+  const expected=catalogue.get(number),expectedDate=String(expected?.air_date || '').slice(0,10);
+  if(positive(expected?.episode_count)===release.count && (!expectedDate || expectedDate===release.date) &&
      titleKey(release.original)===rootTitle+' '+number &&
      animeRecords({source:'minimal_shiki',id:release.id}).some(row=>!row.tv || row.tv===index.anchor.tv))confirmed.push(release);
  }
@@ -51,7 +64,7 @@ function seasonCatalogue(card,index,detail){
 }
 
 function releaseRows(body){
- const release=row=>({id:positive(row.animeId),number:positive(row.seasonNumber),count:positive(row.episodes),original:row.name});
+ const release=row=>({id:positive(row.animeId),number:positive(row.seasonNumber),count:positive(row.episodes),original:row.name,date:String(row.date || '').slice(0,10)});
  return {
   card:release(body),
   related:Array.isArray(body.related)?body.related.filter(row=>row && typeof row==='object').slice(0,40).map(release):[],
@@ -156,12 +169,16 @@ export default function aniNet(L){
   }catch(error){return null;}finally{clearTimeout(timeout);}
  }
 
- function commentReleases(card){
+ function commentReleases(card,updated){
   const index=identity(card);
   if(!index)return [];
+  const detail=updated && enabled()?read(index.anchor.mal,updated):cache.get(index.anchor.mal)?.data;
+  const checked=detail?seasonCatalogue(card,index,detail):[];
   const catalog=uniqueSeasons(Array.isArray(card.seasons)?card.seasons:[],row=>row.season_number);
   const known=[...index.local].filter(([number,release])=>release && (number===1 || catalog.has(number)));
-  return known.map(([number,release])=>({number,id:release.mal})).sort((a,b)=>a.number-b.number);
+  const releases=new Map(known.map(([number,release])=>[number,{number,id:release.mal}]));
+  for(const release of checked)releases.set(release.number,release);
+  return [...releases.values()].sort((a,b)=>a.number-b.number);
  }
 
  async function comments(card,id,page,controller){
@@ -174,8 +191,9 @@ export default function aniNet(L){
   const rows=[];
   for(const entry of data.slice(0,COMMENT_PAGE_SIZE)){
    if(!entry || Number(entry.animeId)!==id || typeof entry.text!=='string' || entry.isTrash || entry.isToxic)continue;
-   const key=positive(entry.id),text=entry.text.trim().slice(0,1800);
-   if(key && text)rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler:entry.containsSpoilers===true});
+   const key=positive(entry.id),text=entry.text.trim();
+   if(key && text)rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler:entry.containsSpoilers===true,
+    avatar:avatarUrl(entry.imageUrl),likes:vote(entry.likes),dislikes:vote(entry.disLikes)});
   }
   return {rows,more:data.length===COMMENT_PAGE_SIZE && page+1<COMMENT_PAGE_LIMIT};
  }
@@ -214,5 +232,6 @@ export default function aniNet(L){
   if(!current || !voices || release || pending && pending.id!==current.id)cancel();
   return {seasons,studios:release?.card.number===number?release.studios:null};
  }
- return {view,cancel,enabled,reorderKnown,kodikVoiceChoices,commentReleases,comments,key:ANINET_SETTING};
+ return {view,cancel,enabled,reorderKnown,kodikVoiceChoices,commentReleases,comments,key:ANINET_SETTING,
+  hideNativeKey:ANINET_HIDE_NATIVE,hideNative:()=>enabled() && flag(L,ANINET_HIDE_NATIVE,false)};
 }

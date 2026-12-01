@@ -1,102 +1,192 @@
-import {text as lampaViewText} from './i18n.js';
+import {text as t} from './i18n.js';
 
-export default function aniNetComments(L,node,card,owner){
- const api=window.LampaView?.aniNet;
- if(!node || !api || node.querySelector('.minimal-aninet-comments'))return;
- const releases=api.commentReleases(card);
- if(!releases.length)return;
- const panel=document.createElement('section');
- panel.className='minimal-aninet-comments';
- const heading=document.createElement('h3');
- heading.textContent=lampaViewText('Из AniNet');
- const toolbar=document.createElement('div');
- toolbar.className='minimal-aninet-comments__toolbar';
- const entries=document.createElement('div');
- entries.className='minimal-aninet-comments__entries';
- const status=document.createElement('div');
- status.setAttribute('role','status');
- for(const child of [heading,toolbar,entries,status])panel.appendChild(child);
+function review(L,row,restore){
+ const entry=document.createElement('button');
+ entry.className='full-review minimal-aninet-comments__entry selector layer--visible';
+ entry.type='button';
+ const avatar=document.createElement('span');
+ avatar.className='minimal-comment-avatar';
+ const icon=document.createElement('img');
+ icon.alt='';
+ icon.loading='lazy';
+ icon.referrerPolicy='no-referrer';
+ if(row.avatar)icon.addEventListener('error',()=>{icon.src='./img/actor.svg';},{once:true});
+ icon.src=row.avatar || './img/actor.svg';
+ avatar.appendChild(icon);
+ const author=document.createElement('span');
+ author.className='full-review__user-email';
+ author.textContent=row.author || t('Пользователь AniNet');
+ const preview=document.createElement('span');
+ preview.className='full-review__text';
+ const short=row.text.replace(/\s+/g,' ');
+ preview.textContent=row.spoiler?t('Комментарий содержит спойлер'):short.length>125?short.slice(0,125).trimEnd()+'…':short;
+ for(const child of [avatar,author,preview])entry.appendChild(child);
+ if(row.likes!==null || row.dislikes!==null){
+  const votes=document.createElement('span');
+  votes.className='minimal-aninet-comments__votes';
+  const values=[];
+  if(row.likes!==null)values.push(['↑ '+row.likes,t('Нравится: {0}',[row.likes])]);
+  if(row.dislikes!==null)values.push(['↓ '+row.dislikes,t('Не нравится: {0}',[row.dislikes])]);
+  votes.textContent=values.map(value=>value[0]).join('  ·  ');
+  votes.setAttribute('aria-label',values.map(value=>value[1]).join(', '));
+  entry.appendChild(votes);
+ }
+ const open=()=>{
+  if(!entry.isConnected || L.Modal.opened())return;
+  const text=document.createElement('div');
+  text.className='minimal-comment-text minimal-aninet-comment-text';
+  text.textContent=row.text;
+  L.Modal.open({title:author.textContent+' · AniNet',size:'large',html:window.jQuery(text),onBack(){L.Modal.close();restore(entry);}});
+  L.Modal.render().addClass('minimal-comment-reader');
+ };
+ window.jQuery(entry).on('hover:enter',open);
+ entry.addEventListener('click',open);
+ return entry;
+}
 
- let selected=releases.find(release=>release.id===Number(card.shikimori_id || card.mal_id)) || releases[0];
- let page=0,job=null;
- const seen=new Set();
- function button(label,action){
-  const control=document.createElement('button');
-  control.type='button';
-  control.className='selector';
-  control.textContent=lampaViewText(label);
-  window.jQuery(control).on('hover:enter',action);
-  control.addEventListener('click',action);
-  toolbar.append(control);
-  return control;
- }
- const seasons=releases.map(release=>({release,button:button(lampaViewText('Сезон {0}',[release.number]),()=>{
-  if(selected===release || !api.enabled())return;
-  selected=release;
-  reset();
-  load();
- })}));
- if(seasons.length===1)seasons[0].button.hidden=true;
- const loadButton=button('Показать комментарии AniNet',()=>load());
- loadButton.classList.add('minimal-aninet-comments__load');
-
- function reset(){
-  if(job)job.abort();
-  job=null;
-  page=0;
-  seen.clear();
-  entries.textContent='';
-  status.textContent='';
-  loadButton.disabled=false;
-  loadButton.hidden=false;
-  loadButton.textContent=lampaViewText('Показать комментарии AniNet');
-  seasons.forEach(option=>option.button.setAttribute('aria-pressed',String(option.release===selected)));
- }
- function comment(row){
-  const article=document.createElement('article');
-  article.className='minimal-aninet-comments__entry';
-  const author=document.createElement('strong');
-  author.textContent=row.author || lampaViewText('Пользователь AniNet');
-  const text=document.createElement('p');
-  text.textContent=row.spoiler?lampaViewText('Комментарий содержит спойлер') : row.text;
-  article.appendChild(author);
-  article.appendChild(text);
-  return article;
- }
- async function load(){
-  if(job || loadButton.hidden || !panel.isConnected || !api.enabled() || !window.AbortController)return;
-  const activity=L.Activity.active(),id=selected.id,request=new window.AbortController();
-  job=request;
-  loadButton.disabled=true;
-  status.textContent=lampaViewText('Загрузка…');
-  const result=await api.comments(card,id,page,request);
-  if(job!==request || !panel.isConnected || !api.enabled())return;
-  job=null;
-  loadButton.disabled=false;
-  if(L.Activity.active()?.activity!==activity?.activity){status.textContent='';return;}
-  if(!result){status.textContent=lampaViewText('Комментарии AniNet недоступны');return;}
-  for(const row of result.rows){
-   if(seen.has(row.key))continue;
-   seen.add(row.key);
-   entries.append(comment(row));
+export default function aniNetComments(L,link,card){
+ const api=window.LampaView?.aniNet,index=link?.rows?.findIndex(row=>Array.isArray(row) && row[0]==='discuss');
+ const host=link?.items?.[index];
+ const anchor=host?.render(true);
+ if(!api || !anchor || !L.Maker?.make || host.minimalAniNetComments || !api.commentReleases(card).length)return;
+ host.minimalAniNetComments=true;
+ let state=null;
+ const active=()=>L.Activity.active()?.activity?.component===link;
+ const kind='minimal_aninet_comments';
+ function detach(restoreFocus=true){
+  anchor.classList.remove('minimal-comments-hide-native');
+  if(!state)return;
+  const current=state;
+  state=null;
+  current.stop();
+  const line=current.line,rowIndex=link.items.indexOf(line),selected=link.items[link.active];
+  if(rowIndex!==-1){link.items.splice(rowIndex,1);link.rows.splice(rowIndex,1);}
+  line.destroy();
+  link.active=Math.max(0,link.items.indexOf(selected===line?host:selected));
+  if(restoreFocus && active()){
+   if(L.Modal.opened() && L.Modal.render().find('.minimal-aninet-comment-text').length)L.Modal.close();
+   if(selected===line)host.toggle();
   }
-  status.textContent=seen.size?'':lampaViewText('Нет комментариев AniNet');
-  page++;
-  loadButton.hidden=!result.more;
-  loadButton.textContent=lampaViewText('Ещё комментарии AniNet');
  }
- function visibility(event){
+ function attach(){
+  if(state || !anchor.isConnected)return;
+  const data={title:t('Комментарии AniNet'),results:[]},line=L.Maker.make('Line',data,modules=>modules.only('Items'));
+  line.create();
+  const node=line.render(true),rail=line.scroll.render(true),body=line.scroll.body(true),heading=node.querySelector('.items-line__head');
+  node.classList.add('minimal-aninet-comments','minimal-comments-native');
+  let releases=api.commentReleases(card),selected=releases.find(release=>release.id===Number(card.shikimori_id || card.mal_id)) || releases[0];
+  let page=0,job=null,more=true,metadata=false,selectorOpen=false;
+  const seen=new Set(),status=document.createElement('span'),seasonButton=document.createElement('button');
+  status.setAttribute('role','status');
+  status.className='minimal-aninet-comments__status';
+  seasonButton.type='button';
+  seasonButton.className='full-review minimal-aninet-comments__season selector layer--visible';
+  seasonButton.setAttribute('aria-haspopup','dialog');
+  const labelSeason=()=>{seasonButton.textContent=t('Сезон {0}',[selected.number]);};
+  labelSeason();
+  heading?.appendChild(status);
+  const alive=()=>state?.line===line && api.enabled() && node.isConnected;
+  function applyNative(){
+   const hide=alive() && api.hideNative() && seen.size>0;
+   const changed=anchor.classList.contains('minimal-comments-hide-native')!==hide;
+   anchor.classList.toggle('minimal-comments-hide-native',hide);
+   if(changed && L.Controller.own(host)){
+    if(hide){host.active=0;host.last=anchor.querySelector('.full-review-add');}
+    host.toggle();
+   }
+  }
+  function restore(entry){
+   if(!alive() || !active())return;
+   line.toggle();
+   L.Controller.collectionFocus(entry,rail);
+  }
+  function cancel(){if(job)job.abort();job=null;}
+  function insert(element){
+   const item={render:js=>js?element:window.jQuery(element),destroy:()=>element.remove(),visible(){}};
+   line.emit('append',item,{params:{}});
+  }
+  function reset(){
+   cancel();
+   for(const item of line.items.splice(1))item.destroy();
+   line.active=0;
+   line.last=seasonButton;
+   page=0;
+   more=true;
+   seen.clear();
+   status.textContent='';
+   applyNative();
+   line.scroll.immediate(seasonButton,false);
+  }
+  function selectSeason(){
+   if(!alive() || selectorOpen)return;
+   selectorOpen=true;
+   L.Select.show({title:t('Сезон'),items:releases.map(release=>({title:t('Сезон {0}',[release.number]),selected:release.id===selected.id,release})),onDraw(node){node.addClass('minimal-aninet-comment-season-menu');},
+    onSelect(item){L.Select.hide();selectorOpen=false;if(!alive())return;
+     if(item.release.id!==selected.id){selected=item.release;labelSeason();reset();load();}
+     restore(seasonButton);
+    },onBack(){L.Select.hide();selectorOpen=false;restore(seasonButton);}});
+  }
+  window.jQuery(seasonButton).on('hover:enter',selectSeason);
+  seasonButton.addEventListener('click',selectSeason);
+  insert(seasonButton);
+  async function load(){
+   if(!alive() || !active() || job || !more || !window.AbortController)return;
+   const request=new window.AbortController(),id=selected.id;
+   job=request;
+   status.textContent=t('Загрузка…');
+   const response=await api.comments(card,id,page,request);
+   if(job!==request || !alive())return;
+   job=null;
+   if(!active() || selected.id!==id){status.textContent='';return;}
+   if(!response){status.textContent=t('Комментарии AniNet недоступны');more=false;return;}
+   for(const row of response.rows){
+    if(seen.has(row.key))continue;
+    seen.add(row.key);
+    insert(review(L,row,restore));
+   }
+   page++;
+   more=response.more;
+   status.textContent=seen.size?'':t('Нет комментариев AniNet');
+   applyNative();
+   L.Layer?.visible(rail);
+   if(L.Controller.own(line)){
+    const focused=line.last;
+    L.Controller.collectionSet(rail);
+    if(focused && rail.contains(focused))L.Controller.collectionFocus(focused,rail);
+   }
+  }
+  function start(){
+   if(!alive() || !active())return;
+   if(!metadata){
+    metadata=true;
+    releases=api.commentReleases(card,()=>{if(alive() && active())releases=api.commentReleases(card);});
+   }
+   if(!page)load();
+  }
+  function edge(){
+   if(!page || job || !more || !line.scroll.position())return;
+   const last=body.lastElementChild,viewport=rail.querySelector('.scroll__content') || rail;
+   if(last && last.getBoundingClientRect().right<=viewport.getBoundingClientRect().right+last.offsetWidth/2)load();
+  }
+  line.use({onVisible:start,onScroll:edge,onActive(){if(page && line.active>=line.items.length-1)load();},onToggle(){link.active=link.items.indexOf(line);link.scroll.update(node);start();},
+   onDown:()=>link.emit('down'),onUp:()=>link.emit('up'),onLeft:()=>link.emit('left'),onBack:()=>link.emit('back'),
+   onController(controller){const right=controller.right;controller.right=function(){if(page && line.active>=line.items.length-1)load();return right.apply(this,arguments);};}
+  });
+  const rowIndex=link.items.indexOf(host)+1,row=[kind,data];
+  link.rows.splice(rowIndex,0,row);
+  link.items.splice(rowIndex,0,line);
+  if(link.active>=rowIndex)link.active++;
+  state={line,applyNative,stop(){cancel();if(selectorOpen && L.Select.opened() && L.Select.render().find('.minimal-aninet-comment-season-menu').length)L.Select.hide();}};
+  anchor.after(node);
+  L.Layer?.visible(rail);
+  if(node.getBoundingClientRect().top<window.innerHeight)start();
+ }
+ function update(event){
+  if(event?.name===api.hideNativeKey){state?.applyNative();return;}
   if(event && event.name!==api.key && event.name!=='lampa_view_enabled')return;
-  panel.hidden=!api.enabled();
-  if(panel.hidden)reset();
+  if(api.enabled())attach();else detach();
  }
- reset();
- visibility();
- node.append(panel);
- L.Storage.listener?.follow('change',visibility);
- owner?.use?.({onDestroy:()=>{
-  if(job)job.abort();
-  job=null;
-  L.Storage.listener?.remove('change',visibility);
- }});
+ L.Storage.listener?.follow('change',update);
+ host.use({onVisible:update,onDestroy(){L.Storage.listener?.remove('change',update);state?.stop();state=null;}});
+ update();
 }

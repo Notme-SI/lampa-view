@@ -57,7 +57,7 @@ import animeCatalogue from './anime-catalogue.js';
 import kinoapi from './kinoapi.js';
 import kinoCatalogue from './kino-catalogue.js';
 import onlineSources from './online-sources.js';
-import aniNet,{ANINET_SETTING} from './aninet.js';
+import aniNet,{ANINET_SETTING,ANINET_HIDE_NATIVE} from './aninet.js';
 import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
@@ -712,6 +712,7 @@ if (!ROOT.LampaView) {
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'card_interfice_cover',type:'trigger',default:true},field:{name:lampaViewText('Баннер в карточке'),description:lampaViewText('Изображение за логотипом названия. Выключите, чтобы оставить только логотип.')},onChange:setTheme});
     personalScale(L);
     L.SettingsApi.addParam({component:'lampa_view',param:{name:ANINET_SETTING,type:'trigger',default:false},field:{name:lampaViewText('AniNet (эксперимент)'),description:lampaViewText('Популярность озвучек Kodik, порядок сезонов и чтение комментариев AniNet.')}});
+    L.SettingsApi.addParam({component:'lampa_view',param:{name:ANINET_HIDE_NATIVE,type:'trigger',default:false},field:{name:lampaViewText('Скрывать стандартные комментарии, если есть комментарии AniNet')}});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'minimal_banner_quality',type:'select',values:{medium:lampaViewText("Среднее"),high:lampaViewText("Высокое")},default:'high'},field:{name:lampaViewText("Качество баннеров и обложек"),description:lampaViewText("Общее качество баннеров, фонов загрузки и карточек. Высокое подбирает чёткий размер под экран и использует общий кеш обложек.")},onChange:()=>artwork && artwork.choose()});
   }
   function start() {

@@ -152,7 +152,6 @@ export default function detail(L,event,loadLogo){
  if(event && event.type==='build' && event.name==='discuss' && event.item){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
   comments(L,node);
-  aniNetComments(L,node,event.data?.movie || L.Activity.active()?.movie || L.Activity.active()?.card,event.item);
  }
  if(event && event.type==='build' && event.name==='persons' && event.item && event.data && (event.data.title===L.Lang.translate('title_actors') || (event.data.results || []).some(p=>Object.prototype.hasOwnProperty.call(p,'character')))){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
@@ -248,6 +247,7 @@ export default function detail(L,event,loadLogo){
   }
  }
  orderDetailSections(event.link);
+ aniNetComments(L,event.link,card);
  // Vertical pointer scrolling does not advance Lampa's remote active-row index.
  // Build these few page rows now; their horizontal cards and images stay lazy.
  if(event.link && event.link.rows && event.link.items){

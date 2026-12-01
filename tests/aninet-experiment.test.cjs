@@ -53,7 +53,7 @@ test('isolated AniNet build changes only known online choices and can be disable
  }});
  const {w,L}=n;
  let online;
- const titleNodes=()=>Array.from(L.Select.render().find('.selectbox-item__title'),node=>node.textContent);
+ const titleNodes=()=>Array.from(L.Select.render().find('.selectbox-item__title'),node=>Array.from(node.childNodes).filter(child=>!child.classList?.contains('minimal-aninet-popularity')).map(child=>child.textContent).join('').trim());
  const percentages=()=>L.Select.render().text().match(/\d+%/g) || [];
  const ref=()=>online.root.find('[data-nova-focus=aninet]');
  try{
@@ -144,7 +144,7 @@ test('ranked Kodik rows keep native indexes, unknown slots, ties, conflicting ID
  }finally{n.close();}
 });
 
-test('comments use an anonymous release request and preserve the native write action and text nodes',async()=>{
+test('comments use native rows, preserve write, and restore native cards on pending, empty and failed seasons',async()=>{
  const calls=[];
  const n=await experiment({prepare(w){
   w.fetch=(url,options)=>new Promise(resolve=>calls.push({url:new URL(url),options,resolve}));
@@ -155,34 +155,60 @@ test('comments use an anonymous release request and preserve the native write ac
    persons:{cast:[],crew:[]},discuss:{result:[{id:1,email:'Native',comment:'Lampa comment'}]},images:{logos:[]},videos:{results:[]},simular:{results:[]},recomend:{results:[]}});
   L.Activity.push({component:'full',id:146339,method:'tv',source:'tmdb',card:movie});
   const comments=()=>w.document.querySelector('.minimal-aninet-comments');
-  await until(()=>comments(),'nested comments section');
-  assert.equal(comments().hidden,true);
+  const own=()=>w.document.querySelector('.minimal-comments-native:not(.minimal-aninet-comments)');
+  const rows=(id,offset=0)=>Array.from({length:5},(_,i)=>({id:offset+i+1,animeId:id,userName:'<b>Author</b>',text:'<img src=x> Public comment',...(i===0?{imageUrl:'https://nya.gagl.art/images/avatar.png',likes:1,disLikes:0}:i===1?{imageUrl:'https://wrong.test/img'}:{})}));
+  const byPath=name=>calls.filter(call=>call.url.pathname.endsWith('/'+name));
+  await until(()=>own(),'native comments section');
+  assert.equal(comments(),null);
   assert.equal(calls.length,0);
   L.Storage.set(setting,true);
-  const load=()=>comments().querySelector('.minimal-aninet-comments__load');
-  assert.ok(load(),'Lampa appends one element per native append call');
-  assert.equal(comments().hidden,false);
-  assert.ok(comments().parentElement.querySelector('.full-review-add'));
-  load().click();
-  assert.equal(calls[0].url.searchParams.get('id'),'44406');
-  assert.equal(calls[0].options.credentials,'omit');
-  const rows=(id,offset=0)=>Array.from({length:5},(_,i)=>({id:offset+i+1,animeId:id,userName:'<b>Author</b>',text:'<img src=x> Public comment'}));
-  calls[0].resolve({ok:true,json:async()=>rows(44406)});
-  await until(()=>comments().querySelectorAll('article').length===5,'five sanitized comments');
-  assert.match(comments().querySelector('article').textContent,/<img src=x>/);
-  assert.equal(comments().querySelector('article img'),null);
-  load().click();
-  assert.equal(calls[1].url.searchParams.get('skip'),'5');
-  calls[1].resolve({ok:true,json:async()=>rows(44406,4)});
-  await until(()=>comments().querySelectorAll('article').length===9,'deduplicated page');
-  Array.from(comments().querySelectorAll('button')).find(node=>node.textContent==='Сезон 2').click();
-  assert.equal(calls[2].url.searchParams.get('id'),'51898');
+  await until(()=>comments(),'AniNet native line');
+  const component=L.Activity.active().activity.component;
+  component.items.find(item=>item.render(true)===comments()).toggle();
+  await until(()=>byPath('AnimeCommentsForList').length===1 && byPath('GetDescription').length===1,'anonymous first page and season catalogue');
+  assert.equal(byPath('AnimeCommentsForList')[0].url.searchParams.get('id'),'44406');
+  assert.equal(byPath('AnimeCommentsForList')[0].options.credentials,'omit');
+  byPath('GetDescription')[0].resolve({ok:true,json:async()=>({...related[0],related,kodikStudios:studios})});
+  byPath('AnimeCommentsForList')[0].resolve({ok:true,json:async()=>rows(44406)});
+  const entries=()=>comments().querySelectorAll('.minimal-aninet-comments__entry');
+  const hidden=()=>own().classList.contains('minimal-comments-hide-native');
+  await until(()=>entries().length===5,'five sanitized comments');
+  assert.match(entries()[0].textContent,/<img src=x>/);
+  assert.equal(entries()[0].querySelectorAll('img').length,1);
+  assert.equal(entries()[0].querySelector('img').src,'https://nya.gagl.art/images/avatar.png');
+  assert.match(entries()[1].querySelector('img').src,/\/img\/actor\.svg$/);
+  assert.match(entries()[0].querySelector('.minimal-aninet-comments__votes').textContent,/↑ 1.*↓ 0/);
+  assert.equal(entries()[1].querySelector('.minimal-aninet-comments__votes'),null);
+  assert.equal(hidden(),false);
+  L.Storage.set('minimal_aninet_hide_native_comments',true);
+  assert.equal(hidden(),true);
+  assert.ok(own().querySelector('.full-review-add'));
+  entries()[4].dispatchEvent(new w.Event('hover:focus',{bubbles:true}));
+  await until(()=>byPath('AnimeCommentsForList').length===2,'next page at the row edge');
+  assert.equal(byPath('AnimeCommentsForList')[1].url.searchParams.get('skip'),'5');
+  byPath('AnimeCommentsForList')[1].resolve({ok:true,json:async()=>rows(44406,4)});
+  await until(()=>entries().length===9,'deduplicated page');
+  const season=number=>{comments().querySelector('.minimal-aninet-comments__season').click();
+   L.Select.render().find('.selectbox-item').filter((i,node)=>node.textContent.trim()==='Сезон '+number)[0].dispatchEvent(new w.Event('hover:enter',{bubbles:true}));};
+  season(3);
+  assert.equal(hidden(),false);
+  assert.equal(byPath('AnimeCommentsForList')[2].url.searchParams.get('id'),'60597');
+  byPath('AnimeCommentsForList')[2].resolve({ok:true,json:async()=>[]});
+  await until(()=>comments().textContent.includes('Нет комментариев'),'selectable empty S3');
+  assert.equal(hidden(),false);
+  season(2);
+  assert.equal(byPath('AnimeCommentsForList')[3].url.searchParams.get('id'),'51898');
+  byPath('AnimeCommentsForList')[3].resolve({ok:false});
+  await until(()=>comments().textContent.includes('недоступны'),'network failure');
+  assert.equal(hidden(),false);
+  season(1);
+  const late=byPath('AnimeCommentsForList')[4];
   L.Storage.set(setting,false);
-  assert.equal(calls[2].options.signal.aborted,true);
-  calls[2].resolve({ok:true,json:async()=>rows(51898)});
+  assert.equal(late.options.signal.aborted,true);
+  late.resolve({ok:true,json:async()=>rows(44406)});
   await new Promise(resolve=>setTimeout(resolve,30));
-  assert.equal(comments().hidden,true);
-  assert.equal(comments().querySelectorAll('article').length,0);
-  assert.ok(comments().parentElement.querySelector('.full-review-add'));
+  assert.equal(comments(),null);
+  assert.equal(hidden(),false);
+  assert.ok(own().querySelector('.full-review-add'));
  }finally{n.close();}
 });
