@@ -101,6 +101,9 @@ function prepareReview(item){
  const card=item?.render?.(true),preview=card?.querySelector('.full-review__text');
  if(!preview)return;
  if(!card.hasAttribute('tabindex'))card.tabIndex=-1;
+ const footer=card.querySelector('.full-review__footer');
+ const author=footer?.querySelector('.full-review__user');
+ if(author)preview.before(author);
  const secret=nativeSpoilers.get(item.data);
  if(secret){
   spoilerCards.set(card,secret);
@@ -109,7 +112,6 @@ function prepareReview(item){
  }
  const value=item?.data?.published;
  if(!Number.isSafeInteger(value) || value<1e12)return;
- const footer=card.querySelector('.full-review__footer');
  appendCommentDate(footer,new Date(value));
 }
 

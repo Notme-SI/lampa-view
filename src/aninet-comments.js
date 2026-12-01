@@ -47,7 +47,6 @@ function review(L,row,restore,loadMessage){
  user.className='full-review__user';
  user.appendChild(avatar);
  user.appendChild(author);
- footer.appendChild(user);
  if(row.likes!==null || row.dislikes!==null){
   const votes=document.createElement('span');
   votes.className='minimal-aninet-comments__votes';
@@ -56,6 +55,7 @@ function review(L,row,restore,loadMessage){
   footer.appendChild(votes);
  }
  appendCommentDate(footer,aniNetPublicationDate(row.published));
+ entry.appendChild(user);
  entry.appendChild(preview);
  entry.appendChild(footer);
  const open=()=>openCommentReader(L,entry,{title:author.textContent+' · AniNet',message:row.text,loadMessage,
