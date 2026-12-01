@@ -522,6 +522,17 @@ body.lampa_view .full-review-add.focus::after {border:0;width:auto;border-radius
 body.lampa_view .full-review--full-text .full-review__text {-webkit-line-clamp:unset;line-clamp:unset}
 body.lampa_view .minimal-comments-native .items-line__head {gap:.7em}
 body.lampa_view .minimal-comments-native .items-line__title {margin-right:auto}
+body.lampa_view .minimal-aninet-comments {margin-top:1.2em}
+body.lampa_view .minimal-aninet-comments[hidden],body.lampa_view .minimal-aninet-comments button[hidden] {display:none!important}
+body.lampa_view .minimal-aninet-comments h3 {margin:0 0 .55em;font-size:1em;font-weight:600}
+body.lampa_view .minimal-aninet-comments__toolbar {display:flex;flex-wrap:wrap;gap:.45em;margin-bottom:.6em}
+body.lampa_view .minimal-aninet-comments__toolbar button {border:1px solid var(--pt-line);border-radius:.65em;padding:.5em .75em;background:var(--pt-panel);color:inherit;font:inherit;cursor:pointer}
+body.lampa_view .minimal-aninet-comments__toolbar button[aria-pressed="true"] {border-color:currentColor}
+body.lampa_view .minimal-aninet-comments__toolbar button.focus,body.lampa_view .minimal-aninet-comments__toolbar button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+body.lampa_view .minimal-aninet-comments__entries {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:.5em}
+body.lampa_view .minimal-aninet-comments__entry {min-width:0;border:1px solid var(--pt-line);border-radius:.75em;padding:.7em .85em;font-size:.88em;overflow-wrap:anywhere}
+body.lampa_view .minimal-aninet-comments__entry p {white-space:pre-wrap;margin:.3em 0 0;line-height:1.5}
+body.lampa_view .minimal-aninet-popularity {margin-inline-start:.35em;color:var(--pt-muted)}
 /* Shared transparent badges: ratings, age, status and reactions. */
 body.lampa_view .minimal-detail-header .full-start-new__rate-line {display:flex;align-items:center;flex-wrap:wrap;gap:.5em;margin-bottom:.85em;font-size:.8em}
 body.lampa_view .minimal-detail-header .full-start-new__rate-line>* {margin:0!important}

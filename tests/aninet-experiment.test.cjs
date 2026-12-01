@@ -20,8 +20,8 @@ const related=[[44406,1,12],[51898,2,12],[60597,3,16]].map(([animeId,seasonNumbe
 const movie={id:146339,source:'tmdb',media_type:'tv',name:title,original_name:'大王饶命',number_of_seasons:3,
  seasons:related.map(row=>({season_number:row.seasonNumber,episode_count:row.episodes}))};
 const voices=[['LightFamily','39330',1167],['Unmatched','99999',null],['СВ-Дубль','50941',4395],['Animy','40633',3580],['AnimeVost','39292',2]];
-const studios=voices.filter(row=>row[2]!=null).map(([,id,popularity])=>({kodikId:'serial-'+id,popularity,isInternal:false}));
-studios.push({kodikId:'internalAnimeVost',popularity:6110,isInternal:true});
+const studios=voices.filter(row=>row[2]!=null).map(([studioName,id,popularity])=>({studioName,kodikId:'serial-'+id,popularity,isInternal:false}));
+studios.push({studioName:'AnimeVost',kodikId:'internalAnimeVost',popularity:6110,isInternal:true});
 
 function screen(n,card=movie){
  const {w,L}=n,$=w.jQuery;
@@ -45,16 +45,16 @@ function screen(n,card=movie){
 }
 
 test('isolated AniNet build changes only known online choices and can be disabled from an open menu',async()=>{
- const calls=[],links=[];
+ const calls=[];
  const n=await experiment({prepare(w,L){
   L.Storage.set('nova_plus_enabled',true);
   L.Storage.set('nova_plus_meta',false);
   w.fetch=(url,options)=>new Promise((resolve,reject)=>calls.push({url:new URL(url),options,resolve,reject}));
-  w.open=(...args)=>links.push(args);
  }});
  const {w,L}=n;
  let online;
  const titleNodes=()=>Array.from(L.Select.render().find('.selectbox-item__title'),node=>node.textContent);
+ const percentages=()=>L.Select.render().text().match(/\d+%/g) || [];
  const ref=()=>online.root.find('[data-nova-focus=aninet]');
  try{
   const api=w.LampaView.aniNet;
@@ -75,10 +75,12 @@ test('isolated AniNet build changes only known online choices and can be disable
   assert.equal(calls[0].options.referrerPolicy,'no-referrer');
   assert.equal(calls[0].url.searchParams.get('id'),'44406');
   calls[0].resolve({ok:true,json:async()=>({...related[0],related:[related[2],related[0],related[1]],kodikStudios:studios})});
-  await until(()=>ref().length && titleNodes()[0]==='СВ-Дубль','ranked open voice menu');
-  assert.deepEqual(titleNodes(),['СВ-Дубль','Unmatched','Animy','LightFamily','AnimeVost']);
+  await until(()=>titleNodes()[0]==='AnimeVost' && percentages().length,'ranked open voice menu');
+  assert.deepEqual(titleNodes(),['AnimeVost','Unmatched','СВ-Дубль','Animy','LightFamily']);
+  assert.equal(percentages().length,4);
   L.Storage.set(setting,false);
   assert.deepEqual(titleNodes(),voices.map(row=>row[0]),'the open voice menu immediately returns to its native order');
+  assert.equal(percentages().length,0);
   assert.equal(ref().length,0);
   L.Select.hide();
 
@@ -105,16 +107,13 @@ test('isolated AniNet build changes only known online choices and can be disable
   L.Storage.set(setting,true);
   await until(()=>calls.length===4,'new catalogue request after explicit re-enable');
   calls[3].resolve({ok:true,json:async()=>({...related[0],related,kodikStudios:studios})});
-  await until(()=>ref().length,'AniNet catalogue reference');
+  online.root.find('[data-nova-focus=voice]').trigger('hover:enter');
+  await until(()=>percentages().length,'AniNet popularity metadata');
+  L.Select.hide();
   online.source('animedia',[1,3]);
   await until(()=>online.root.find('[data-nova-focus="season:1"]').text().includes('3'),'AniMedia native S1/S3');
   assert.equal(online.root.find('[data-nova-group=season]').text().includes('Сезон 2'),false);
-  ref().trigger('hover:enter');
-  assert.deepEqual(titleNodes(),['Сезон 1','Сезон 2','Сезон 3']);
-  assert.deepEqual(Array.from(L.Select.render().find('.selectbox-item__subtitle'),node=>parseInt(node.textContent,10)),[12,12,16]);
-  assert.equal(links.length,0);
-  L.Select.render().find('.selectbox-item').eq(1).trigger('hover:enter');
-  assert.deepEqual(links,[['https://web.aninet.app/anime/51898','_blank','noopener,noreferrer']]);
+  assert.equal(ref().length,0,'no separate AniNet control');
   assert.equal(calls.length,4,'no comments endpoint is requested');
 
   online.close();
@@ -129,16 +128,61 @@ test('isolated AniNet build changes only known online choices and can be disable
 test('ranked Kodik rows keep native indexes, unknown slots, ties, conflicting IDs and zero totals',async()=>{
  const n=await experiment();
  try{
-  const rank=n.w.LampaView.aniNet.orderKodikVoices,request='https://online.example.test/lite/kodik?s=1';
+  const rank=n.w.LampaView.aniNet.kodikVoiceChoices,request='https://online.example.test/lite/kodik?s=1';
   const choices=voices.map(([title],index)=>({title,index,selected:index===0}));
   const controls=voices.map(([text,id])=>({text,url:request+'&kid=serial-'+id}));
-  const indexes=rows=>Array.from(rows,row=>row.index);
-  assert.deepEqual(indexes(rank(choices,controls,request,1,studios)),[2,1,3,0,4]);
-  const ties=studios.map(row=>({...row,popularity:1}));
+  const indexes=({items})=>Array.from(items,row=>row.index);
+  assert.deepEqual(indexes(rank(choices,controls,request,1,studios)),[4,1,2,3,0]);
+  assert.equal(rank(choices,controls,request,1,studios).percent.has(choices[1]),false);
+  const ties=studios.filter(row=>row.isInternal===false).map(row=>({...row,popularity:1}));
   assert.deepEqual(indexes(rank(choices,controls,request,1,ties)),[0,1,2,3,4]);
-  assert.strictEqual(rank(choices,controls,request,1,ties.map(row=>({...row,popularity:0}))),choices);
-  assert.deepEqual(indexes(rank(choices,controls,request,1,[...studios,studios[1]])),[3,1,2,0,4]);
-  assert.strictEqual(rank(choices,controls,request,2,studios),choices);
-  assert.strictEqual(rank(choices,controls,request.replace('kodik','animedia'),1,studios),choices);
+  assert.strictEqual(rank(choices,controls,request,1,ties.map(row=>({...row,popularity:0}))).items,choices);
+  assert.deepEqual(indexes(rank(choices,controls,request,1,[...studios,studios[1]])),[4,1,2,3,0]);
+  assert.strictEqual(rank(choices,controls,request,1,[...studios,studios[1]]).percent.has(choices[2]),false);
+  assert.strictEqual(rank(choices,controls,request,2,studios).items,choices);
+  assert.strictEqual(rank(choices,controls,request.replace('kodik','animedia'),1,studios).items,choices);
+ }finally{n.close();}
+});
+
+test('comments use an anonymous release request and preserve the native write action and text nodes',async()=>{
+ const calls=[];
+ const n=await experiment({prepare(w){
+  w.fetch=(url,options)=>new Promise(resolve=>calls.push({url:new URL(url),options,resolve}));
+ }});
+ const {w,L}=n;
+ try{
+  L.Api.full=(params,ok)=>ok({movie:{...movie,production_countries:[],production_companies:[],spoken_languages:[],genres:[{id:16}]},
+   persons:{cast:[],crew:[]},discuss:{result:[{id:1,email:'Native',comment:'Lampa comment'}]},images:{logos:[]},videos:{results:[]},simular:{results:[]},recomend:{results:[]}});
+  L.Activity.push({component:'full',id:146339,method:'tv',source:'tmdb',card:movie});
+  const comments=()=>w.document.querySelector('.minimal-aninet-comments');
+  await until(()=>comments(),'nested comments section');
+  assert.equal(comments().hidden,true);
+  assert.equal(calls.length,0);
+  L.Storage.set(setting,true);
+  const load=()=>comments().querySelector('.minimal-aninet-comments__load');
+  assert.ok(load(),'Lampa appends one element per native append call');
+  assert.equal(comments().hidden,false);
+  assert.ok(comments().parentElement.querySelector('.full-review-add'));
+  load().click();
+  assert.equal(calls[0].url.searchParams.get('id'),'44406');
+  assert.equal(calls[0].options.credentials,'omit');
+  const rows=(id,offset=0)=>Array.from({length:5},(_,i)=>({id:offset+i+1,animeId:id,userName:'<b>Author</b>',text:'<img src=x> Public comment'}));
+  calls[0].resolve({ok:true,json:async()=>rows(44406)});
+  await until(()=>comments().querySelectorAll('article').length===5,'five sanitized comments');
+  assert.match(comments().querySelector('article').textContent,/<img src=x>/);
+  assert.equal(comments().querySelector('article img'),null);
+  load().click();
+  assert.equal(calls[1].url.searchParams.get('skip'),'5');
+  calls[1].resolve({ok:true,json:async()=>rows(44406,4)});
+  await until(()=>comments().querySelectorAll('article').length===9,'deduplicated page');
+  Array.from(comments().querySelectorAll('button')).find(node=>node.textContent==='Сезон 2').click();
+  assert.equal(calls[2].url.searchParams.get('id'),'51898');
+  L.Storage.set(setting,false);
+  assert.equal(calls[2].options.signal.aborted,true);
+  calls[2].resolve({ok:true,json:async()=>rows(51898)});
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(comments().hidden,true);
+  assert.equal(comments().querySelectorAll('article').length,0);
+  assert.ok(comments().parentElement.querySelector('.full-review-add'));
  }finally{n.close();}
 });

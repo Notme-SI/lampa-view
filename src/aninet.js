@@ -2,8 +2,9 @@ import {animeRecords} from './anime-index.js';
 import flag from './storage-flag.js';
 
 export const ANINET_SETTING='minimal_aninet_experiment';
-const endpoint='https://api.aninetapi.com/api/GetDescription';
-const releaseUrl=id=>'https://web.aninet.app/anime/'+id;
+const endpoint='https://api.aninetapi.com/api/';
+const COMMENT_PAGE_SIZE=5;
+const COMMENT_PAGE_LIMIT=3;
 const positive=value=>Number.isSafeInteger(Number(value)) && Number(value)>0?Number(value):0;
 const titleKey=value=>String(value || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 
@@ -46,7 +47,7 @@ function seasonCatalogue(card,index,detail){
      titleKey(release.original)===rootTitle+' '+number &&
      animeRecords({source:'minimal_shiki',id:release.id}).some(row=>!row.tv || row.tv===index.anchor.tv))confirmed.push(release);
  }
- return confirmed.sort((left,right)=>left.number-right.number).map(release=>({...release,url:releaseUrl(release.id)}));
+ return confirmed.sort((left,right)=>left.number-right.number);
 }
 
 function releaseRows(body){
@@ -86,27 +87,47 @@ export function reorderKnown(items,score,descending=false){
  return sorted;
 }
 
-export function orderKodikVoices(items,controls,request,season,studios){
- if(!Array.isArray(controls) || !Array.isArray(studios))return items;
- const popularity=new Map();
- for(const studio of studios){
+function studioShares(studios){
+ const nameOf=studio=>titleKey(studio.studioName);
+ const rows=studios.map(studio=>({...studio,value:typeof studio.popularity==='number' && Number.isFinite(studio.popularity) && studio.popularity>=0?studio.popularity:null}));
+ // AniNet assigns the joined value to both provider rows before adding the denominator.
+ for(const [internal,names] of [['internalAnimeVost',['animevost']],['internalAnilibria',['anilibria.tv','anilibria','aniliberty (anilibria)','анилибрия (kodik)']]]){
+  const first=rows.filter(row=>row.kodikId===internal),second=rows.filter(row=>row.isInternal===false && names.includes(nameOf(row)));
+  if(first.length===1 && second.length===1 && first[0].value!==null && second[0].value!==null){
+   first[0].value=second[0].value=first[0].value+second[0].value;
+  }
+ }
+ const total=rows.reduce((sum,row)=>sum+(row.value ?? 0),0),complete=rows.every(row=>row.value!==null),known=new Map();
+ if(!total || !Number.isFinite(total))return known;
+ for(const studio of rows){
   const id=studio.kodikId;
   if(studio.isInternal!==false || !/^serial-\d+$/.test(id || ''))continue;
-  const value=studio.popularity;
-  popularity.set(id,!popularity.has(id) && typeof value==='number' && Number.isFinite(value) && value>=0?value:null);
+  known.set(id,!known.has(id) && studio.value!==null?{value:studio.value,percent:complete && studio.value/total>.01?Math.round(studio.value/total*100):null}:null);
  }
+ return known;
+}
+
+export function kodikVoiceChoices(items,controls,request,season,studios){
+ if(!Array.isArray(controls) || !Array.isArray(studios))return {items,percent:new Map()};
+ const popularity=studioShares(studios);
  const ids=items.map((item,position)=>{
   const row=controls[typeof item.index==='number'?item.index:position];
   return row && titleKey(row.text || row.title || row.name)===titleKey(item.title)?kodikId(row.url,request,season):'';
  });
  const duplicate=new Set(ids.filter((id,index)=>id && ids.indexOf(id)!==index));
- return reorderKnown(items,(_,index)=>duplicate.has(ids[index])?null:popularity.get(ids[index]),true);
+ const confirmed=new Map();
+ items.forEach((item,index)=>{
+  const share=duplicate.has(ids[index])?null:popularity.get(ids[index]);
+  if(share)confirmed.set(item,share);
+ });
+ return {items:reorderKnown(items,item=>confirmed.get(item)?.value,true),percent:new Map([...confirmed].map(([item,share])=>[item,share.percent]))};
 }
 
 export default function aniNet(L){
  const cache=new Map();
+ const commentJobs=new Set();
  let pending=null;
- const enabled=()=>flag(L,'lampa_view_enabled') && flag(L,'nova_plus_enabled') && flag(L,ANINET_SETTING,false);
+ const enabled=()=>flag(L,'lampa_view_enabled') && flag(L,ANINET_SETTING,false);
  function cancel(){
   if(!pending)return;
   const job=pending;
@@ -115,12 +136,49 @@ export default function aniNet(L){
   job.controller.abort();
  }
  function invalidate(event){
-  if([ANINET_SETTING,'lampa_view_enabled','nova_plus_enabled'].includes(event.name) && !enabled()){
+  if(event.name==='nova_plus_enabled' && !flag(L,'nova_plus_enabled'))cancel();
+  if([ANINET_SETTING,'lampa_view_enabled'].includes(event.name) && !enabled()){
    cancel();
+   commentJobs.forEach(job=>job.abort());
+   commentJobs.clear();
    cache.clear();
   }
  }
  L.Storage.listener?.follow('change',invalidate);
+
+ async function get(path,params,controller){
+  const timeout=setTimeout(()=>controller.abort(),4000);
+  try{
+   const url=new URL(path,endpoint);
+   for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
+   const response=await window.fetch(url,{signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+   return response.ok?await response.json():null;
+  }catch(error){return null;}finally{clearTimeout(timeout);}
+ }
+
+ function commentReleases(card){
+  const index=identity(card);
+  if(!index)return [];
+  const catalog=uniqueSeasons(Array.isArray(card.seasons)?card.seasons:[],row=>row.season_number);
+  const known=[...index.local].filter(([number,release])=>release && (number===1 || catalog.has(number)));
+  return known.map(([number,release])=>({number,id:release.mal})).sort((a,b)=>a.number-b.number);
+ }
+
+ async function comments(card,id,page,controller){
+  if(!enabled() || !window.fetch || !controller || page<0 || page>=COMMENT_PAGE_LIMIT ||
+     !commentReleases(card).some(release=>release.id===id))return null;
+  commentJobs.add(controller);
+  const data=await get('AnimeCommentsForList',{id,translation:'ru',skip:page*COMMENT_PAGE_SIZE,take:COMMENT_PAGE_SIZE,orderBy:''},controller);
+  commentJobs.delete(controller);
+  if(!enabled() || controller.signal.aborted || !Array.isArray(data))return null;
+  const rows=[];
+  for(const entry of data.slice(0,COMMENT_PAGE_SIZE)){
+   if(!entry || Number(entry.animeId)!==id || typeof entry.text!=='string' || entry.isTrash || entry.isToxic)continue;
+   const key=positive(entry.id),text=entry.text.trim().slice(0,1800);
+   if(key && text)rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler:entry.containsSpoilers===true});
+  }
+  return {rows,more:data.length===COMMENT_PAGE_SIZE && page+1<COMMENT_PAGE_LIMIT};
+ }
 
  function read(id,updated){
   const saved=cache.get(id);
@@ -132,17 +190,9 @@ export default function aniNet(L){
   pending=job;
   job.timer=setTimeout(async()=>{
    if(pending!==job || !enabled())return;
-   let data=null;
-   const timeout=setTimeout(()=>job.controller.abort(),4000);
-   try{
-    const url=new URL(endpoint);
-    for(const [key,value] of Object.entries({id,userId:0,newVersion:true,isBlocked:false,showAllVideos:true,isWeb:true}))url.searchParams.set(key,value);
-    const response=await window.fetch(url,{signal:job.controller.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
-    if(response.ok){
-     const parsed=releaseRows(await response.json());
-     if(parsed.card.id===id)data=parsed;
-    }
-   }catch(error){}finally{clearTimeout(timeout);}
+   const body=await get('GetDescription',{id,userId:0,newVersion:true,isBlocked:false,showAllVideos:true,isWeb:true},job.controller);
+   const parsed=body && typeof body==='object'?releaseRows(body):null;
+   const data=parsed?.card.id===id?parsed:null;
    if(pending!==job || !enabled())return;
    pending=null;
    cache.set(id,{data,expires:Date.now()+(data?5*60000:30000)});
@@ -153,7 +203,7 @@ export default function aniNet(L){
  }
 
  function view(card,number,voices,updated){
-  if(!enabled())return null;
+  if(!enabled() || !flag(L,'nova_plus_enabled'))return null;
   const index=identity(card);
   if(!index){cancel();return null;}
   const anchor=read(index.anchor.mal,updated);
@@ -164,5 +214,5 @@ export default function aniNet(L){
   if(!current || !voices || release || pending && pending.id!==current.id)cancel();
   return {seasons,studios:release?.card.number===number?release.studios:null};
  }
- return {view,cancel,enabled,reorderKnown,orderKodikVoices,key:ANINET_SETTING};
+ return {view,cancel,enabled,reorderKnown,kodikVoiceChoices,commentReleases,comments,key:ANINET_SETTING};
 }
