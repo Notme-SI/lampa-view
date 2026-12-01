@@ -256,8 +256,8 @@ export default function playbackProgress(L,enabled,torrents){
    const data=event && event.data;if(!data)return;
    // Android serializes the complete playlist inside play(), before the host
    // calls Player.playlist(). Bind auto-next files before that serialization.
-   if(Array.isArray(data.playlist))data.playlist.slice(0,limit).forEach(track);
-    track(data,selectedEpisode(data));if(active())persist();
+   if(Array.isArray(data.playlist))data.playlist.slice(0,limit).forEach(item=>track(item));
+   track(data,selectedEpisode(data));if(active())persist();
   });
   listener.follow('start',video=>{
    save();
@@ -283,7 +283,7 @@ export default function playbackProgress(L,enabled,torrents){
  if(L.Player && typeof L.Player.playlist==='function'){
   const playlist=L.Player.playlist;
   L.Player.playlist=function(items){
-   if(Array.isArray(items)){items.slice(0,limit).forEach(track);if(active())persist();}
+   if(Array.isArray(items)){items.slice(0,limit).forEach(item=>track(item));if(active())persist();}
    return playlist.apply(this,arguments);
   };
  }

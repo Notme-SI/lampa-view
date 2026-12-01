@@ -67,11 +67,11 @@ test('torrent auto-next callback keeps episode identity through an old native ho
   const {L,w}=second;w.eval(bundle('playback-progress'));w.TestModule.default(L,()=>true);
   let observed;L.Timeline.listener.follow('update',event=>observed={...event.data.road});
   // This is the native Android report shape: it carries only the file hash.
-  L.Timeline.update({hash:'torrent-file-7',percent:25,time:600,duration:2400});
-  assert.equal(observed.card,'tv_95403');assert.equal(observed.episode,7,'Sync subscribers receive linked metadata in the original native event');
+  L.Timeline.update({hash:'torrent-file-110',percent:25,time:600,duration:2400});
+  assert.equal(observed.card,'tv_95403');assert.equal(observed.episode,110,'Sync subscribers receive linked metadata in the original native event');
   assert.equal(observed.torrentHash,'a'.repeat(40));
   w.eval(bundle('online-state'));const online=w.TestModule.default(L);
-  assert.equal(online.lastWatched(card).episode,7);assert.equal(online.lastWatched(card).time,600);
+  assert.equal(online.lastWatched(card).episode,110);assert.equal(online.lastWatched(card).time,600);
   assert.deepEqual(second.errors,[]);
  }finally{second.close();}
 });
