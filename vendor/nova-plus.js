@@ -1269,7 +1269,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function aniNetPopularity(percent) {
-    return $('<span class="minimal-aninet-popularity"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M13 1c.7 4.6-.9 6.7-2.8 8.6-.7.8-1 1.8-.5 2.9 1.2-.4 2.2-1.5 2.7-3 1-.9 2.5-1.3 3.9-1.1-.1 2.6 4.3 4.6 4.3 8.6 0 4.1-3.5 6-8.6 6-4.9 0-8.6-2.9-8.6-7.5 0-3.4 1.9-5.6 3.8-7.7.4 1.2 1 1.8 1.4 2 0-4 3.1-4.9 4.4-8.8Zm-.4 13c-1 2.9-3.5 3.2-3.5 5.2 0 1.5 1.1 2.5 2.9 2.5 1.9 0 3-1.1 3-2.5 0-1.7-1.5-2.8-2.4-5.2Z"/></svg><span></span></span>').find('span').text(percent+'%').end();
+    return $('<span class="minimal-aninet-popularity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 2.5c2.4 3.1 7 7.5 7 12.2a7.5 7.5 0 0 1-15 0c0-2.4.9-4.4 2.6-6.3.8 1.6 1.7 2.4 2.8 3 .1-3.3 2.4-5.1 2.6-8.9Z"/><path d="M12 14c1.7 1.8 3 2.9 3 4.7a3 3 0 1 1-6 0c0-1.8 1.3-2.9 3-4.7Z"/></svg><span></span></span>').find('span').text(percent+'%').end();
   }
 
   function redrawAniNet() {

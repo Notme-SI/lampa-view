@@ -539,12 +539,13 @@ body.lampa_view .minimal-aninet-comments .mapping--line>.full-review {text-align
 body.lampa_view .minimal-aninet-comments .mapping--line>.minimal-aninet-comments__season {width:7em;justify-content:center;align-items:center;min-height:0;font-size:.9em}
 body.lampa_view .minimal-aninet-comments__status {color:var(--pt-muted);font-size:.8em}
 body.lampa_view .minimal-comments-native .full-review__footer>:is(.full-review__like,.minimal-aninet-comments__votes) {grid-column:2;grid-row:1;justify-self:end}
+body.lampa_view .minimal-comments-native .full-review__footer .full-review__like {font-size:1.12em}
 body.lampa_view .minimal-aninet-comments__votes {display:flex;align-items:center;gap:.75em;margin-left:auto}
 body.lampa_view .minimal-comment-vote-down .full-review__like-icon {transform:scaleY(-1)}
 body.lampa_view .minimal-comment-date {grid-column:2;grid-row:2;justify-self:end;color:var(--pt-muted);white-space:nowrap}
 body.lampa_view .minimal-comments-hide-native {display:none!important}
 body.lampa_view .minimal-aninet-popularity {display:inline-flex;align-items:center;gap:.25em;margin-inline-start:.55em;color:var(--pt-muted);font-size:.92em;white-space:nowrap;vertical-align:middle}
-body.lampa_view .minimal-aninet-popularity svg {display:block;width:19px;height:19px;flex-shrink:0}
+body.lampa_view .minimal-aninet-popularity svg {display:block;width:17px;height:17px;flex-shrink:0}
 /* Shared transparent badges: ratings, age, status and reactions. */
 body.lampa_view .minimal-detail-header .full-start-new__rate-line {display:flex;align-items:center;flex-wrap:wrap;gap:.5em;margin-bottom:.85em;font-size:.8em}
 body.lampa_view .minimal-detail-header .full-start-new__rate-line>* {margin:0!important}
