@@ -1,5 +1,7 @@
 import {locale,text as lampaViewText} from './i18n.js';
 const installed=new WeakSet();
+const nativeSpoilers=new WeakMap();
+const spoilerCards=new WeakMap();
 const localDay=date=>Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
 
 export function appendCommentDate(footer,date){
@@ -21,39 +23,32 @@ export function commentSpoiler(text,marked=false){
  return {spoiler:explicit,message:explicit && /^(?:комментарий содержит спойлер|спойлер|spoiler)[.!…]*$/i.test(message)?'':message};
 }
 
-export function spoilerBadge(){
- const badge=document.createElement('span');
- badge.className='minimal-comment-spoiler';
- badge.textContent=lampaViewText('Спойлер');
- return badge;
+export function prepareNativeComment(data){
+ if(!data || nativeSpoilers.has(data))return data;
+ const secret=commentSpoiler(data.comment,data.containsSpoilers===true || data.spoiler===true || commentSpoiler(data.text).spoiler);
+ if(!secret.spoiler)return data;
+ if(!secret.message)secret.message=commentSpoiler(data.text,true).message;
+ const preview={...data,comment:'',text:''};
+ nativeSpoilers.set(preview,secret);
+ return preview;
 }
 
-export function openCommentReader(L,card,{title,message,spoiler,sourceClass='',buttons,onClose}){
+export function spoilerPreview(message){
+ const preview=document.createElement('span');
+ preview.className='minimal-comment-spoiler-preview';
+ preview.setAttribute('role','img');
+ preview.setAttribute('aria-label',lampaViewText(message?'Спойлер':'Текст спойлера недоступен.'));
+ return preview;
+}
+
+export function openCommentReader(L,card,{title,message,sourceClass='',buttons,onClose}){
  if(!card.isConnected || L.Modal.opened())return;
  const $=window.jQuery,activity=L.Activity.active(),component=activity?.activity?.component;
  const row=card.closest('.items-line'),line=row && component?.items?.find(item=>item.render?.(true)===row);
  const scrolls=[component?.scroll,line?.scroll].filter(scroll=>scroll?.position && scroll?.shift).map(scroll=>[scroll,scroll.position()]);
  const text=document.createElement('div');
  text.className=['minimal-comment-text',sourceClass].filter(Boolean).join(' ');
- let reveal;
- if(spoiler){
-  text.appendChild(spoilerBadge());
-  if(message){
-   reveal=document.createElement('button');reveal.type='button';reveal.className='minimal-comment-reveal selector';
-   reveal.textContent=lampaViewText('Показать спойлер');
-   const show=()=>{
-    if(!reveal.isConnected)return;
-    text.textContent=message;
-    L.Modal.toggle?.();
-    text.tabIndex=-1;text.focus({preventScroll:true});
-   };
-   reveal.addEventListener('click',show);
-   reveal.addEventListener('hover:enter',show);
-   text.appendChild(reveal);
-  }else{
-   const empty=document.createElement('p');empty.textContent=lampaViewText('Текст спойлера недоступен.');text.appendChild(empty);
-  }
- }else text.textContent=message;
+ text.textContent=message || lampaViewText('Текст спойлера недоступен.');
  function close(action){
   if(!text.isConnected)return;
   L.Modal.close();
@@ -70,7 +65,7 @@ export function openCommentReader(L,card,{title,message,spoiler,sourceClass='',b
    }
   }
  }
- const options={title:'',lampaViewCommentTitle:title,size:'large',html:$(text),onBack:()=>close(),...(reveal?{select:reveal}:{}),
+ const options={title:'',lampaViewCommentTitle:title,size:'large',html:$(text),onBack:()=>close(),
   ...(buttons?.length?{buttons:buttons.map(({name,action})=>({name,onSelect:()=>close(action)})),buttons_position:'outside'}:{})};
  L.Modal.open(options);
 }
@@ -100,11 +95,11 @@ function prepareReview(item){
  const card=item?.render?.(true),preview=card?.querySelector('.full-review__text');
  if(!preview)return;
  if(!card.hasAttribute('tabindex'))card.tabIndex=-1;
- const data=item.data || {},secret=commentSpoiler(data.comment,data.containsSpoilers===true || data.spoiler===true);
- if(secret.spoiler){
-  card.dataset.minimalCommentSpoiler='1';
+ const secret=nativeSpoilers.get(item.data);
+ if(secret){
+  spoilerCards.set(card,secret);
   card.removeAttribute('aria-label');card.removeAttribute('title');
-  preview.replaceChildren(spoilerBadge());
+  preview.replaceChildren(spoilerPreview(secret.message));
  }
  const value=item?.data?.published;
  if(!Number.isSafeInteger(value) || value<1e12)return;
@@ -129,16 +124,20 @@ function installReader(L){
   const card=opener;
   if(!card || !options?.onFullDraw || L.Modal.opened())return show.apply(this,arguments);
   opener=null;
-  const buffer=document.createElement('div');
-  options.onFullDraw({body:()=>buffer});
-  const text=buffer.textContent || (card.classList.contains('full-review--full-text') && !card.dataset.minimalCommentSpoiler && card.querySelector('.full-review__text')?.textContent);
-  const {message,spoiler}=commentSpoiler(text,!!card.dataset.minimalCommentSpoiler);
+  let secret=spoilerCards.get(card);
+  if(!secret){
+   const buffer=document.createElement('div');
+   options.onFullDraw({body:()=>buffer});
+   const text=buffer.textContent || (card.classList.contains('full-review--full-text') && card.querySelector('.full-review__text')?.textContent);
+   secret=commentSpoiler(text);
+  }
+  const {message,spoiler}=secret;
   if(!message && !spoiler)return show.apply(this,arguments);
   const buttons=(options.items || []).filter(item=>item.like===1 || item.like===-1).map(item=>({
    name:L.Lang.translate(item.like===1?'title_like':'reactions_shit'),
    action:item
   }));
-  openCommentReader(L,card,{title:options.title,message,spoiler,buttons,onClose:action=>action?options.onSelect(action):options.onBack?.()});
+  openCommentReader(L,card,{title:options.title,message,buttons,onClose:action=>action?options.onSelect(action):options.onBack?.()});
  };
 }
 

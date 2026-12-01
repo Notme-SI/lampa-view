@@ -1,5 +1,5 @@
 import {text as t} from './i18n.js';
-import {appendCommentDate,keepCommentHeaderFocus,openCommentReader,spoilerBadge} from './comments.js';
+import {appendCommentDate,keepCommentHeaderFocus,openCommentReader,spoilerPreview} from './comments.js';
 
 function aniNetPublicationDate(value){
  const match=/^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.(\d{1,7}))?Z$/.exec(value);
@@ -40,7 +40,7 @@ function review(L,row,restore){
  author.textContent=row.author || t('Пользователь AniNet');
  const preview=document.createElement('span');
  preview.className='full-review__text';
- if(row.spoiler)preview.appendChild(spoilerBadge());
+ if(row.spoiler)preview.appendChild(spoilerPreview(row.text));
  else preview.textContent=row.text;
  const footer=document.createElement('span'),user=document.createElement('span');
  footer.className='full-review__footer';
@@ -59,7 +59,7 @@ function review(L,row,restore){
  entry.appendChild(preview);
  entry.appendChild(footer);
  const open=()=>openCommentReader(L,entry,{title:author.textContent+' · AniNet',message:row.text,
-  spoiler:row.spoiler,sourceClass:'minimal-aninet-comment-text',onClose:()=>restore(entry)});
+  sourceClass:'minimal-aninet-comment-text',onClose:()=>restore(entry)});
  window.jQuery(entry).on('hover:enter',open);
  entry.addEventListener('click',open);
  return entry;

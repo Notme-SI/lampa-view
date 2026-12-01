@@ -4,7 +4,7 @@ import {text as lampaViewText} from './i18n.js';
 import {namedPartCount} from './episode-metadata.js';
 import {localizedTitle,isAnime} from './metadata.js';
 import {chooseLogo,pickStudio} from './logos.js';
-import comments from './comments.js';
+import comments,{prepareNativeComment} from './comments.js';
 import aniNetComments from './aninet-comments.js';
 import {artworkSize,logoSize,detailBackdrop,officialBanner} from './artwork.js';
 import {onlineButton,watchActions,showWatchState} from './watch-actions.js';
@@ -82,7 +82,7 @@ export function prepareDetail(data){
  const directors=unique((persons.crew || []).filter(p=>p.job==='Director').map(person=>({...person,profile_path:person.profile_path || (known.find(actor=>String(actor.id || actor.name)===String(person.id || person.name)) || {}).profile_path}))).filter(hasPortrait).slice(0,3),ids=new Set(directors.map(p=>String(p.id || p.name)));
  data.persons={...persons,crew:(persons.crew || []).filter(p=>p.job!=='Director'),cast:[...directors.map(p=>{const actor=cast.find(a=>String(a.id || a.name)===String(p.id || p.name));return {...p,...actor,job:'Director',minimal_director:true,character:[lampaViewText("Режиссёр"),actor && actor.character].filter(Boolean).join(' · ')};}),...cast.filter(p=>!ids.has(String(p.id || p.name))).slice(0,20)]};
  const disabled=window.lampa_settings && window.lampa_settings.disable_features || {};
- if(!disabled.discuss)data.discuss={...(data.discuss || {}),result:((data.discuss || {}).result || []).slice()};
+ if(!disabled.discuss)data.discuss={...(data.discuss || {}),result:((data.discuss || {}).result || []).map(prepareNativeComment)};
  if(!data.reactions || !Array.isArray(data.reactions.result))data.reactions={result:[]};
 }
 function mountCast(columns,node){

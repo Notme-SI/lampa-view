@@ -189,8 +189,19 @@ test('comments use native rows, preserve write, and restore native cards on pend
  }});
  const {w,L}=n;
  try{
+  const nativePreview=[];
+  const template=L.Template.js;
+  L.Template.js=function(name,data){
+   if(name==='full_review')nativePreview.push(data.text);
+   return template.apply(this,arguments);
+  };
   L.Api.full=(params,ok)=>ok({movie:{...movie,production_countries:[],production_companies:[],spoken_languages:[],genres:[{id:16}]},
-   persons:{cast:[],crew:[]},discuss:{result:[{id:1,email:'Native',comment:'Lampa comment',published:new Date(2026,10,9,12).getTime()},{id:2,email:'Other',comment:'No publication date',updatedAt:1794253791561}]},images:{logos:[]},videos:{results:[]},simular:{results:[]},recomend:{results:[]}});
+   persons:{cast:[],crew:[]},discuss:{result:[
+    {id:1,email:'Native',comment:'Lampa comment',published:new Date(2026,10,9,12).getTime()},
+    {id:2,email:'Other',comment:'No publication date',updatedAt:1794253791561},
+    {id:3,email:'Native spoiler',comment:'[spoiler]Native private payload[/spoiler]',text:'Native private preview'},
+    {id:4,email:'Native marker',comment:'Спойлер',containsSpoilers:true}
+   ]},images:{logos:[]},videos:{results:[]},simular:{results:[]},recomend:{results:[]}});
   L.Activity.push({component:'full',id:146339,method:'tv',source:'tmdb',card:movie});
   const comments=()=>w.document.querySelector('.minimal-aninet-comments');
   const own=()=>w.document.querySelector('.minimal-comments-native:not(.minimal-aninet-comments)');
@@ -229,15 +240,28 @@ test('comments use native rows, preserve write, and restore native cards on pend
   assert.equal(entries()[2].querySelector('time')?.textContent,'Вчера');
   assert.equal(entries()[3].querySelector('time')?.textContent,'Позавчера');
   assert.equal(entries()[4].querySelector('time')?.textContent,'Сегодня');
-  assert.match(entries()[2].textContent,/Спойлер/);assert.doesNotMatch(entries()[2].innerHTML,/Reveal-only payload/);
-  entries()[2].click();
+  const preview='.minimal-comment-spoiler-preview';
   const reader=()=>w.document.querySelector('.minimal-comment-reader');
-  assert.doesNotMatch(reader().innerHTML,/Reveal-only payload|<b>Author<\/b>/);
-  reader().querySelector('.minimal-comment-reveal').click();
-  assert.match(reader().textContent,/Reveal-only payload/);
+  const nativeCards=own().querySelectorAll('.full-review');
+  assert.equal(nativePreview.length,4);
+  assert.ok(nativePreview.every(text=>!text.includes('Native private')));
+  assert.doesNotMatch(own().innerHTML,/Native private/);
+  assert.equal(nativeCards[2].querySelector(preview)?.getAttribute('aria-label'),'Спойлер');
+  const enter=card=>card.dispatchEvent(new w.Event('hover:enter',{bubbles:true}));
+  enter(nativeCards[2]);
+  assert.equal(reader().querySelector('.minimal-comment-text').textContent,'Native private payload');
+  L.Controller.back();
+  enter(nativeCards[3]);
+  assert.equal(reader().querySelector('.minimal-comment-text').textContent,'Текст спойлера недоступен.');
+  L.Controller.back();
+  assert.equal(entries()[2].querySelector(preview)?.getAttribute('aria-label'),'Спойлер');
+  assert.doesNotMatch(entries()[2].innerHTML,/Reveal-only payload/);
+  entries()[2].click();
+  assert.equal(reader().querySelector('.minimal-comment-text').textContent,'Reveal-only payload');
+  assert.doesNotMatch(reader().innerHTML,/<b>Author<\/b>/);
   L.Controller.back();
   entries()[3].click();
-  assert.equal(reader().querySelector('.minimal-comment-reveal'),null);
+  assert.equal(reader().querySelector('button.minimal-comment-reveal'),null);
   assert.match(reader().textContent,/Текст спойлера недоступен/);
   L.Controller.back();
   assert.equal(own().nextElementSibling.querySelector('.items-line__head .minimal-aninet-comments__season')?.textContent,'Сезон 1');

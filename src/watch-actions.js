@@ -134,6 +134,8 @@ export function watchActions(L,root,card,link){
   $(play).off('hover:enter').on('hover:enter.lampaViewWatch',open);
  }
  update();play.addEventListener('click',click,true);play.addEventListener('hover:enter',enter,true);
+ // Native grouping can hide Watch when it sees no entries in its own submenu.
+ link?.items?.[0]?.use?.({onGroupButtons:update});
  // Only action changes can affect this button; cast, images and badges cannot.
  const observer=window.MutationObserver?new MutationObserver(update):null;
  if(observer)observer.observe(buttons,{childList:true,subtree:true});
