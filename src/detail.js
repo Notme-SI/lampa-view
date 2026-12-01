@@ -151,7 +151,7 @@ export default function detail(L,event,loadLogo){
  if(event && event.type==='build' && event.name==='episodes' && event.item){styleScreenshots(L,event);return;}
  if(event && event.type==='build' && event.name==='discuss' && event.item){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
-  comments(L,node);
+  comments(L,node,event.item);
  }
  if(event && event.type==='build' && event.name==='persons' && event.item && event.data && (event.data.title===L.Lang.translate('title_actors') || (event.data.results || []).some(p=>Object.prototype.hasOwnProperty.call(p,'character')))){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);

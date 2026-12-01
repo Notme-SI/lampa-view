@@ -520,23 +520,31 @@ body.lampa_view .full-review-add::after {content:'Написать';position:abs
 body.lampa_view .full-review-add.focus {border-color:var(--pt-accent);background:#111}
 body.lampa_view .full-review-add.focus::after {border:0;width:auto;border-radius:0;inset:auto 0 1.2em;color:var(--pt-accent)}
 body.lampa_view .full-review--full-text .full-review__text {-webkit-line-clamp:unset;line-clamp:unset}
-body.lampa_view .minimal-comments-native .items-line__head {gap:.7em}
+body.lampa_view .minimal-comments-native .items-line__head {align-items:center;gap:.7em}
 body.lampa_view .minimal-comments-native .items-line__title {margin-right:auto}
+body.lampa_view .minimal-comments-native .minimal-comment-write {display:inline-flex;position:relative;align-items:center;justify-content:center;flex:none;width:auto;height:auto;min-width:0;min-height:0;margin:0;padding:.45em .85em;font-size:.86em;line-height:1.25;color:var(--pt-text);cursor:pointer;white-space:nowrap}
+body.lampa_view .minimal-comment-write::before,body.lampa_view .minimal-comment-write::after {content:none!important}
+body.lampa_view .minimal-comment-write:focus-visible {outline:1px solid var(--pt-accent);outline-offset:2px}
 body.lampa_view .minimal-comments-native .mapping--line {align-items:stretch}
-body.lampa_view .minimal-comments-native .mapping--line>.full-review {box-shadow:none;background:transparent;border-color:transparent;padding:.65em .8em;min-width:0;width:19em;max-width:76vw;min-height:8.75em;flex:0 0 auto;overflow:hidden}
-body.lampa_view .minimal-comments-native .full-review__text {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;margin:.32em 0 0}
-body.lampa_view .minimal-comments-native .full-review__footer {order:-1;margin:0 0 .45em}
+body.lampa_view .minimal-comments-native .mapping--line>.full-review {display:flex;flex-direction:column;align-items:stretch;box-shadow:none;background:transparent;border-color:transparent;padding:.65em .8em;min-width:0;width:19em;max-width:76vw;min-height:8.75em;flex:0 0 auto;overflow:hidden}
+body.lampa_view .minimal-comments-native .full-review__text {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;margin:0}
+body.lampa_view .minimal-comments-native .full-review__footer {display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.3em 1em;width:100%;margin:auto 0 0;padding-top:.75em}
+body.lampa_view .minimal-comments-native .full-review__user {grid-row:1 / span 2;justify-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;margin:0;max-width:100%;text-align:center}
+body.lampa_view .minimal-comments-native .full-review__user-email {margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.lampa_view .minimal-comments-native .full-review__user-icon,body.lampa_view .minimal-comment-avatar {display:block;width:2.4em;height:2.4em;border-radius:50%;overflow:hidden;flex-shrink:0;background:#ffffff19 url('./img/actor.svg') center/78% no-repeat;color:inherit}
+body.lampa_view .minimal-comments-native .full-review__user-icon {margin:0}
 body.lampa_view .minimal-comment-avatar img,body.lampa_view .minimal-comments-native .full-review__user-img {width:100%;height:100%;object-fit:cover}
 body.lampa_view .minimal-comments-native .full-review.focus,body.lampa_view .minimal-aninet-comments__entry:focus-visible,body.lampa_view .minimal-aninet-comments__season:focus-visible {background:var(--pt-selection,#161b1e);color:var(--pt-text);box-shadow:inset 0 0 0 1px var(--pt-accent)}
-body.lampa_view .minimal-aninet-comments .mapping--line>.full-review {display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:inherit;cursor:pointer;font:inherit}
+body.lampa_view .minimal-aninet-comments .mapping--line>.full-review {text-align:left;color:inherit;cursor:pointer;font:inherit}
 body.lampa_view .minimal-aninet-comments .mapping--line>.minimal-aninet-comments__season {width:7em;justify-content:center;align-items:center;min-height:0;font-size:.9em}
 body.lampa_view .minimal-aninet-comments__status {color:var(--pt-muted);font-size:.8em}
-body.lampa_view .minimal-aninet-comments__entry .full-review__user-email {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:.25em 0 0;font-size:.85em}
-body.lampa_view .minimal-aninet-comments__votes {color:var(--pt-muted);font-size:.72em;margin-top:auto;padding-top:.45em}
-body.lampa_view .minimal-comments-hide-native :is(.full-review,.full-review-all,.items-line__more) {display:none!important}
-body.lampa_view .minimal-aninet-popularity {display:inline-flex;align-items:center;gap:.22em;margin-inline-start:.6em;color:var(--pt-muted);font-size:.82em;white-space:nowrap;vertical-align:baseline}
-body.lampa_view .minimal-aninet-popularity svg {width:1em;height:1em;flex-shrink:0}
+body.lampa_view .minimal-comments-native .full-review__footer>:is(.full-review__like,.minimal-aninet-comments__votes) {grid-column:2;grid-row:1;justify-self:end}
+body.lampa_view .minimal-aninet-comments__votes {display:flex;align-items:center;gap:.75em;margin-left:auto}
+body.lampa_view .minimal-comment-vote-down .full-review__like-icon {transform:scaleY(-1)}
+body.lampa_view .minimal-comment-date {grid-column:2;grid-row:2;justify-self:end;color:var(--pt-muted);white-space:nowrap}
+body.lampa_view .minimal-comments-hide-native {display:none!important}
+body.lampa_view .minimal-aninet-popularity {display:inline-flex;align-items:center;gap:.25em;margin-inline-start:.55em;color:var(--pt-muted);font-size:.92em;white-space:nowrap;vertical-align:middle}
+body.lampa_view .minimal-aninet-popularity svg {display:block;width:19px;height:19px;flex-shrink:0}
 /* Shared transparent badges: ratings, age, status and reactions. */
 body.lampa_view .minimal-detail-header .full-start-new__rate-line {display:flex;align-items:center;flex-wrap:wrap;gap:.5em;margin-bottom:.85em;font-size:.8em}
 body.lampa_view .minimal-detail-header .full-start-new__rate-line>* {margin:0!important}

@@ -62,9 +62,9 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header 
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.minimal-detail-watch-chip,.full-start-new__reactions .reaction):is(.focus,.hover,:hover,:focus-visible) {
  background:linear-gradient(#ffffff18,#ffffff18),var(--pt-header-glass)!important;
 }
-/* Actors and production facts are reading panes too. Their
+/* Actors, production facts and comments share the reading-pane material. Their
    common dark tint and edge stay visible even over a nearly black backdrop. */
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.person-start) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-comments-native,.person-start) {
  background:var(--pt-glass-sheen),var(--pt-panel)!important;border:1px solid var(--pt-glass-border);border-radius:1.5em;box-shadow:var(--pt-glass-edge);
  backdrop-filter:var(--pt-cast-glass-filter,var(--pt-glass-filter))!important;-webkit-backdrop-filter:var(--pt-cast-glass-filter,var(--pt-glass-filter))!important;
 }

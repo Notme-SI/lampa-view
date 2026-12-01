@@ -193,7 +193,7 @@ export default function aniNet(L){
    if(!entry || Number(entry.animeId)!==id || typeof entry.text!=='string' || entry.isTrash || entry.isToxic)continue;
    const key=positive(entry.id),text=entry.text.trim();
    if(key && text)rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler:entry.containsSpoilers===true,
-    avatar:avatarUrl(entry.imageUrl),likes:vote(entry.likes),dislikes:vote(entry.disLikes)});
+    avatar:avatarUrl(entry.imageUrl),likes:vote(entry.likes),dislikes:vote(entry.disLikes),published:typeof entry.date==='string'?entry.date:''});
   }
   return {rows,more:data.length===COMMENT_PAGE_SIZE && page+1<COMMENT_PAGE_LIMIT};
  }

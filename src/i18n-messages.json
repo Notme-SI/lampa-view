@@ -4221,6 +4221,18 @@
   "ro": "Colecții de pe ultimul ecran, fără rândurile indisponibile.",
   "pl": "Kolekcje z ostatniego ekranu, bez niedostępnych wierszy."
  },
+ "Написать": {
+  "en": "Write",
+  "uk": "Написати"
+ },
+ "Скрывать блок комментариев Lampa": {
+  "en": "Hide Lampa comments",
+  "uk": "Приховувати блок коментарів Lampa"
+ },
+ "Скрывает блок, если доступны комментарии AniNet для выбранного сезона.": {
+  "en": "Hides Lampa comments when AniNet comments are available for the selected season.",
+  "uk": "Приховує блок, якщо для вибраного сезону доступні коментарі AniNet."
+ },
  "Написать комментарий": {
   "en": "Write a comment",
   "fr": "Écrire un commentaire",

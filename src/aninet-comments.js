@@ -1,11 +1,33 @@
 import {text as t} from './i18n.js';
+import {appendCommentDate} from './comments.js';
+
+function aniNetPublicationDate(value){
+ const match=/^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.(\d{1,7}))?Z$/.exec(value);
+ if(!match)return null;
+ const [,day,time,fraction='']=match,date=new Date(`${day}T${time}.${(fraction+'000').slice(0,3)}Z`);
+ return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10)===day?date:null;
+}
+
+function reaction(L,count,label,down=false){
+ const vote=document.createElement('span'),icon=document.createElement('span'),value=document.createElement('span');
+ vote.className='full-review__like'+(down?' minimal-comment-vote-down':'');
+ vote.setAttribute('role','img');
+ vote.setAttribute('aria-label',label);
+ icon.className='full-review__like-icon';
+ icon.appendChild(L.Template.js('icon_like'));
+ value.className='full-review__like-counter';
+ value.textContent=count;
+ vote.appendChild(icon);
+ vote.appendChild(value);
+ return vote;
+}
 
 function review(L,row,restore){
  const entry=document.createElement('button');
  entry.className='full-review minimal-aninet-comments__entry selector layer--visible';
  entry.type='button';
  const avatar=document.createElement('span');
- avatar.className='minimal-comment-avatar';
+ avatar.className='full-review__user-icon minimal-comment-avatar';
  const icon=document.createElement('img');
  icon.alt='';
  icon.loading='lazy';
@@ -20,17 +42,22 @@ function review(L,row,restore){
  preview.className='full-review__text';
  const short=row.text.replace(/\s+/g,' ');
  preview.textContent=row.spoiler?t('Комментарий содержит спойлер'):short.length>125?short.slice(0,125).trimEnd()+'…':short;
- for(const child of [avatar,author,preview])entry.appendChild(child);
+ const footer=document.createElement('span'),user=document.createElement('span');
+ footer.className='full-review__footer';
+ user.className='full-review__user';
+ user.appendChild(avatar);
+ user.appendChild(author);
+ footer.appendChild(user);
  if(row.likes!==null || row.dislikes!==null){
   const votes=document.createElement('span');
   votes.className='minimal-aninet-comments__votes';
-  const values=[];
-  if(row.likes!==null)values.push(['↑ '+row.likes,t('Нравится: {0}',[row.likes])]);
-  if(row.dislikes!==null)values.push(['↓ '+row.dislikes,t('Не нравится: {0}',[row.dislikes])]);
-  votes.textContent=values.map(value=>value[0]).join('  ·  ');
-  votes.setAttribute('aria-label',values.map(value=>value[1]).join(', '));
-  entry.appendChild(votes);
+  if(row.likes!==null)votes.appendChild(reaction(L,row.likes,t('Нравится: {0}',[row.likes])));
+  if(row.dislikes!==null)votes.appendChild(reaction(L,row.dislikes,t('Не нравится: {0}',[row.dislikes]),true));
+  footer.appendChild(votes);
  }
+ appendCommentDate(footer,aniNetPublicationDate(row.published));
+ entry.appendChild(preview);
+ entry.appendChild(footer);
  const open=()=>{
   if(!entry.isConnected || L.Modal.opened())return;
   const text=document.createElement('div');
@@ -50,6 +77,14 @@ export default function aniNetComments(L,link,card){
  const anchor=host?.render(true);
  if(!api || !anchor || !L.Maker?.make || host.minimalAniNetComments || !api.commentReleases(card).length)return;
  host.minimalAniNetComments=true;
+ const toggleHost=host.toggle;
+ host.toggle=function(){
+  if(!anchor.classList.contains('minimal-comments-hide-native'))return toggleHost.apply(this,arguments);
+  const previous=link.items.indexOf(L.Controller.enabled()?.controller?.link);
+  const current=link.items.indexOf(host);
+  link.active=current;
+  link.emit(previous>current?'up':'down');
+ };
  let state=null;
  const active=()=>L.Activity.active()?.activity?.component===link;
  const kind='minimal_aninet_comments';
@@ -90,10 +125,7 @@ export default function aniNetComments(L,link,card){
    const hide=alive() && api.hideNative() && seen.size>0;
    const changed=anchor.classList.contains('minimal-comments-hide-native')!==hide;
    anchor.classList.toggle('minimal-comments-hide-native',hide);
-   if(changed && L.Controller.own(host)){
-    if(hide){host.active=0;host.last=anchor.querySelector('.full-review-add');}
-    host.toggle();
-   }
+   if(changed && hide && L.Controller.own(host))line.toggle();
   }
   function restore(entry){
    if(!alive() || !active())return;

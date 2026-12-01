@@ -152,11 +152,11 @@ test('comments use native rows, preserve write, and restore native cards on pend
  const {w,L}=n;
  try{
   L.Api.full=(params,ok)=>ok({movie:{...movie,production_countries:[],production_companies:[],spoken_languages:[],genres:[{id:16}]},
-   persons:{cast:[],crew:[]},discuss:{result:[{id:1,email:'Native',comment:'Lampa comment'}]},images:{logos:[]},videos:{results:[]},simular:{results:[]},recomend:{results:[]}});
+   persons:{cast:[],crew:[]},discuss:{result:[{id:1,email:'Native',comment:'Lampa comment',published:new Date(2026,10,9,12).getTime()},{id:2,email:'Other',comment:'No publication date',updatedAt:1794253791561}]},images:{logos:[]},videos:{results:[]},simular:{results:[]},recomend:{results:[]}});
   L.Activity.push({component:'full',id:146339,method:'tv',source:'tmdb',card:movie});
   const comments=()=>w.document.querySelector('.minimal-aninet-comments');
   const own=()=>w.document.querySelector('.minimal-comments-native:not(.minimal-aninet-comments)');
-  const rows=(id,offset=0)=>Array.from({length:5},(_,i)=>({id:offset+i+1,animeId:id,userName:'<b>Author</b>',text:'<img src=x> Public comment',...(i===0?{imageUrl:'https://nya.gagl.art/images/avatar.png',likes:1,disLikes:0}:i===1?{imageUrl:'https://wrong.test/img'}:{})}));
+  const rows=(id,offset=0)=>Array.from({length:5},(_,i)=>({id:offset+i+1,animeId:id,userName:'<b>Author</b>',text:'<img src=x> Public comment',...(i===0?{imageUrl:'https://nya.gagl.art/images/avatar.png',likes:1,disLikes:0,date:new Date(2026,10,28,12).toISOString().replace('.000Z','.573743Z')}:i===1?{imageUrl:'https://wrong.test/img',date:'2026-02-31T12:10:58.573743Z',updatedAt:'2026-11-28T18:10:58Z'}:{})}));
   const byPath=name=>calls.filter(call=>call.url.pathname.endsWith('/'+name));
   await until(()=>own(),'native comments section');
   assert.equal(comments(),null);
@@ -177,12 +177,19 @@ test('comments use native rows, preserve write, and restore native cards on pend
   assert.equal(entries()[0].querySelectorAll('img').length,1);
   assert.equal(entries()[0].querySelector('img').src,'https://nya.gagl.art/images/avatar.png');
   assert.match(entries()[1].querySelector('img').src,/\/img\/actor\.svg$/);
-  assert.match(entries()[0].querySelector('.minimal-aninet-comments__votes').textContent,/↑ 1.*↓ 0/);
+  const votes=entries()[0].querySelector('.minimal-aninet-comments__votes');
+  assert.deepEqual(Array.from(votes.querySelectorAll('.full-review__like-counter'),count=>count.textContent),['1','0']);
+  assert.equal(votes.querySelectorAll('svg').length,2);
+  assert.equal(votes.querySelectorAll('.minimal-comment-vote-down').length,1);
   assert.equal(entries()[1].querySelector('.minimal-aninet-comments__votes'),null);
+  assert.equal(own().querySelector('time')?.dateTime,'2026-11-09');
+  assert.equal(own().querySelectorAll('time').length,1);
+  assert.equal(entries()[0].querySelector('time')?.dateTime,'2026-11-28');
+  assert.equal(entries()[1].querySelector('time'),null);
   assert.equal(hidden(),false);
   L.Storage.set('minimal_aninet_hide_native_comments',true);
   assert.equal(hidden(),true);
-  assert.ok(own().querySelector('.full-review-add'));
+  assert.ok(own().querySelector('.items-line__head .full-review-add'));
   entries()[4].dispatchEvent(new w.Event('hover:focus',{bubbles:true}));
   await until(()=>byPath('AnimeCommentsForList').length===2,'next page at the row edge');
   assert.equal(byPath('AnimeCommentsForList')[1].url.searchParams.get('skip'),'5');

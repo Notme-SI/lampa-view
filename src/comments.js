@@ -1,5 +1,22 @@
-import {text as lampaViewText} from './i18n.js';
+import {locale,text as lampaViewText} from './i18n.js';
 const installed=new WeakSet();
+
+export function appendCommentDate(footer,date){
+ if(!footer || !date || !Number.isFinite(date.getTime()))return;
+ const node=document.createElement('time');
+ const iso=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(number=>String(number).padStart(2,'0')).join('-');
+ node.className='minimal-comment-date';
+ node.dateTime=iso;
+ node.textContent=new Intl.DateTimeFormat(locale(),{day:'numeric',month:'short',year:'numeric'}).format(date);
+ footer.appendChild(node);
+}
+
+function showPublicationDate(item){
+ const value=item?.data?.published;
+ if(!Number.isSafeInteger(value) || value<1e12)return;
+ const footer=item.render(true).querySelector('.full-review__footer');
+ appendCommentDate(footer,new Date(value));
+}
 
 function installReader(L){
  if(installed.has(L) || !L.Select?.show || !L.Modal?.open)return;
@@ -46,9 +63,42 @@ function installReader(L){
  };
 }
 
-export default function comments(L,node){
+export default function comments(L,node,line){
  if(!node || node.dataset.minimalComments)return;
  installReader(L);
  node.dataset.minimalComments='1';node.classList.add('minimal-comments-native');
- const add=node.querySelector('.full-review-add');if(add){add.setAttribute('aria-label',lampaViewText("Написать комментарий"));add.title=lampaViewText("Написать комментарий");}
+ line.items?.forEach(showPublicationDate);
+ line.use({onPush:showPublicationDate});
+ const add=node.querySelector('.full-review-add'),heading=node.querySelector('.items-line__head');
+ if(!add || !heading)return;
+ add.classList.add('minimal-comment-write');
+ add.setAttribute('role','button');
+ add.tabIndex=0;
+ add.textContent=lampaViewText('Написать');
+ add.setAttribute('aria-label',lampaViewText('Написать комментарий'));
+ add.addEventListener('keydown',event=>{
+  if(event.key!=='Enter' && event.key!==' ')return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(!event.repeat)L.Utils.trigger(add,'hover:enter');
+ });
+ heading.appendChild(add);
+ line.use({onController(controller){
+  // The original write action now lives outside the horizontal scroll body.
+  controller.toggle=()=>{
+   L.Controller.collectionSet(node,false,true);
+   L.Controller.collectionFocus(line.last?.offsetParent?line.last:add,node,true);
+   line.emit('toggle');
+  };
+  const up=controller.up,down=controller.down;
+  controller.up=()=>{
+   if(line.last===add)return up();
+   L.Controller.collectionFocus(add,node);
+  };
+  controller.down=()=>{
+   const first=line.last===add && Array.from(node.querySelectorAll('.mapping--line>.selector')).find(item=>item.offsetParent);
+   if(first)L.Controller.collectionFocus(first,node);
+   else down();
+  };
+ }});
 }
