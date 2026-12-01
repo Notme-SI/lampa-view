@@ -430,6 +430,24 @@ body.lampa_view.pt-mobile .minimal-readable-modal .modal__body>.scroll {
  display:block;min-height:0;overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y
 }
 body.lampa_view.pt-mobile .minimal-readable-modal .scroll__content {max-height:none!important;padding:0}
+/* Comment readers keep the native window controls on top of the mobile dock. */
+body.lampa_view.pt-mobile.pt-modal-covers-dock .navigation-bar {visibility:hidden!important;pointer-events:none!important}
+body.lampa_view.pt-mobile .modal.pt-mobile-dock-layer {position:fixed;inset:0 0 auto;height:var(--pt-mobile-viewport);padding:0;z-index:132!important}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer .modal__content {
+ position:absolute;inset:auto var(--pt-shell-inset) calc(8px + env(safe-area-inset-bottom,0px));
+ display:flex;flex-direction:column;box-sizing:border-box;width:auto!important;max-width:42em;
+ max-height:calc(100% - var(--pt-safe-top) - env(safe-area-inset-bottom,0px) - 16px);
+ min-height:0;margin:0 auto;padding:.85em;border-radius:1.25em;transform:none;
+ font-size:var(--pt-mobile-item-font)!important;overflow:hidden
+}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer :is(.modal__head,.modal__footer) {flex:none;margin:0}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer .modal__head {margin-bottom:.55em}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer .modal__body {display:flex;flex:0 1 auto;min-height:0;height:auto!important;overflow:hidden}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer .modal__body>.scroll {display:flex;flex-direction:column;min-height:0;height:auto!important}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer .scroll__content {max-height:none!important;min-height:0;padding:0}
+body.lampa_view.pt-mobile .pt-mobile-dock-layer .minimal-back--overlay {min-width:40px;min-height:40px;box-sizing:border-box}
+body.lampa_view.pt-mobile .minimal-comment-reader .modal__footer {margin-top:.45em}
+body.lampa_view.pt-mobile .minimal-comment-reader .modal__button {min-height:36px}
 /* Fit the file picker in the same mobile viewport as the dock. */
 body.lampa_view.pt-mobile .modal.minimal-torrent-files {inset:0 0 auto;height:calc(var(--pt-mobile-viewport) - var(--pt-mobile-nav-height));box-sizing:border-box}
 body.lampa_view.pt-mobile .minimal-torrent-files .modal__content {max-height:100%}

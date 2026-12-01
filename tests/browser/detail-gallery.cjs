@@ -117,6 +117,8 @@ async function open(page,movie){
       const card=detailFixture.movie,title=movie?card.original_title:card.name;
       Lampa.Timeline.update({hash:Lampa.Utils.hash(movie?title:'21'+title),percent:50,time:1830,duration:3660});
      },mobile);
+     assert.equal(await watchButton.getAttribute('aria-label'),'Смотреть','a title-only legacy timeline does not establish exact viewing history');
+     await page.evaluate(()=>Lampa.Favorite.add('history',detailFixture.movie));
      assert.equal(await watchButton.getAttribute('aria-label'),'Продолжить');
      const chip=watchStatus.locator('.full-start__rate');
      const watchLabel=chip.locator('.minimal-detail-watch-state');
@@ -148,7 +150,7 @@ async function open(page,movie){
       const card=detailFixture.movie,title=movie?card.original_title:card.name;
       Lampa.Timeline.update({hash:Lampa.Utils.hash(movie?title:'21'+title),percent:100,time:3660,duration:3660});
      },mobile);
-     assert.equal(await watchButton.getAttribute('aria-label'),'Смотреть');
+     assert.equal(await watchButton.getAttribute('aria-label'),'Продолжить');
      const completed=mobile?'Фильм просмотрен':'Просмотрено · 1 серия · 2 сезон';
      assert.equal(await chip.locator('span').first().textContent(),completed);
      assert.equal(await watchLabel.isVisible(),false);

@@ -1,5 +1,5 @@
 import {text as t} from './i18n.js';
-import {appendCommentDate} from './comments.js';
+import {appendCommentDate,keepCommentHeaderFocus,openCommentReader,spoilerBadge} from './comments.js';
 
 function aniNetPublicationDate(value){
  const match=/^(\d{4}-\d{2}-\d{2})T((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.(\d{1,7}))?Z$/.exec(value);
@@ -40,8 +40,8 @@ function review(L,row,restore){
  author.textContent=row.author || t('Пользователь AniNet');
  const preview=document.createElement('span');
  preview.className='full-review__text';
- const short=row.text.replace(/\s+/g,' ');
- preview.textContent=row.spoiler?t('Комментарий содержит спойлер'):short.length>125?short.slice(0,125).trimEnd()+'…':short;
+ if(row.spoiler)preview.appendChild(spoilerBadge());
+ else preview.textContent=row.text;
  const footer=document.createElement('span'),user=document.createElement('span');
  footer.className='full-review__footer';
  user.className='full-review__user';
@@ -58,14 +58,8 @@ function review(L,row,restore){
  appendCommentDate(footer,aniNetPublicationDate(row.published));
  entry.appendChild(preview);
  entry.appendChild(footer);
- const open=()=>{
-  if(!entry.isConnected || L.Modal.opened())return;
-  const text=document.createElement('div');
-  text.className='minimal-comment-text minimal-aninet-comment-text';
-  text.textContent=row.text;
-  L.Modal.open({title:author.textContent+' · AniNet',size:'large',html:window.jQuery(text),onBack(){L.Modal.close();restore(entry);}});
-  L.Modal.render().addClass('minimal-comment-reader');
- };
+ const open=()=>openCommentReader(L,entry,{title:author.textContent+' · AniNet',message:row.text,
+  spoiler:row.spoiler,sourceClass:'minimal-aninet-comment-text',onClose:()=>restore(entry)});
  window.jQuery(entry).on('hover:enter',open);
  entry.addEventListener('click',open);
  return entry;
@@ -115,11 +109,13 @@ export default function aniNetComments(L,link,card){
   status.setAttribute('role','status');
   status.className='minimal-aninet-comments__status';
   seasonButton.type='button';
-  seasonButton.className='full-review minimal-aninet-comments__season selector layer--visible';
+  seasonButton.className='minimal-comment-header-action minimal-aninet-comments__season selector';
   seasonButton.setAttribute('aria-haspopup','dialog');
   const labelSeason=()=>{seasonButton.textContent=t('Сезон {0}',[selected.number]);};
   labelSeason();
   heading?.appendChild(status);
+  heading?.appendChild(seasonButton);
+  keepCommentHeaderFocus(L,node,line,seasonButton);
   const alive=()=>state?.line===line && api.enabled() && node.isConnected;
   function applyNative(){
    const hide=alive() && api.hideNative() && seen.size>0;
@@ -129,8 +125,9 @@ export default function aniNetComments(L,link,card){
   }
   function restore(entry){
    if(!alive() || !active())return;
+   line.last=entry;
    line.toggle();
-   L.Controller.collectionFocus(entry,rail);
+   entry.focus?.({preventScroll:true});
   }
   function cancel(){if(job)job.abort();job=null;}
   function insert(element){
@@ -139,7 +136,7 @@ export default function aniNetComments(L,link,card){
   }
   function reset(){
    cancel();
-   for(const item of line.items.splice(1))item.destroy();
+   for(const item of line.items.splice(0))item.destroy();
    line.active=0;
    line.last=seasonButton;
    page=0;
@@ -147,7 +144,7 @@ export default function aniNetComments(L,link,card){
    seen.clear();
    status.textContent='';
    applyNative();
-   line.scroll.immediate(seasonButton,false);
+   line.scroll.reset();
   }
   function selectSeason(){
    if(!alive() || selectorOpen)return;
@@ -160,7 +157,6 @@ export default function aniNetComments(L,link,card){
   }
   window.jQuery(seasonButton).on('hover:enter',selectSeason);
   seasonButton.addEventListener('click',selectSeason);
-  insert(seasonButton);
   async function load(){
    if(!alive() || !active() || job || !more || !window.AbortController)return;
    const request=new window.AbortController(),id=selected.id;
@@ -183,8 +179,8 @@ export default function aniNetComments(L,link,card){
    L.Layer?.visible(rail);
    if(L.Controller.own(line)){
     const focused=line.last;
-    L.Controller.collectionSet(rail);
-    if(focused && rail.contains(focused))L.Controller.collectionFocus(focused,rail);
+    L.Controller.collectionSet(node,false,true);
+    if(focused && node.contains(focused))L.Controller.collectionFocus(focused,node,true);
    }
   }
   function start(){
@@ -202,7 +198,7 @@ export default function aniNetComments(L,link,card){
   }
   line.use({onVisible:start,onScroll:edge,onActive(){if(page && line.active>=line.items.length-1)load();},onToggle(){link.active=link.items.indexOf(line);link.scroll.update(node);start();},
    onDown:()=>link.emit('down'),onUp:()=>link.emit('up'),onLeft:()=>link.emit('left'),onBack:()=>link.emit('back'),
-   onController(controller){const right=controller.right;controller.right=function(){if(page && line.active>=line.items.length-1)load();return right.apply(this,arguments);};}
+   onController(controller){const right=controller.right;controller.right=function(){if(page && rail.contains(line.last) && line.active>=line.items.length-1)load();return right.apply(this,arguments);};}
   });
   const rowIndex=link.items.indexOf(host)+1,row=[kind,data];
   link.rows.splice(rowIndex,0,row);

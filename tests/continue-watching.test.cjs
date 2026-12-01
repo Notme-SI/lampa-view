@@ -1,6 +1,27 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('path'),esbuild=require('esbuild'),native=require('./fixtures/native-lampa.cjs');
 function mod(name){const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/'+name+'.js')],bundle:true,write:false,format:'cjs',platform:'node'}).outputFiles[0].text,module={exports:{}};new Function('module','exports',code)(module,module.exports);return module.exports;}
 
+test('exact history membership survives zero progress, duplicate cloud rows and later pages',()=>{
+ const film={id:1,media_type:'movie',source:'tmdb',title:'Same name'},series={id:1,media_type:'tv',source:'tmdb',name:'Same name'};
+ const later={id:2,media_type:'movie',source:'tmdb',title:'Another film'},look={id:3,media_type:'movie',source:'tmdb',title:'Same name'};
+ const requests=[],profile={id:1},L={Storage:{get:(k,d)=>d},Favorite:{get:({type})=>type==='history'?[film]:[look]},
+  Account:{Permit:{sync:true,account:{profile}},Api:{watchHistory:(params,ok)=>requests.push([params.page,ok])}}};
+ const history=mod('watch-history').default(L);
+ assert.equal(history.contains({...film,source:'cub'}),true);
+ assert.equal(history.contains(series),false);
+ assert.equal(history.contains(look),false);
+ assert.equal(history.contains({...film,id:4}),false);
+ history.refresh();
+ const [,first]=requests.shift();
+ first({results:[series,{...series,watch_history:{last:{season:1,episode:3,time:0}}}],total_pages:2});
+ assert.equal(history.contains(series),true);
+ assert.equal(history.entry(series).last.episode,3);
+ assert.equal(history.contains(later),false);
+ history.page(2,()=>{});const [page,second]=requests.shift();assert.equal(page,2);
+ second({results:[later],total_pages:2});assert.equal(history.contains(later),true);
+ profile.id=2;assert.equal(history.contains(later),false);
+});
+
 test('Trakt rows respect saved native collection order and visibility by their semantic aliases',()=>{
  const {arrange}=mod('collections'),rows=[{url:'mixed/trending',title:'Сейчас смотрят',minimal_row_aliases:['?sort=now_playing']},{url:'minimal:continue',title:'Продолжить просмотр'},{url:'mixed/popular',title:'Популярное',minimal_row_aliases:['movie/popular']}];
  const prefs={order:['movie/popular','?sort=now_playing','minimal:continue']};assert.deepEqual(arrange(rows,prefs).map(row=>row.url),['mixed/popular','mixed/trending','minimal:continue']);assert.deepEqual(arrange(rows,{...prefs,hidden:['?sort=now_playing']}).map(row=>row.url),['mixed/popular','minimal:continue']);

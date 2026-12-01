@@ -154,6 +154,9 @@ export default function onlineState(L){
   const identity=linkFor(L,card,1,1);
   return identity?snapshot.linked.get(identity.card) || []:[];
  }
+ function hasExactProgress(card){
+  return linkedRecords(card,index.read(revision)).some(([,row])=>number(row.time)>0 || number(row.percent)>0);
+ }
  function reader(card){
   const snapshot=index.read(revision),{records}=snapshot,titles=names(card),identity=linkFor(L,card,1,1);
   const linked=new Map();
@@ -373,5 +376,5 @@ export default function onlineState(L){
   if(L.Timeline.read)L.Timeline.read();
  }
 
- return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress};
+ return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress,hasExactProgress};
 }

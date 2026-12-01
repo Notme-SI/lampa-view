@@ -3829,6 +3829,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return ' \u00b7 ' + text('torrent_serial_episode', 'nova_plus_episode') + ' ' + displayEpisodeNumber(item);
   }
 
+  function watchLabel(started) {
+    var history = window.LampaView && window.LampaView.hasViewingHistory;
+    return (history ? history(movie) : started) ? text('nova_continue', 'nova_plus_continue') : text('nova_watch', 'nova_plus_watch');
+  }
+
   function playMenu() {
     var target = pickResume(items);
     if (!target) return;
@@ -3838,7 +3843,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var started = target.percent > 0 && target.percent < SEEN_PERCENT;
     var menu = [{
-      title: (started ? text('nova_continue', 'nova_plus_continue') : text('nova_watch', 'nova_plus_watch')) + episodeSuffix(target),
+      title: watchLabel(started) + episodeSuffix(target),
       item: target
     }];
 
@@ -4317,7 +4322,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var started = target.percent > 0 && target.percent < SEEN_PERCENT;
     if (withArt) heroMetadata(target);
 
-    var label = started ? text('nova_continue', 'nova_plus_continue') : text('nova_watch', 'nova_plus_watch');
+    var label = watchLabel(started);
     if (serial && target.numbered) {
       label += ' \u00b7 ' + text('torrent_serial_episode', 'nova_plus_episode') + ' ' + displayEpisodeNumber(target);
     }
@@ -5816,6 +5821,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     } catch (e) {}
 
     try {
+      if (window.LampaView && window.LampaView.watchHistory) window.LampaView.watchHistory.subscribe(refreshBurst);
+      Lampa.Listener.follow('state:changed', function (e) {
+        if (e && e.target === 'favorite') refreshBurst();
+      });
       if (Lampa.Timeline && Lampa.Timeline.listener && Lampa.Timeline.listener.follow) {
         Lampa.Timeline.listener.follow('update', refreshBurst);
       } else {

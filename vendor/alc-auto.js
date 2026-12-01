@@ -339,6 +339,7 @@
     has_in:       ['есть в %s', 'є в %s', 'also in %s'],
     not_in:       ['нет в %s', 'немає в %s', 'not in %s'],
     watch_in:     ['Смотреть в «%s»', 'Дивитися в «%s»', 'Watch in “%s”'],
+    continue_in:  ['Продолжить в «%s»', 'Продовжити в «%s»', 'Continue in “%s”'],
     ep_missing:   ['S%s E%s нет в «%s»', 'S%s E%s немає в «%s»', 'S%s E%s is not in “%s”'],
     series_voice: ['Озвучка сериала', 'Озвучення серіалу', 'Voice-over of the series'],
     other_voices: ['В другой озвучке', 'В іншому озвученні', 'In another voice-over'],
@@ -4916,6 +4917,8 @@
     var rows = [], cur = null, head = null, chips = null, seasonRows = {}, voiceRows = null, msgBox = null, msgRow = null;
     var target = null;      // the next episode to watch, until the screen has focused it
     var tvScroll = false;   // Lampa scrolls by the remote's focus (TVs); touch screens: the finger
+    var unsubscribeHistory;
+    function historyChanged(event) { if (alive && head && (!event || event.target === 'favorite')) paintHead(); }
 
     this.create = function () { return this.render(); };
     this.render = function () { return html; };
@@ -4933,6 +4936,10 @@
       scroll.append(root);
       html.append(scroll.render());
       head = drawHead();
+      if (window.LampaView && window.LampaView.watchHistory) {
+        unsubscribeHistory = window.LampaView.watchHistory.subscribe(historyChanged);
+        Lampa.Listener.follow('state:changed', historyChanged);
+      }
       rows.push(head);
       if (series) {
         chips = { kind: 'chips', el: $('<div class="alc-ap__chips"></div>'), sig: '' };
@@ -5022,14 +5029,14 @@
       return row;
     }
     function paintHead() {
-      var text, pct;
+      var text, pct, history = viewingHistory(movie);
       if (series) {
         var np = model.nextUp();
-        text = tr(np.fresh ? 'watch_se' : 'continue_s', np.s, np.e);
+        text = tr((history == null ? np.fresh : !history) ? 'watch_se' : 'continue_s', np.s, np.e);
         pct = progressPct(timelineOf(movie, np.s, np.e));
       } else {
         pct = progressPct(timelineOf(movie, 0, 0));
-        text = pct ? tr('resume') : tr('watch');
+        text = (history == null ? pct : history) ? tr('resume') : tr('watch');
       }
       if (head.sig === text + pct) return;
       head.sig = text + pct;
@@ -5651,7 +5658,7 @@
     // the episode is not in the title's voice: watch it in one that has it, or make that one the voice
     function offerMenu(s, e, others) {
       var cv = model.voice();
-      var items = [{ title: tr('series_voice') + ' ›', subtitle: cv ? cv.label : '', set: true }].concat(others.map(function (v) { return voiceItem(v, tr('watch_in', v.label)); }));
+      var items = [{ title: tr('series_voice') + ' ›', subtitle: cv ? cv.label : '', set: true }].concat(others.map(function (v) { return voiceItem(v, tr(viewingHistory(movie) ? 'continue_in' : 'watch_in', v.label)); }));
       Lampa.Select.show({
         title: tr('ep_missing', s, e, cv ? cv.label : ''),
         items: items,
@@ -5797,6 +5804,7 @@
     this.stop = function () {};
     this.destroy = function () {
       gen++; alive = false;
+      if (unsubscribeHistory) { unsubscribeHistory(); Lampa.Listener.remove('state:changed', historyChanged); }
       if (voiceRows) Lampa.Listener.remove('resize_end', onResize);
       endIntent();
       model.close();
@@ -6599,10 +6607,16 @@
     var tl = timelineOf(movie, 0, 0);
     return !!(tl && tl.percent > 0);
   }
+  function viewingHistory(movie) {
+    var match = window.LampaView && window.LampaView.hasViewingHistory;
+    return match && document.body.classList.contains('lampa_view') ? match(movie) : null;
+  }
   // Button text: "Continue · S2E5" for a series being watched (when enabled), else "Watch".
   function buttonLabel(movie) {
     var plan = isSerial(movie) && quickOn(movie) && (getChoice(movie.id).voice || hasProgress(movie)) ? quickPlan(movie) : null;
-    return { text: plan ? tr('continue_se', plan.season, plan.episode) : tr('watch'), season: plan ? plan.season : 0, episode: plan ? plan.episode : 0 };
+    var history = viewingHistory(movie);
+    var title = plan ? tr(history === false ? 'watch_se' : 'continue_se', plan.season, plan.episode) : tr(history ? 'resume' : 'watch');
+    return { text: title, season: plan ? plan.season : 0, episode: plan ? plan.episode : 0 };
   }
   function labelButton(btn, movie) { btn.find('span').text(buttonLabel(movie).text); }
   // a tap: play at once (quick start), else the screen; ctl: where a cancelled spinner returns

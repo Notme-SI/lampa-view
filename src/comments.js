@@ -1,5 +1,6 @@
 import {locale,text as lampaViewText} from './i18n.js';
 const installed=new WeakSet();
+const localDay=date=>Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
 
 export function appendCommentDate(footer,date){
  if(!footer || !date || !Number.isFinite(date.getTime()))return;
@@ -7,14 +8,107 @@ export function appendCommentDate(footer,date){
  const iso=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(number=>String(number).padStart(2,'0')).join('-');
  node.className='minimal-comment-date';
  node.dateTime=iso;
- node.textContent=new Intl.DateTimeFormat(locale(),{day:'numeric',month:'short',year:'numeric'}).format(date);
+ const age=(localDay(new Date())-localDay(date))/86400000;
+ const relative=['Сегодня','Вчера','Позавчера'][age];
+ node.textContent=relative?lampaViewText(relative):new Intl.DateTimeFormat(locale(),{day:'numeric',month:'short',year:'numeric'}).format(date);
  footer.appendChild(node);
 }
 
-function showPublicationDate(item){
+export function commentSpoiler(text,marked=false){
+ const raw=typeof text==='string'?text.trim():'';
+ const explicit=marked || /\[spoiler(?:=[^\]\r\n]*)?\]/i.test(raw);
+ const message=explicit?raw.replace(/\[\/?spoiler(?:=[^\]\r\n]*)?\]/gi,'').trim():raw;
+ return {spoiler:explicit,message:explicit && /^(?:комментарий содержит спойлер|спойлер|spoiler)[.!…]*$/i.test(message)?'':message};
+}
+
+export function spoilerBadge(){
+ const badge=document.createElement('span');
+ badge.className='minimal-comment-spoiler';
+ badge.textContent=lampaViewText('Спойлер');
+ return badge;
+}
+
+export function openCommentReader(L,card,{title,message,spoiler,sourceClass='',buttons,onClose}){
+ if(!card.isConnected || L.Modal.opened())return;
+ const $=window.jQuery,activity=L.Activity.active(),component=activity?.activity?.component;
+ const row=card.closest('.items-line'),line=row && component?.items?.find(item=>item.render?.(true)===row);
+ const scrolls=[component?.scroll,line?.scroll].filter(scroll=>scroll?.position && scroll?.shift).map(scroll=>[scroll,scroll.position()]);
+ const text=document.createElement('div');
+ text.className=['minimal-comment-text',sourceClass].filter(Boolean).join(' ');
+ let reveal;
+ if(spoiler){
+  text.appendChild(spoilerBadge());
+  if(message){
+   reveal=document.createElement('button');reveal.type='button';reveal.className='minimal-comment-reveal selector';
+   reveal.textContent=lampaViewText('Показать спойлер');
+   const show=()=>{
+    if(!reveal.isConnected)return;
+    text.textContent=message;
+    L.Modal.toggle?.();
+    text.tabIndex=-1;text.focus({preventScroll:true});
+   };
+   reveal.addEventListener('click',show);
+   reveal.addEventListener('hover:enter',show);
+   text.appendChild(reveal);
+  }else{
+   const empty=document.createElement('p');empty.textContent=lampaViewText('Текст спойлера недоступен.');text.appendChild(empty);
+  }
+ }else text.textContent=message;
+ function close(action){
+  if(!text.isConnected)return;
+  L.Modal.close();
+  onClose?.(action);
+  if(L.Activity.active()!==activity || !card.isConnected)return;
+  L.Controller.collectionFocus(card,row || card.closest('.mapping--list') || card.parentElement);
+  card.focus?.({preventScroll:true});
+  for(const [scroll,position] of scrolls){
+   const delta=scroll.position()-position;
+   if(!Number.isFinite(delta))continue;
+   if(delta)scroll.shift(delta);
+   if(scroll.minimalBrowserScroll){
+    const node=scroll.render(true);node.scrollTop=Math.max(0,-position);scroll.minimalBrowserScroll.savePosition?.(node.scrollTop);
+   }
+  }
+ }
+ const options={title:'',lampaViewCommentTitle:title,size:'large',html:$(text),onBack:()=>close(),...(reveal?{select:reveal}:{}),
+  ...(buttons?.length?{buttons:buttons.map(({name,action})=>({name,onSelect:()=>close(action)})),buttons_position:'outside'}:{})};
+ L.Modal.open(options);
+}
+
+export function keepCommentHeaderFocus(L,node,line,control){
+ control.addEventListener('hover:focus',()=>{line.last=control;});
+ line.use({onController(controller){
+  controller.toggle=()=>{
+   L.Controller.collectionSet(node,false,true);
+   L.Controller.collectionFocus(line.last?.offsetParent?line.last:control,node,true);
+   line.emit('toggle');
+  };
+  const up=controller.up,down=controller.down;
+  controller.up=()=>{
+   if(line.last===control)return up();
+   L.Controller.collectionFocus(control,node);
+  };
+  controller.down=()=>{
+   const first=line.last===control && Array.from(node.querySelectorAll('.mapping--line>.selector')).find(item=>item.offsetParent);
+   if(first)L.Controller.collectionFocus(first,node);
+   else down();
+  };
+ }});
+}
+
+function prepareReview(item){
+ const card=item?.render?.(true),preview=card?.querySelector('.full-review__text');
+ if(!preview)return;
+ if(!card.hasAttribute('tabindex'))card.tabIndex=-1;
+ const data=item.data || {},secret=commentSpoiler(data.comment,data.containsSpoilers===true || data.spoiler===true);
+ if(secret.spoiler){
+  card.dataset.minimalCommentSpoiler='1';
+  card.removeAttribute('aria-label');card.removeAttribute('title');
+  preview.replaceChildren(spoilerBadge());
+ }
  const value=item?.data?.published;
  if(!Number.isSafeInteger(value) || value<1e12)return;
- const footer=item.render(true).querySelector('.full-review__footer');
+ const footer=card.querySelector('.full-review__footer');
  appendCommentDate(footer,new Date(value));
 }
 
@@ -35,31 +129,16 @@ function installReader(L){
   const card=opener;
   if(!card || !options?.onFullDraw || L.Modal.opened())return show.apply(this,arguments);
   opener=null;
-  const text=document.createElement('div');
-  options.onFullDraw({body:()=>text});
-  const message=text.textContent || (card.classList.contains('full-review--full-text') && card.querySelector('.full-review__text')?.textContent);
-  if(!message)return show.apply(this,arguments);
-  text.className='minimal-comment-text';
-  text.textContent=message.trim();
-  const activity=L.Activity.active(),scroll=activity?.activity?.component?.scroll,position=scroll?.position?.();
-  const restore=()=>{
-   if(L.Activity.active()!==activity || !card.isConnected)return;
-   const line=card.closest('.items-line') || card.closest('.mapping--list') || card.parentElement;
-   L.Controller.collectionFocus(card,line);
-   if(scroll?.shift && Number.isFinite(position)){const delta=scroll.position()-position;if(delta)scroll.shift(delta);}
-  };
-  function close(action){
-   L.Modal.close();
-   if(action)options.onSelect(action);
-   else options.onBack?.();
-   restore();
-  }
+  const buffer=document.createElement('div');
+  options.onFullDraw({body:()=>buffer});
+  const text=buffer.textContent || (card.classList.contains('full-review--full-text') && !card.dataset.minimalCommentSpoiler && card.querySelector('.full-review__text')?.textContent);
+  const {message,spoiler}=commentSpoiler(text,!!card.dataset.minimalCommentSpoiler);
+  if(!message && !spoiler)return show.apply(this,arguments);
   const buttons=(options.items || []).filter(item=>item.like===1 || item.like===-1).map(item=>({
    name:L.Lang.translate(item.like===1?'title_like':'reactions_shit'),
-   onSelect:()=>close(item)
+   action:item
   }));
-  L.Modal.open({title:options.title,size:'large',html:window.jQuery(text),onBack:()=>close(),...(buttons.length?{buttons,buttons_position:'outside'}:{})});
-  L.Modal.render().addClass('minimal-comment-reader');
+  openCommentReader(L,card,{title:options.title,message,spoiler,buttons,onClose:action=>action?options.onSelect(action):options.onBack?.()});
  };
 }
 
@@ -67,11 +146,11 @@ export default function comments(L,node,line){
  if(!node || node.dataset.minimalComments)return;
  installReader(L);
  node.dataset.minimalComments='1';node.classList.add('minimal-comments-native');
- line.items?.forEach(showPublicationDate);
- line.use({onPush:showPublicationDate});
+ line.items?.forEach(prepareReview);
+ line.use({onPush:prepareReview});
  const add=node.querySelector('.full-review-add'),heading=node.querySelector('.items-line__head');
  if(!add || !heading)return;
- add.classList.add('minimal-comment-write');
+ add.classList.add('minimal-comment-write','minimal-comment-header-action');
  add.setAttribute('role','button');
  add.tabIndex=0;
  add.textContent=lampaViewText('Написать');
@@ -83,22 +162,5 @@ export default function comments(L,node,line){
   if(!event.repeat)L.Utils.trigger(add,'hover:enter');
  });
  heading.appendChild(add);
- line.use({onController(controller){
-  // The original write action now lives outside the horizontal scroll body.
-  controller.toggle=()=>{
-   L.Controller.collectionSet(node,false,true);
-   L.Controller.collectionFocus(line.last?.offsetParent?line.last:add,node,true);
-   line.emit('toggle');
-  };
-  const up=controller.up,down=controller.down;
-  controller.up=()=>{
-   if(line.last===add)return up();
-   L.Controller.collectionFocus(add,node);
-  };
-  controller.down=()=>{
-   const first=line.last===add && Array.from(node.querySelectorAll('.mapping--line>.selector')).find(item=>item.offsetParent);
-   if(first)L.Controller.collectionFocus(first,node);
-   else down();
-  };
- }});
+ keepCommentHeaderFocus(L,node,line,add);
 }

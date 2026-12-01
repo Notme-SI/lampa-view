@@ -1,5 +1,6 @@
 import {animeRecords} from './anime-index.js';
 import flag from './storage-flag.js';
+import {commentSpoiler} from './comments.js';
 
 export const ANINET_SETTING='minimal_aninet_experiment';
 export const ANINET_HIDE_NATIVE='minimal_aninet_hide_native_comments';
@@ -201,9 +202,9 @@ export default function aniNet(L){
   if(!enabled() || controller.signal.aborted || !Array.isArray(data))return null;
   const rows=[];
   for(const entry of data.slice(0,COMMENT_PAGE_SIZE)){
-   if(!entry || Number(entry.animeId)!==id || typeof entry.text!=='string' || entry.isTrash || entry.isToxic)continue;
-   const key=positive(entry.id),text=entry.text.trim();
-   if(key && text)rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler:entry.containsSpoilers===true,
+   if(!entry || Number(entry.animeId)!==id || entry.isTrash || entry.isToxic)continue;
+   const key=positive(entry.id),{message:text,spoiler}=commentSpoiler(entry.text,entry.containsSpoilers===true);
+   if(key && (text || spoiler))rows.push({key,text,author:typeof entry.userName==='string'?entry.userName.trim().slice(0,80):'',spoiler,
     avatar:avatarUrl(entry.imageUrl),likes:vote(entry.likes),dislikes:vote(entry.disLikes),published:typeof entry.date==='string'?entry.date:''});
   }
   return {rows,more:data.length===COMMENT_PAGE_SIZE && page+1<COMMENT_PAGE_LIMIT};

@@ -52,12 +52,15 @@ export default function watchHistory(L){
   return space+':'+(tv?'tv':'movie')+':'+card.id;
  }
  function normalize(records){
-  const seen=new Set();
-  (records || []).forEach(card=>info.remember(card));
-  return (records || []).filter(card=>{
+  const rows=new Map();
+  for(const card of records || []){
+   info.remember(card);
    const key=cardKey(card);
-   if(seen.has(key))return false;seen.add(key);return true;
-  }).map(card=>info.read({...card,...(!card.source?{minimal_history_source_unverified:true}:{}),source:card.source || L.Storage.get('source','cub')}));
+   const first=rows.get(key);
+   if(!first)rows.set(key,card);
+   else if(!first.watch_history && card.watch_history)rows.set(key,{...first,watch_history:card.watch_history});
+  }
+  return [...rows.values()].map(card=>info.read({...card,...(!card.source?{minimal_history_source_unverified:true}:{}),source:card.source || L.Storage.get('source','cub')}));
  }
  const nativeHistory=()=>L.Account && L.Account.Api && L.Account.Api.watchHistory;
  function page(number,ok,fail,stale,fresh=false){
@@ -79,6 +82,7 @@ export default function watchHistory(L){
     result={...result,results:normalize(result.results || [])};
     pages.set(number,{result,at:Date.now()});
     if(pages.size>64)for(const key of pages.keys()){if(key!==1){pages.delete(key);break;}}
+    if(number!==1)notify();
    }
    for(const entry of request.waiters){
     if(expired){if(entry.stale)entry.stale();}
@@ -162,9 +166,18 @@ export default function watchHistory(L){
    const key=cardKey(card);
    for(const {result} of pages.values()){
     const entry=result.results.find(row=>cardKey(row)===key);
-    if(entry)return entry.watch_history || null;
+    if(entry?.watch_history)return entry.watch_history;
    }
    return card?.watch_history || null;
+  },
+  contains(card){
+   ensure();
+   if(!card?.id)return false;
+   if(card.watch_history)return true;
+   const key=cardKey(card);
+   const matches=row=>!!row?.id && cardKey(row)===key;
+   for(const {result} of pages.values())if(result.results.some(matches))return true;
+   return !!get?.call(favorite,{type:'history'})?.some(matches);
   },
   status(){ensure();return {lastSuccess,failed,busy,cloud:!!scope && !!nativeHistory()};},
   subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},

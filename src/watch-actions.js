@@ -19,7 +19,7 @@ export function watchSummary(L,card,online,entry){
   const shown=online?.displayProgress?.(card,progress) || progress;
   return {label:[number,time].filter(Boolean).join(' · '),number,time,resume:true,duration:progress.duration,percent:shown.percent};
  }
- return {label:entry || marks?.history?number || lampaViewText('Есть в истории'):'',number,time};
+ return {label:entry || watchHistory(L).contains(card)?number || lampaViewText('Есть в истории'):'',number,time};
 }
 
 export function showWatchState(L,card){
@@ -92,8 +92,9 @@ export function watchActions(L,root,card,link){
  chip.addEventListener('click',openStatus);
  let rendered;
  function updateStatus(){
-  const summary=watchSummary(L,card,window.LampaView?.online,history.entry(card));
-  const title=lampaViewText(summary.resume?'Продолжить':'Смотреть'),label=play.querySelector('span');
+  const online=window.LampaView?.online,summary=watchSummary(L,card,online,history.entry(card));
+  const viewed=window.LampaView?.hasViewingHistory?.(card);
+  const title=lampaViewText(viewed?'Продолжить':'Смотреть'),label=play.querySelector('span');
   play.title=title;play.setAttribute('aria-label',title);
   if(label && label.textContent!==title)label.textContent=title;
   const percent=summary.resume && summary.percent>0?Math.round(summary.percent):0;

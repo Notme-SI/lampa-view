@@ -194,8 +194,30 @@ test('late episode number and thumbnail arrive without per-card 60ms polling',as
 });
 test('online UI resumes the latest native timecode, keeps external images and handles reverse episode order',async()=>{
  const n=await native({built:true}),{w,L}=n;let s;try{
- const hash=(season,episode,title='Original')=>L.Utils.hash([season,season>10?':':'',episode,title].join(''));L.Timeline.update({hash:hash(1,2),percent:40,time:720,duration:1800});
+ const hash=(season,episode,title='Original')=>L.Utils.hash([season,season>10?':':'',episode,title].join(''));L.Timeline.update({hash:hash(1,2),card:'tv_900',season:1,episode:2,percent:40,time:720,duration:1800});
  s=screen(n,{episodes:[3,2,1]});await wait(250);const label=s.root.find('.nova-btn__label').first().text();assert.match(label,/Продолжить/);assert.match(label,/Серия 2/);assert.match(label,/12:00/);assert.equal(s.root.find('.nova-card').length,3);s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),2);const next=s.root.find('[data-nova-focus=hero-next]');assert.equal(next.length,0);assert.equal(s.played(),2);assert.equal(s.root.find('.online-prestige__img img').first().attr('src'),'https://image.example.test/frame.jpg');assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+test('Online labels exact film and series history without changing the native playback target',async()=>{
+ const n=await native({built:true}),{L}=n;let s;
+ try{
+  for(const serial of [false,true]){
+   s=screen(n,{id:5480+Number(serial),serial,episodes:[1,2],card:{media_type:serial?'tv':'movie'}});
+   const label=()=>s.root.find('.nova-btn__label').first().text();
+   await until(()=>label().startsWith('Смотреть'),'new title starts with Watch');
+   L.Favorite.add('look',s.movie);
+   L.Favorite.add('history',{...s.movie,id:s.movie.id+100});
+   await wait(160);assert.match(label(),/^Смотреть/);
+   L.Favorite.add('history',s.movie);
+   await until(()=>label().startsWith('Продолжить'),'zero-position history changes the label');
+   assert.doesNotMatch(label(),/0:00/);
+   s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),1);
+   const time=721,stored=serial?{card:'tv_'+s.movie.id,season:1,episode:2}:{card:'movie_'+s.movie.id};
+   L.Timeline.update({hash:L.Utils.hash(serial?'12Original':'Original'),...stored,time,duration:1800,percent:40});
+   await until(()=>label().includes('12:01'),'exact timeline keeps the resume time');
+   s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),serial?2:1);
+   s.close();s=null;
+  }
  }finally{if(s)s.close();n.close();}
 });
 test('the patched online host restores the watched season and preserves the manually selected season and voice',async()=>{

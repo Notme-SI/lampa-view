@@ -91,6 +91,13 @@ test('native full keeps cast first, aligns panel heights, places episodes above 
   const trailer=container.querySelector('.view--trailer');w.jQuery(trailer).off('hover:enter').on('hover:enter',()=>trailerCalls++);
   const actions=root.querySelector('.full-start-new__buttons'),auto=w.document.createElement('div');auto.className='full-start__button selector button--alc-auto';auto.innerHTML='<span>Смотреть</span>';actions.prepend(auto);await tick();
   const sources=actions.querySelector('.button--play');assert.notEqual(w.getComputedStyle(sources).display,'none');assert.equal(sources.classList.contains('selector'),true);assert.equal(sources.hasAttribute('aria-hidden'),false);assert.equal(actions.querySelectorAll('.button--alc-auto').length,0);
+   const card={id:91,name:'Сериал',media_type:'tv',source:'tmdb'};
+   L.Favorite.add('look',card);L.Favorite.add('history',{...card,id:92});
+   assert.equal(sources.getAttribute('aria-label'),'Смотреть');
+   assert.match(w.alc_auto_api.label(card).text,/^Смотреть/);
+   L.Favorite.add('history',card);
+   assert.equal(sources.getAttribute('aria-label'),'Продолжить');
+   assert.match(w.alc_auto_api.label(card).text,/^Продолжить/);
   w.jQuery(sources).trigger('hover:enter');assert.equal(nativeCalls,1);assert.equal(jqueryCalls,1);
   w.jQuery(actions.querySelector('.button--options')).trigger('hover:enter');assert.ok(!select.items.some(i=>i.title==='Онлайн'));const chosen=select.items.find(i=>i.title===L.Lang.translate('full_trailers'));assert.ok(chosen);chosen.onSelect();assert.equal(trailerCalls,1);
   // The native adapter can already have supplied another watch button. Exercise

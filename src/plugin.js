@@ -42,6 +42,7 @@ import torrentEpisodes from './torrent-episodes.js';
 import installArtwork,{artworkSize,officialBanner,officialEpisodePreview} from './artwork.js';
 import progressSync from './progress-sync.js';
 import historyCards from './history-cards.js';
+import watchHistory from './watch-history.js';
 import favoriteMenu from './favorite-menu.js';
 import installBack from './back.js';
 import mpvLaunch from './mpv-launch.cjs';
@@ -70,6 +71,7 @@ import menuLayout from './menu-layout.js';
 import notices from './notices.js';
 import installCubImages from './cub-images.js';
 import preservePanelPosition from './panel-return.js';
+import mobileModalLayer from './mobile-modal-layer.js';
 import glassScene from './glass-scene.js';
 import pageScrollbar from './page-scrollbar.js';
 
@@ -726,6 +728,9 @@ if (!ROOT.LampaView) {
     P.aniNet=aniNet(L);
     favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);
+    const history=watchHistory(L);
+    P.watchHistory=history;
+    P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);
     artwork=installArtwork(L,()=>yes('lampa_view_enabled'));
     loadingStatus(L);
@@ -734,7 +739,7 @@ if (!ROOT.LampaView) {
     historyCards(L,()=>yes('lampa_view_enabled'));
     torrentBanner(L,loadLogo);
     torrentSearch(L);
-    settings(); bridge(); shell();back=installBack(L,$,()=>yes('lampa_view_enabled'));holidays=holidayLayout(L,()=>yes('lampa_view_enabled'));artwork.refresh();
+    settings(); bridge(); shell();mobileModalLayer(L);back=installBack(L,$,()=>yes('lampa_view_enabled'));holidays=holidayLayout(L,()=>yes('lampa_view_enabled'));artwork.refresh();
     tvPerformance(()=>yes('lampa_view_enabled'),L);
     glassScene(L,()=>yes('lampa_view_enabled'),color=>appearanceTheme?.chromePalette(color));
     installCubImages(()=>yes('lampa_view_enabled'));
