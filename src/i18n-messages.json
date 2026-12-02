@@ -9825,6 +9825,7 @@
   "pl": "Kadr z odcinka {0}",
   "es": "Imagen del episodio {0}"
  },
+ "Кадры из аниме": {"en":"Anime stills","uk":"Кадри з аніме","be":"Кадры з анімэ","zh":"动画剧照","pt":"Imagens do anime","bg":"Кадри от анимето","he":"תמונות מהאנימה","cs":"Záběry z anime","ro":"Cadre din anime","fr":"Images de l’anime","pl":"Kadry z anime","es":"Fotogramas del anime"},
  "Кадры из фильма": {
   "en": "Film stills",
   "uk": "Кадри з фільму",

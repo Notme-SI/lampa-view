@@ -71,6 +71,7 @@ body.lampa_view.pt-theme-glass .minimal-detail-header .full-start-new__reactions
 body.lampa_view.pt-theme-glass .minimal-detail-header :is(.full-start__rate,.full-start__pg,.full-start__status) {background:var(--pt-glass-button);border:1px solid var(--pt-glass-border);box-shadow:var(--pt-glass-edge);color:var(--pt-text);border-radius:.45em}
 body.lampa_view.pt-theme-glass .full-review.focus,body.lampa_view.pt-theme-glass .full-review-add.focus,
 body.lampa_view.pt-theme-glass .minimal-detail-header .full-start-new__reactions .reaction.focus {background:linear-gradient(165deg,#ffffff30,#ffffff0a);border-color:var(--pt-accent);color:var(--pt-text)}
+body.lampa_view.pt-theme-glass .minimal-detail-header .full-start-new__reactions .reaction--voted {background:linear-gradient(#ffffff32,#ffffff32),var(--pt-glass-button)}
 body.lampa_view.pt-theme-glass .minimal-torrent-banner__meta {background:var(--pt-glass-button);border:1px solid var(--pt-glass-border);box-shadow:var(--pt-glass-edge)}
 body.lampa_view.pt-theme-glass .settings-folder,body.lampa_view.pt-theme-glass .settings-param,body.lampa_view.pt-theme-glass .selectbox-item {border-radius:1.1em;border-color:transparent}
 body.lampa_view.pt-theme-glass .settings-folder,body.lampa_view.pt-theme-glass .settings-param,body.lampa_view.pt-theme-glass .selectbox:not(.minimal-franchise-menu) .selectbox-item:not(.focus) {background:transparent!important}

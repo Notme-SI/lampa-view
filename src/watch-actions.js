@@ -73,7 +73,7 @@ export function onlineButton(root){
   return button.matches('.view--online,.button--online,.button--lampac') || /^(онлайн|online)$/i.test((label && label.textContent || button.getAttribute('title') || '').trim());
  }) || null;
 }
-export function watchActions(L,root,card,link){
+export function watchActions(L,root,card,link,episodeSummary){
  const buttons=root.querySelector('.full-start-new__buttons'),play=buttons?.querySelector('.button--play');
  const info=root.querySelector('.full-start-new__right');if(!play || !info)return;
  const unbindBookmark=bindBookmark(L,root,card);
@@ -82,7 +82,11 @@ export function watchActions(L,root,card,link){
  const episode=document.createElement('span'),state=document.createElement('span');
  status.className='full-start-new__rate-line minimal-detail-watch-status';
  chip.type='button';chip.className='full-start__rate minimal-detail-watch-chip';
- chip.setAttribute('aria-haspopup','dialog');state.className='minimal-detail-watch-state';
+ chip.setAttribute('aria-haspopup','dialog');episode.className='minimal-detail-watch-episode';state.className='minimal-detail-watch-state';
+ if(episodeSummary){
+  const title=document.createElement('strong');title.className='minimal-detail-watch-heading';
+  title.textContent=lampaViewText('Последняя просмотренная серия');chip.appendChild(title);
+ }
  chip.appendChild(episode);chip.appendChild(state);status.appendChild(chip);
  const ratings=info.querySelector('.full-start-new__rate-line');
  if(ratings)ratings.before(status);else info.append(status);
@@ -98,8 +102,9 @@ export function watchActions(L,root,card,link){
   play.title=title;play.setAttribute('aria-label',title);
   if(label && label.textContent!==title)label.textContent=title;
   const percent=summary.resume && summary.percent>0?Math.round(summary.percent):0;
-  const value=summary.resume?(summary.number || lampaViewText('Просмотр')):summary.label;
-  const detail=percent?[percent+'%',summary.time].filter(Boolean).join(' · '):'';
+  const value=episodeSummary?summary.number:summary.resume?(summary.number || lampaViewText('Просмотр')):summary.label;
+  const detail=percent?[percent+'%',summary.time].filter(Boolean).join(' · '):
+   episodeSummary && summary.complete?(summary.complete==='season'?summary.label:lampaViewText('Просмотрено')):'';
   const signature=JSON.stringify([value,detail]);
   if(signature===rendered)return;
   rendered=signature;

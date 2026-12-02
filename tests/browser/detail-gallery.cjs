@@ -124,7 +124,7 @@ async function open(page,movie){
      const chip=watchStatus.locator('.full-start__rate');
      const watchLabel=chip.locator('.minimal-detail-watch-state');
      const matchesEpisodeStyle=()=>chip.evaluate(node=>{
-      const episode=getComputedStyle(node.firstElementChild),status=getComputedStyle(node.lastElementChild);
+      const episode=getComputedStyle(node.querySelector('.minimal-detail-watch-episode')),status=getComputedStyle(node.lastElementChild);
       return episode.fontSize===status.fontSize && episode.fontWeight===status.fontWeight && episode.color===status.color;
      });
      assert.equal(await chip.locator('span').first().textContent(),mobile?'Просмотр':'1 серия · 2 сезон');
@@ -139,7 +139,7 @@ async function open(page,movie){
      }),'The progress label fits inside the chip on mobile');
      assert.equal(await chip.evaluate(node=>getComputedStyle(node).getPropertyValue('--pt-watch-percent')),'50%');
      assert.ok(await watchStatus.evaluate(node=>node.matches('.full-start-new__right .minimal-detail-schedule>.minimal-detail-watch-status') &&
-      (!node.previousElementSibling || node.previousElementSibling.matches('.minimal-episode-schedule'))));
+      (!node.previousElementSibling || node.previousElementSibling.matches('.minimal-episode-schedule,.minimal-episode-counts'))));
      assert.deepEqual(await actionRows(),layout,'Adding a saved position must leave every action in its original row');
      if(tv)await chip.evaluate(node=>window.jQuery(node).trigger('hover:enter'));
      else await chip.click();

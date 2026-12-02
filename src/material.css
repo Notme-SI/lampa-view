@@ -33,7 +33,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settin
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal__content,.extensions,.main-search .search,.settings-input--free,.pt-unified-input,.navigation-bar__body),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.head .head__body,.minimal-episode-schedule) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.head .head__body,.minimal-detail-episode-summary) {
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings,.selectbox,.modal,.settings-input) :is(.scroll,.scroll__content,.scroll__body,.settings__body,.selectbox__body) {background:transparent!important}
@@ -61,6 +61,12 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header 
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.minimal-detail-watch-chip,.full-start-new__reactions .reaction):is(.focus,.hover,:hover,:focus-visible) {
  background:linear-gradient(#ffffff18,#ffffff18),var(--pt-header-glass)!important;
+}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header .full-start-new__reactions .reaction--voted {
+ background:linear-gradient(#ffffff32,#ffffff32),var(--pt-header-glass)!important;
+}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
+ background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 /* Actors, production facts and comments share the reading-pane material. Their
    common dark tint and edge stay visible even over a nearly black backdrop. */

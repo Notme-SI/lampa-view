@@ -1,5 +1,6 @@
 import {locale,text as t} from './i18n.js';
 import {frameLimit} from './gallery-frames.js';
+import {isAnime} from './metadata.js';
 import {animeBroadcastRanges,broadcastEpisode} from './anime-index.js';
 
 function airDate(value){
@@ -39,7 +40,8 @@ export function nextDetailEpisode(card,book,now=new Date(),timetable=[]){
 
 const nodeOf=item=>{const rendered=item?.render?.(true);return rendered?.nodeType?rendered:rendered?.[0];};
 const still=frame=>frame.still_path || frame.minimal_still_url;
-const titleFor=card=>t(card?.media_type==='tv' || (card?.media_type!=='movie' && (card?.name || card?.first_air_date))?'Кадры из сериала':'Кадры из фильма');
+const titleFor=card=>t(isAnime(card || {})?'Кадры из аниме':
+ card?.media_type==='tv' || (card?.media_type!=='movie' && (card?.name || card?.first_air_date))?'Кадры из сериала':'Кадры из фильма');
 const imagePath=path=>/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(path || '');
 function frameUrls(L,path,size){
  if(imagePath(path))return [L.TMDB.image('/t/p/'+size+path,{preserveSize:true})];
