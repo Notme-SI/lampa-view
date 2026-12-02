@@ -1,5 +1,5 @@
 import {text as lampaViewText,locale} from './i18n.js';
-import {completedSeason,episodeCaption,watchClock} from './series-status.js';
+import {completedSeason,episodeCaption,watchClock,watchedCheckIcon} from './series-status.js';
 import {WATCHED_PERCENT} from './watch-threshold.js';
 import watchHistory,{latestEpisode} from './watch-history.js';
 import {broadcastEpisode} from './anime-index.js';
@@ -73,7 +73,7 @@ export function onlineButton(root){
   return button.matches('.view--online,.button--online,.button--lampac') || /^(онлайн|online)$/i.test((label && label.textContent || button.getAttribute('title') || '').trim());
  }) || null;
 }
-export function watchActions(L,root,card,link,episodeSummary,historyIcon){
+export function watchActions(L,root,card,link,episodeSummary){
  const buttons=root.querySelector('.full-start-new__buttons'),play=buttons?.querySelector('.button--play');
  const info=root.querySelector('.full-start-new__right');if(!play || !info)return;
  const unbindBookmark=bindBookmark(L,root,card);
@@ -86,7 +86,7 @@ export function watchActions(L,root,card,link,episodeSummary,historyIcon){
  const copy=episodeSummary?document.createElement('span'):chip;
  if(episodeSummary){
   const icon=document.createElement('span'),title=document.createElement('strong');
-  icon.className='minimal-episode-summary__icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=historyIcon || '';
+  icon.className='minimal-episode-summary__icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=watchedCheckIcon;
   title.className='minimal-detail-watch-heading';title.textContent=lampaViewText('Последняя просмотренная серия');
   copy.className='minimal-episode-summary__copy';copy.appendChild(title);
   chip.appendChild(icon);chip.appendChild(copy);

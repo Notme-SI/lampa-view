@@ -264,7 +264,7 @@ function restoreDetailRows(L,link,data){
  // moves both rows and controller items together once they are constructed.
  if(missing.length)link.rows.splice(link.items.length,0,...missing);
 }
-export default function detail(L,event,loadLogo,episodeIcons){
+export default function detail(L,event,loadLogo,calendarIcon){
  if(event && event.type==='options' && event.link && event.options){
   const render=event.link.render(true),root=render && (render.nodeType?render:render[0]);
   const card=event.link.card || L.Activity.active()?.card;
@@ -337,9 +337,9 @@ export default function detail(L,event,loadLogo,episodeIcons){
    update();
    if(window.MutationObserver){const observer=new MutationObserver(records=>{if(records.some(record=>record.type==='childList' || record.target.classList.contains('button--subscribe')))update();});observer.observe(buttons,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style']});if(event.link && event.link.use)event.link.use({onDestroy:()=>observer.disconnect()});}
   }
-  watchActions(L,body,card,event.link,series,episodeIcons?.history);
+  watchActions(L,body,card,event.link,series);
  }
- arrangeDetailHeader(L,right,card,event.data.episodes,episodeIcons?.calendar,technical.duration,series);
+ arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series);
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
