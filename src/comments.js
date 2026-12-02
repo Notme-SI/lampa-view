@@ -2,6 +2,7 @@ import {locale,text as lampaViewText} from './i18n.js';
 const installed=new WeakSet();
 const nativeSpoilers=new WeakMap();
 const spoilerCards=new WeakMap();
+const nativeAvatars=new WeakSet();
 const localDay=date=>Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
 
 export function appendCommentDate(footer,date){
@@ -103,7 +104,22 @@ function prepareReview(item){
  if(!card.hasAttribute('tabindex'))card.tabIndex=-1;
  const footer=card.querySelector('.full-review__footer');
  const author=footer?.querySelector('.full-review__user');
- if(author)preview.before(author);
+ if(author){
+  preview.before(author);
+  const image=author.querySelector('.full-review__user-img');
+  if(image && !nativeAvatars.has(image)){
+   nativeAvatars.add(image);
+   const icon=image.parentElement;
+   const updatePhoto=()=>{
+    // Lampa also marks the user loaded after an error placeholder loads.
+    const source=image.currentSrc || image.src;
+    icon.classList.toggle('minimal-native-avatar-photo',image.naturalWidth>0 && !/\/(?:actor|img_broken)\.svg(?:[?#]|$)/i.test(source));
+   };
+   image.addEventListener('load',updatePhoto);
+   image.addEventListener('error',()=>icon.classList.remove('minimal-native-avatar-photo'));
+   updatePhoto();
+  }
+ }
  const secret=nativeSpoilers.get(item.data);
  if(secret){
   spoilerCards.set(card,secret);

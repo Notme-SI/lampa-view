@@ -149,13 +149,17 @@ function arrangeDetailHeader(L,right,card,book,calendarIcon,duration,series,qual
  if(overview)summary.appendChild(overview);
  if(series){
   schedule.classList.add('minimal-detail-episode-summary');
-  appendEpisodeCounts(L,card,schedule);
+  const header=document.createElement('div'),heading=document.createElement('h3');
+  header.className='minimal-episode-summary__head';
+  heading.textContent=lampaViewText('Серии');header.appendChild(heading);schedule.appendChild(header);
+  appendEpisodeCounts(L,card,header);
   appendNextEpisode(L,card,book,schedule,calendarIcon);
  }
  const watch=right.querySelector('.minimal-detail-watch-status');
  if(watch)schedule.appendChild(watch);
- if(schedule.childElementCount)summary.appendChild(schedule);
+ if(!series && schedule.childElementCount)summary.appendChild(schedule);
  if(!summary.childElementCount)summary.remove();
+ return series?schedule:null;
 }
 export function prepareDetail(data){
  delete data.metadata;
@@ -180,7 +184,7 @@ function mountCast(columns,node){
  if(!cell){cell=document.createElement('div');cell.className='minimal-detail-cast';columns.insertBefore(cell,columns.firstChild);}
  if(node.parentNode!==cell)cell.appendChild(node);
 }
-function fitDetailFacts(start,columns,facts,link){
+function fitDetailPanels(start,columns,schedule,identity,link){
  const page=start.parentElement;
  if(!page)return;
  page.classList.add('minimal-detail-page');
@@ -188,44 +192,21 @@ function fitDetailFacts(start,columns,facts,link){
  const opening=window.matchMedia('(min-width: 901px) and (min-height: 900px)');
  const rendered=link?.scroll?.render(true),viewport=rendered?.nodeType?rendered:rendered?.[0];
  const visual=window.visualViewport;
- let frame=0,observedGallery;
+ let frame=0;
  const resize=window.ResizeObserver?new ResizeObserver(()=>{
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit();});
  }):null;
- const setOverflow=overflow=>{
-  facts.classList.toggle('selector',overflow);
-  if(overflow)facts.tabIndex=0;
-  else facts.removeAttribute('tabindex');
- };
- // The host intercepts these keys for row navigation. A focused reading pane
- // keeps its native browser scrolling, while arrows can still leave the pane.
- facts.addEventListener('keydown',event=>{
-  if(event.target===facts && ['PageUp','PageDown','Home','End'].includes(event.key))event.stopPropagation();
- });
- const keepWheel=event=>{if(facts.hasAttribute('tabindex'))event.stopPropagation();};
- facts.addEventListener('wheel',keepWheel,{passive:true});
- facts.addEventListener('mousewheel',keepWheel,{passive:true});
- window.jQuery(facts).on('hover:focus',event=>{
-  if(event.target!==facts)return;
-  if(link?.items?.[0])link.items[0].last=facts;
-  if(document.body.classList.contains('pt-arrow-navigation'))facts.focus({preventScroll:true});
- });
  function fit(){
   if(!start.isConnected)return;
-  const cast=columns.querySelector('.minimal-detail-cast>.minimal-cast-native');
-  const gallery=Array.from(page.children).find(row=>row.matches('.minimal-detail-screenshots'));
-  if(gallery!==observedGallery){
-   if(observedGallery)resize?.unobserve(observedGallery);
-   if(gallery)resize?.observe(gallery);
-   observedGallery=gallery;
+  const gallery=page.querySelector(':scope>.minimal-detail-screenshots') || columns.querySelector(':scope>.minimal-detail-screenshots');
+  if(gallery && gallery.parentElement!==columns)columns.appendChild(gallery);
+  const widePanels=wide.matches && !document.body.classList.contains('pt-mobile');
+  columns.classList.toggle('minimal-detail-side-panels',widePanels);
+  if(schedule){
+   const host=widePanels || !identity?columns:identity;
+   if(schedule.parentElement!==host)host.appendChild(schedule);
   }
-  const frames=gallery && !gallery.hidden?gallery:null;
-  const credits=cast && !cast.hidden?cast:null;
-  const first=credits || frames,last=frames || credits;
-  const side=!!first && wide.matches && !document.body.classList.contains('pt-mobile');
-  page.classList.toggle('minimal-detail-side-facts',side);
-  page.classList.toggle('minimal-detail-with-gallery',!!frames);
-  columns.classList.toggle('minimal-detail-frames-only',side && !credits);
+  page.classList.toggle('minimal-detail-with-gallery',!!gallery && !gallery.hidden);
   if(opening.matches && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
    // Use actual visual displacement. The host's position is a cached target;
    // it can differ during native scrolling, restoration and CSS transitions.
@@ -236,19 +217,10 @@ function fitDetailFacts(start,columns,facts,link){
    const matrix=transform.match(/^matrix(?:3d)?\((.*)\)$/)?.[1].split(',') || [];
    const shift=Number(matrix[matrix.length===16?13:5]) || 0;
    const openingTop=header.top+(viewport.scrollTop-shift)*scale;
-   const span=frames?Math.max(0,(frames.getBoundingClientRect().bottom-header.bottom)/scale):0;
-   const budget=Math.max(0,Math.floor((bottom-openingTop)/scale-span))+'px';
+   const budget=Math.max(0,Math.floor((bottom-openingTop)/scale))+'px';
    if(start.style.getPropertyValue('--pt-detail-opening-budget')!==budget)
     start.style.setProperty('--pt-detail-opening-budget',budget);
   }else start.style.removeProperty('--pt-detail-opening-budget');
-  if(!side){setOverflow(false);return;}
-  const origin=columns.getBoundingClientRect();
-  const scale=origin.width/(columns.offsetWidth || origin.width) || 1;
-  const top=first.getBoundingClientRect().top,bottom=last.getBoundingClientRect().bottom;
-  const topValue=(top-origin.top)/scale+'px',heightValue=Math.max(0,(bottom-top)/scale)+'px';
-  if(facts.style.getPropertyValue('--pt-facts-top')!==topValue)facts.style.setProperty('--pt-facts-top',topValue);
-  if(facts.style.getPropertyValue('--pt-facts-height')!==heightValue)facts.style.setProperty('--pt-facts-height',heightValue);
-  setOverflow(facts.scrollHeight>facts.clientHeight+1);
  }
  const header=start.querySelector('.full-start-new__body');
  if(header)resize?.observe(header);
@@ -258,8 +230,8 @@ function fitDetailFacts(start,columns,facts,link){
  // structural changes before paint, and defer size-only notifications to
  // avoid writing to a live ResizeObserver delivery cycle.
  const rows=window.MutationObserver?new MutationObserver(records=>{
-  if(records.some(({target})=>target===page || target===observedGallery ||
-   target.nodeType===1 && target.matches('.minimal-cast-native,.minimal-detail-cast')))fit();
+  if(records.some(({target})=>target===page || target===columns || target===identity || target===schedule ||
+   target.nodeType===1 && target.matches('.minimal-detail-screenshots,.minimal-detail-watch-status')))fit();
  }):null;
  rows?.observe(page,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
  window.addEventListener('resize',fit);
@@ -382,8 +354,8 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   watchActions(L,body,card,event.link,series);
  }
  const quality=readQuality?.(card,event.object?.card,event.object?.source,series);
- arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series,quality);
- let fitFacts;
+ const schedule=arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series,quality);
+ let fitPanels;
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
@@ -391,7 +363,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   const facts=document.createElement('aside');facts.className='minimal-detail-facts';const heading=document.createElement('h3');heading.textContent=lampaViewText("О произведении");facts.setAttribute('aria-label',heading.textContent);facts.appendChild(heading);
   const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
   rows.forEach(([name,value],index)=>{if(!value)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;text.textContent=value;row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
-  fitFacts=fitDetailFacts(start,columns,facts,event.link);
+  fitPanels=fitDetailPanels(start,columns,schedule,left,event.link);
   // TV initially builds only three full-card rows. Load through the cast row,
   // then move both native rows and controller items into the displayed order.
   const link=event.link;
@@ -428,7 +400,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   }
  }
 
- fitFacts?.();
+ fitPanels?.();
  const movie={...card,media_type:card.media_type || (card.name?'tv':'movie')};
  const metaHead=right.querySelector('.full-start-new__head');
  function showStudio(studio){

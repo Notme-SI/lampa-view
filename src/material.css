@@ -33,7 +33,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settin
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal__content,.extensions,.main-search .search,.settings-input--free,.pt-unified-input,.navigation-bar__body),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .head .head__body {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.head .head__body,.minimal-anime-tabs .minimal-anime-tab) {
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
 /* Small type stays on a flat tinted surface while the artwork repaints. */

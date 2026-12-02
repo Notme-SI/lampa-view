@@ -5,18 +5,18 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   await page.evaluate(()=>{Lampa.Params.init();Lampa.Layer.init();Lampa.DeviceInput.init();Lampa.Controller.observe();Lampa.Keypad.init();Lampa.Keypad.enable();Navigator.follow('focus',e=>Lampa.Controller.focus(e.elem));Lampa.Api.full=(p,ok)=>ok({movie:{id:91,name:'Series',original_name:'Series',overview:'A readable series description.',backdrop_path:'/background.jpg',first_air_date:'2025-01-01',production_countries:[],production_companies:[{id:7,name:'Test studio',logo_path:'/studio.png'}],spoken_languages:[],runtime:60,number_of_seasons:3,number_of_episodes:25,seasons:[{season_number:1,name:"Сезон 1",episode_count:10},{season_number:2,name:"Часть 3",episode_count:7},{season_number:3,name:"Часть 4",episode_count:8}],vote_average:8,genres:[],source:'tmdb'},persons:{crew:[{id:90,name:'Native director',profile_path:'/director.jpg',job:'Director'}],cast:Array.from({length:18},(_,i)=>({id:100+i,name:'Native actor '+i,profile_path:'/person.jpg',character:'Role'}))},discuss:{result:[]},images:{logos:[]},videos:{results:[{site:'YouTube',key:'qa',name:'Trailer'}]},simular:{results:[]},recomend:{results:[]}});Lampa.Activity.push({component:'full',id:91,method:'tv',source:'tmdb',card:{id:91,name:'Series'}});});
   await page.waitForSelector('.minimal-detail-columns');
   if(mode==='desktop'){
-   await page.waitForSelector('.minimal-detail-side-facts');
+   await page.waitForSelector('.minimal-detail-side-panels');
    const alignment=await page.evaluate(()=>{
     Lampa.Storage.set('menu_always',true);
     const header=document.querySelector('.minimal-detail-header'),columns=header.querySelector('.minimal-detail-columns');
-    const gallery=document.createElement('div');gallery.className='items-line minimal-detail-screenshots';header.after(gallery);
+    const gallery=document.createElement('div');gallery.className='items-line minimal-detail-screenshots';columns.appendChild(gallery);
     const cast=columns.querySelector('.minimal-cast-native').getBoundingClientRect();
     const facts=columns.querySelector('.minimal-detail-facts').getBoundingClientRect();
-    const rail=gallery.getBoundingClientRect(),gap=parseFloat(getComputedStyle(columns).columnGap);
+    const rail=gallery.getBoundingClientRect(),episodes=columns.querySelector('.minimal-detail-episode-summary').getBoundingClientRect(),gap=parseFloat(getComputedStyle(columns).columnGap);
     const bg=header.closest('.activity').querySelector('.full-start__background').getBoundingClientRect();
     gallery.remove();
     Lampa.Storage.set('menu_always',false);
-    return {left:cast.left-rail.left,right:cast.right-rail.right,gap:facts.left-cast.right-gap,backdropLeft:bg.left,backdropRight:bg.right-innerWidth};
+    return {left:cast.left-rail.left,right:cast.right-rail.right,gap:facts.left-cast.right-gap,detailsTop:cast.top-facts.top,episodesTop:rail.top-episodes.top,episodesLeft:facts.left-episodes.left,backdropLeft:bg.left,backdropRight:bg.right-innerWidth};
    });
    assert.ok(Object.values(alignment).every(delta=>Math.abs(delta)<1),'Pinned menu preserves the detail grid: '+JSON.stringify(alignment));
   }

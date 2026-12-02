@@ -536,6 +536,12 @@ body.lampa_view .minimal-comments-native .full-review__user-email {margin:0;min-
 body.lampa_view .minimal-comments-native .full-review__user-icon {display:block;width:37px;height:37px;margin:0;border-radius:50%;overflow:hidden;flex:none;background:var(--pt-line) url('./img/actor.svg') center/78% no-repeat;color:inherit}
 body.lampa_view.pt-mobile .minimal-comments-native .full-review__user-icon {width:clamp(28px,9vw,34px);height:clamp(28px,9vw,34px)}
 body.lampa_view .minimal-comment-avatar img,body.lampa_view .minimal-comments-native .full-review__user-img {width:100%;height:100%;object-fit:cover}
+body.lampa_view [data-minimal-comments] .full-review__user-icon {
+ background-size:74%;aspect-ratio:1;
+}
+body.lampa_view [data-minimal-comments] .minimal-native-avatar-photo {background-image:none}
+body.lampa_view [data-minimal-comments] .full-review__user-img {display:block;border-radius:inherit}
+body.lampa_view [data-minimal-comments] .full-review__user-icon:not(.minimal-native-avatar-photo) .full-review__user-img {visibility:hidden}
 body.lampa_view .minimal-comments-native .full-review__text {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.45;min-height:2.9em;overflow:hidden;overflow-wrap:anywhere;margin:0}
 body.lampa_view .minimal-comments-native .full-review__footer {display:flex;flex-wrap:wrap;align-items:center;gap:.25em .85em;margin:0;padding:0}
 body.lampa_view .minimal-comments-native .full-review__footer:empty {display:none}
@@ -592,7 +598,7 @@ body.lampa_view .alc-ep--soon .alc-ep__time {color:var(--pt-accent)}
 
 body.lampa_view .minimal-detail-studio {display:inline-block;width:auto;max-width:6.5em;height:1.3em;object-fit:contain;vertical-align:middle;margin-right:.65em;filter:var(--pt-studio-tone,brightness(1)) drop-shadow(0 0 .6px rgba(255,255,255,.7)) drop-shadow(0 1px 2px #000);opacity:1}
 body.lampa_view .minimal-detail-studio[hidden] {display:none}
-body.lampa_view .minimal-anime-controls {width:100%;box-sizing:border-box;margin:0 0 1.6em;padding:.4em 1em}
+body.lampa_view .minimal-anime-controls {width:100%;box-sizing:border-box;margin:0 0 1.35em;padding:.16em 1em}
 body.lampa_view .minimal-anime-tabs {display:flex;justify-content:center;align-items:center;gap:.65em;width:100%;margin:0 auto}
 body.lampa_view .minimal-anime-tab {font-family:inherit;justify-content:center;min-width:9.5em;transition:box-shadow .24s ease!important;-webkit-transition:box-shadow .24s ease!important}
 body.lampa_view .minimal-anime-tab[aria-selected="true"] {box-shadow:0 0 .35em rgba(var(--pt-tint-rgb,173,217,229),.85),0 0 1.2em rgba(var(--pt-tint-rgb,173,217,229),.65),0 0 2.4em rgba(var(--pt-tint-rgb,173,217,229),.42);outline:none}
@@ -1252,7 +1258,7 @@ body.lampa_view .minimal-detail-page {--pt-detail-row-gap:clamp(12px,1.15vw,22px
 body.lampa_view.pt-full .minimal-detail-with-gallery>.minimal-detail-header {padding-bottom:0}
 body.lampa_view.pt-mobile .minimal-detail-with-gallery .minimal-detail-facts {margin-bottom:0}
 body.lampa_view .scroll__body.minimal-detail-with-gallery>.minimal-detail-screenshots {margin-top:var(--pt-detail-row-gap);margin-bottom:0}
-body.lampa_view .minimal-detail-with-gallery>.minimal-detail-screenshots~.minimal-comments-native {margin-top:var(--pt-detail-row-gap)}
+body.lampa_view .minimal-detail-with-gallery>.minimal-detail-header~.minimal-comments-native {margin-top:var(--pt-detail-row-gap)}
 body.lampa_view.pt-rtl .minimal-detail-screenshots .mapping--line>.full-episode {margin-left:1em;margin-right:0}
 body.lampa_view .minimal-detail-screenshots .full-episode.focus::after {inset:0;border:2px solid var(--pt-text);border-radius:inherit}
 body.lampa_view .modal.minimal-frame-modal {display:flex;align-items:center;justify-content:center;padding:1em}
@@ -1309,6 +1315,10 @@ body.lampa_view .minimal-detail-episode-summary {
  background:var(--pt-panel);
  box-shadow:var(--pt-glass-edge,none);
 }
+body.lampa_view .minimal-detail-episode-summary:not(:has(.minimal-episode-counts,.minimal-episode-schedule,.minimal-detail-watch-status:not([hidden]))) {display:none}
+body.lampa_view .minimal-episode-summary__head {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.25em .75em;margin-bottom:.3em}
+body.lampa_view .minimal-episode-summary__head h3 {margin:0;font-size:1.16em}
+body.lampa_view .minimal-detail-identity>.minimal-detail-episode-summary {width:100%;margin-top:.65em}
 body.lampa_view .minimal-episode-counts {display:flex;flex-wrap:wrap;gap:.2em .9em;color:var(--pt-muted)}
 body.lampa_view .minimal-episode-counts strong {color:var(--pt-text);font-weight:650}
 body.lampa_view .minimal-episode-schedule,
@@ -1347,8 +1357,17 @@ body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction__ico
 body.lampa_view .minimal-detail-header .minimal-detail-facts {align-self:start}
 body.lampa_view .minimal-detail-header .minimal-detail-facts>div {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);margin:.56em 0;line-height:1.28}
 body.lampa_view .minimal-detail-header .minimal-detail-facts>div>span:last-child {min-width:0;text-align:end;overflow-wrap:anywhere}
-body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal-detail-cast)) {grid-template-columns:minmax(0,1fr)}
-body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal-detail-cast))>.minimal-detail-facts {grid-column:1;max-width:40em}
+body.lampa_view .minimal-detail-header>.minimal-detail-columns {gap:var(--pt-detail-row-gap) 1em}
+body.lampa_view .minimal-detail-columns>.minimal-detail-cast:empty {display:none}
+body.lampa_view .minimal-detail-columns>.minimal-detail-cast:has(>.minimal-cast-native[hidden]) {display:none}
+body.lampa_view .minimal-detail-columns>.minimal-detail-screenshots {grid-column:1/-1;grid-row:2;width:100%!important;max-width:100%;min-width:0;margin:0}
+body.lampa_view .minimal-detail-columns:not(.minimal-detail-side-panels)>.minimal-detail-screenshots {margin-top:var(--pt-detail-row-gap)}
+body.lampa_view .minimal-detail-columns:not(.minimal-detail-side-panels)>.minimal-detail-facts {grid-column:1;grid-row:auto}
+body.lampa_view .minimal-detail-side-panels>.minimal-detail-facts {grid-column:1/-1}
+body.lampa_view .minimal-detail-side-panels:has(>.minimal-detail-cast>.minimal-cast-native:not([hidden]))>.minimal-detail-facts {grid-column:2}
+body.lampa_view .minimal-detail-side-panels>.minimal-detail-episode-summary {grid-column:1/-1;grid-row:2;width:100%;align-content:start;padding:.8em 1em}
+body.lampa_view .minimal-detail-side-panels:has(>.minimal-detail-screenshots:not([hidden]))>.minimal-detail-episode-summary {grid-column:2}
+body.lampa_view .minimal-detail-side-panels:has(>.minimal-detail-episode-summary :is(.minimal-episode-counts,.minimal-episode-schedule,.minimal-detail-watch-status:not([hidden])))>.minimal-detail-screenshots {grid-column:1}
 body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-height:max(48px,2.55em)}
 @media(min-width:901px) and (min-height:900px){
  body.lampa_view.pt-desktop .minimal-detail-page {--pt-detail-row-gap:max(40px,2em);--pt-detail-opening-reserve:clamp(24px,2.2vh,30px)}
@@ -1362,35 +1381,18 @@ body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-heig
  body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-with-gallery>.minimal-detail-header.minimal-detail-backdrop {padding-bottom:0}
  body.lampa_view.pt-full.pt-tv:not(.card--no-cover) .minimal-detail-with-gallery>.minimal-detail-header.minimal-detail-backdrop {padding-bottom:0}
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {flex:1;max-width:none}
- body.lampa_view .minimal-detail-header .minimal-detail-schedule {flex:0 1 auto;max-width:min(43%,32em)}
- body.lampa_view .minimal-detail-side-facts {
-  --pt-facts-page-width:var(--pt-detail-width,90%);--pt-facts-aside-width:clamp(15em,25vw,29em);--pt-facts-gutter:1em;
- }
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-columns {
-  grid-template-columns:minmax(0,1fr) var(--pt-facts-aside-width);gap:var(--pt-facts-gutter);
- }
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-columns>.minimal-detail-facts {
-  position:absolute;inset:auto;top:var(--pt-facts-top,0px);inset-inline-end:0;width:var(--pt-facts-aside-width);height:var(--pt-facts-height);
-  max-width:none;grid-area:auto;overflow:auto;overscroll-behavior:contain;
- }
- body.lampa_view .minimal-detail-facts.selector:is(.focus,:focus-visible) {outline:1px solid var(--pt-accent);outline-offset:-2px}
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>:is(.minimal-detail-screenshots,.minimal-anime-franchise) {
-  box-sizing:border-box;width:calc(var(--pt-facts-page-width) - var(--pt-facts-aside-width) - var(--pt-facts-gutter))!important;
-  max-width:none!important;margin-inline-start:calc((100% - var(--pt-facts-page-width))/2);margin-inline-end:0;
- }
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-screenshots {
+ body.lampa_view .minimal-detail-summary>.minimal-detail-schedule {flex:0 1 auto;max-width:min(43%,32em)}
+ body.lampa_view .minimal-detail-header>.minimal-detail-side-panels {grid-template-columns:minmax(0,1fr) clamp(15em,25vw,29em)}
+ body.lampa_view .minimal-detail-side-panels>.minimal-detail-screenshots {
   padding:.7em 1em;
   background:var(--pt-glass-sheen,none),var(--pt-panel);border:1px solid var(--pt-glass-border,var(--pt-line));border-radius:.8em;
  }
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-frames-only {margin:0}
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-columns>.minimal-detail-cast {align-self:start}
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts .minimal-detail-cast>.minimal-cast-native {padding:.6em .8em}
- body.lampa_view.pt-desktop .minimal-detail-side-facts .minimal-detail-cast>.minimal-cast-native {padding-inline:1em}
- body.lampa_view.pt-desktop .minimal-detail-side-facts .minimal-cast-native :is(.items-line__head,.scroll--horizontal>.scroll__content) {padding-inline:0}
- body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts .minimal-cast-native .full-person {gap:.4em}
+ body.lampa_view .minimal-detail-side-panels .minimal-detail-cast>.minimal-cast-native {padding:.6em 1em}
+ body.lampa_view .minimal-detail-side-panels .minimal-cast-native :is(.items-line__head,.scroll--horizontal>.scroll__content) {padding-inline:0}
+ body.lampa_view .minimal-detail-side-panels .minimal-cast-native .full-person {gap:.4em}
  body.lampa_view:not(.pt-mobile) .minimal-detail-header .minimal-cast-native .full-person__photo {width:4em;height:4em}
  body.lampa_view:not(.pt-mobile) .minimal-detail-header .minimal-detail-heading {font-size:clamp(1.3em,2.4vw,2em);margin-bottom:.28em}
- body.lampa_view.pt-desktop .minimal-detail-side-facts .minimal-comments-native+.minimal-suggestions-choice {margin-top:0}
+ body.lampa_view.pt-desktop .minimal-detail-page .minimal-comments-native+.minimal-suggestions-choice {margin-top:0}
 }
 @media(max-width:900px){
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {width:100%;max-width:100%}
@@ -1441,8 +1443,8 @@ body.lampa_view .minimal-franchise-menu .selectbox__layer {backdrop-filter:none}
 /* Detail content shares the header edge; discovery rows start after a clear break. */
 body.lampa_view .minimal-detail-suggestions {box-sizing:border-box;width:90%!important;max-width:90%!important;margin:0 auto var(--pt-section-gap);--minimal-poster-gutter:0px!important}
 body.lampa_view .minimal-detail-suggestions--first {padding-top:var(--pt-section-gap)}
-/* Separate complete sections, including whichever header column is taller. */
-body.lampa_view.pt-desktop .minimal-detail-screenshots {margin-top:2.5em}
+/* Preserve standalone gallery spacing; embedded galleries use the grid gap. */
+body.lampa_view.pt-desktop .minimal-detail-page>.minimal-detail-screenshots {margin-top:2.5em}
 body.lampa_view .minimal-suggestions-choice {padding-top:0}
 body.lampa_view.pt-desktop .minimal-comments-native+.minimal-suggestions-choice {margin-top:1.4em}
 body.lampa_view .mapping--grid>.card {padding-bottom:.6em}
