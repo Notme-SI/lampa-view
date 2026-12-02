@@ -753,7 +753,7 @@ if (!ROOT.LampaView) {
     if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name==='source' || event.name==='language')trimSections();if(event.name==='lampa_view_enabled'){setTheme();trimSections();}});
     const menu=document.querySelector('.menu');
     if(menu && ROOT.MutationObserver)new ROOT.MutationObserver(trimSections).observe(menu,{childList:true,subtree:true});
-    quality(L,$,artwork.prepareCataloguePoster);cacheSettings(L);
+    const detailQuality=quality(L,$,artwork.prepareCataloguePoster);cacheSettings(L);
     if(L.Api && L.Api.sources && L.Utils && L.Utils.createInstance && L.Maker){
       installTrakt(L);
       P.kinoCatalogue=kinoCatalogue(L,P.kinoapi);const anime=shikimori(L);shikimoriPosters(L,anime);collections(L,anime,P.kinoapi,P.kinoCatalogue);catalogueBrowser(L,artwork.warmCataloguePosters);projectBrowser(L);
@@ -812,7 +812,7 @@ if (!ROOT.LampaView) {
     ROOT.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(layout,180);});
     const fill=fillRows(L,()=>yes('lampa_view_enabled'));
     catalogueScroll(L,()=>yes('lampa_view_enabled'),artwork.prepareCataloguePoster);
-    on('full',event=>{full(event);if(yes('lampa_view_enabled')){detail(L,event,loadLogo,calendarIcon);if(event.type==='build' && ['persons','discuss'].includes(event.name) && event.item)fill.track(event.item,event.data);}}); on('line',event=>{hero(event);fill(event);});
+    on('full',event=>{full(event);if(yes('lampa_view_enabled')){detail(L,event,loadLogo,calendarIcon,detailQuality);if(event.type==='build' && ['persons','discuss'].includes(event.name) && event.item)fill.track(event.item,event.data);}}); on('line',event=>{hero(event);fill(event);});
     function visibleDetail(){
       const active=L.Activity.active() || {},activity=active.activity,link=activity && activity.component;
       if(active.component!=='full' || !link || !link.props || typeof link.props.all!=='function')return;
@@ -823,7 +823,7 @@ if (!ROOT.LampaView) {
       // Extensions can arrive after the cached full-page response, including
       // on Safari. Replay decoration from native props without refetching it.
       (link.items || []).forEach((item,index)=>{const row=(link.rows || [])[index],name=Array.isArray(row)?row[0]:row;if(name==='persons' || name==='discuss'){const value=Array.isArray(row)?row[1]:data;detail(L,{type:'build',name,item,data:value,body},loadLogo);fill.track(item,value);}});
-      detail(L,{type:'complite',object:active,data,body,link},loadLogo,calendarIcon);
+      detail(L,{type:'complite',object:active,data,body,link},loadLogo,calendarIcon,detailQuality);
     }
     function visibleHero(){
       const active=L.Activity.active() || {},activity=active.activity,link=activity && activity.component;

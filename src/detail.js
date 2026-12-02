@@ -59,7 +59,7 @@ function moveTechnicalDetails(L,card,right){
  const supplied=card.release_quality || card.quality;
  if(!quality && (typeof supplied==='string' || typeof supplied==='number'))quality=String(supplied).trim();
  const releaseType=releaseTypeLabel(card.release_quality) || releaseTypeLabel(quality);
- return {duration,quality:releaseType || quality.toUpperCase(),releaseType};
+ return {duration,quality:releaseType || quality.toUpperCase()};
 }
 const isSeries=card=>card.media_type!=='movie' && !!(card.media_type==='tv' || card.name || card.original_name || card.first_air_date || card.number_of_seasons);
 const positiveCount=value=>Number.isSafeInteger(Number(value)) && Number(value)>0?Number(value):0;
@@ -111,7 +111,7 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  badge.appendChild(icon);badge.appendChild(copy);
  anchor.appendChild(badge);
 }
-function arrangeDetailHeader(L,right,card,book,calendarIcon,{duration,releaseType},series){
+function arrangeDetailHeader(L,right,card,book,calendarIcon,duration,series,quality){
  const head=right.querySelector('.full-start-new__head'),counts=right.querySelector('.full-start-new__details');
  const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)'),overview=right.querySelector('.minimal-overview-action');
  if(head){
@@ -134,11 +134,11 @@ function arrangeDetailHeader(L,right,card,book,calendarIcon,{duration,releaseTyp
  }
  if(ratings){
   if(!Number(card.vote_average))ratings.querySelector('.rate--tmdb')?.classList.add('hide');
-  if(releaseType){
+  if(quality){
    const badge=document.createElement('div');
-   badge.className='minimal-detail-release-quality';
-   badge.textContent=releaseType;
-   badge.setAttribute('aria-label',lampaViewText('Тип релиза')+': '+releaseType);
+   badge.className='minimal-detail-quality';
+   badge.textContent=quality;
+   badge.setAttribute('aria-label',lampaViewText('Качество доступного релиза')+': '+quality);
    ratings.appendChild(badge);
   }
   if(head)head.after(ratings);
@@ -186,7 +186,7 @@ function fitDetailFacts(start,columns,facts,link){
  const wide=window.matchMedia('(min-width: 901px)');
  const rendered=link?.scroll?.render(true),viewport=rendered?.nodeType?rendered:rendered?.[0];
  const visual=window.visualViewport;
- let frame=0,frames;
+ let frame=0,observedGallery;
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit);};
  const resize=window.ResizeObserver?new ResizeObserver(schedule):null;
  const setOverflow=overflow=>{
@@ -211,24 +211,29 @@ function fitDetailFacts(start,columns,facts,link){
   frame=0;
   if(!start.isConnected)return;
   const cast=columns.querySelector('.minimal-detail-cast>.minimal-cast-native');
-  const gallery=Array.from(page.children).find(row=>row.matches('.minimal-detail-screenshots:not([hidden])'));
-  if(gallery!==frames){
-   if(frames)resize?.unobserve(frames);
+  const gallery=Array.from(page.children).find(row=>row.matches('.minimal-detail-screenshots'));
+  if(gallery!==observedGallery){
+   if(observedGallery)resize?.unobserve(observedGallery);
    if(gallery)resize?.observe(gallery);
-   frames=gallery;
+   observedGallery=gallery;
   }
+  const frames=gallery && !gallery.hidden?gallery:null;
   const first=cast || frames,last=frames || cast;
   const side=!!first && wide.matches && !document.body.classList.contains('pt-mobile');
   page.classList.toggle('minimal-detail-side-facts',side);
   page.classList.toggle('minimal-detail-with-gallery',!!frames);
   columns.classList.toggle('minimal-detail-frames-only',side && !cast);
-  if(side && cast && frames && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
-   // Fit the unscrolled opening layout to the native clipping boundary.
+  if(wide.matches && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
+   // Use actual visual displacement. The host's position is a cached target;
+   // it can differ during native scrolling, restoration and CSS transitions.
    const clip=viewport.getBoundingClientRect(),header=start.getBoundingClientRect();
    const scale=clip.height/(viewport.offsetHeight || clip.height) || 1;
    const bottom=Math.min(clip.top+(viewport.clientTop+viewport.clientHeight)*scale,visual?visual.offsetTop+visual.height:innerHeight);
-   const openingTop=header.top+Math.abs(link.scroll.position())*scale;
-   const span=Math.max(0,(frames.getBoundingClientRect().bottom-header.bottom)/scale);
+   const transform=getComputedStyle(page).transform;
+   const matrix=transform.match(/^matrix(?:3d)?\((.*)\)$/)?.[1].split(',') || [];
+   const shift=Number(matrix[matrix.length===16?13:5]) || 0;
+   const openingTop=header.top+(viewport.scrollTop-shift)*scale;
+   const span=frames?Math.max(0,(frames.getBoundingClientRect().bottom-header.bottom)/scale):0;
    const budget=Math.max(0,Math.floor((bottom-openingTop)/scale-span))+'px';
    if(start.style.getPropertyValue('--pt-detail-opening-budget')!==budget)
     start.style.setProperty('--pt-detail-opening-budget',budget);
@@ -290,7 +295,7 @@ function restoreDetailRows(L,link,data){
  // moves both rows and controller items together once they are constructed.
  if(missing.length)link.rows.splice(link.items.length,0,...missing);
 }
-export default function detail(L,event,loadLogo,calendarIcon){
+export default function detail(L,event,loadLogo,calendarIcon,readQuality){
  if(event && event.type==='options' && event.link && event.options){
   const render=event.link.render(true),root=render && (render.nodeType?render:render[0]);
   const card=event.link.card || L.Activity.active()?.card;
@@ -365,7 +370,8 @@ export default function detail(L,event,loadLogo,calendarIcon){
   }
   watchActions(L,body,card,event.link,series);
  }
- arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical,series);
+ const quality=readQuality?.(card,event.object?.card,event.object?.source,series);
+ arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series,quality);
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);

@@ -4,7 +4,7 @@ import {isAnime} from './metadata.js';
 import cardInfo,{releaseYear} from './card-info.js';
 import {seriesName} from './shikimori-match.js';
 import {animeReleaseMatches,qualityCacheKey} from './anime-release.js';
-import onlineQuality,{qualityLabel} from './online-quality.js';
+import onlineQuality,{qualityLabel,releaseTypeLabel} from './online-quality.js';
 import cacheControl from './cache-control.js';
 import badgeLayout from './badge-layout.js';
 import flag from './storage-flag.js';
@@ -17,7 +17,7 @@ import {mobileGridFit} from './poster-size.js';
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
   const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node)),badges=badgeLayout(status);
-  const cache=new Map(),pending=new Map(),queue=[],tracked=new Map(),nodes=new WeakMap(),visible=new Set(),deferred=new Set(),releases=new Map(),overflow=new Set(),retries=new Set(),remembered=new WeakSet();let running=0,timer,saveTimer,generation=0;
+  const cache=new Map(),pending=new Map(),queue=[],tracked=new Map(),nodes=new WeakMap(),visible=new Set(),deferred=new Set(),releases=new Map(),overflow=new Set(),retries=new Set(),remembered=new WeakSet();let running=0,timer,saveTimer,generation=0,painted=new WeakMap();
   const historyNodes=new WeakSet(),historyCards=new Map(),grades=historyQuality(L,key=>{
     for(const [node,card] of historyCards)if(card.key===key && activeCard(node))schedule(card.item);
   });
@@ -61,6 +61,7 @@ export default function quality(L,$,preparePoster){
   }
   const norm=s=>String(s || '').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9\u3040-\u30ff\u3400-\u9fff]/g,'');
   const label=qualityLabel;
+  const metadataQuality=data=>label(data.quality) || label(data.release_quality);
   function paintCaption(node,data){
     const title=node.querySelector('.card__title'),text=data.title || data.name || '';
     if(title && text && title.textContent!==text)title.textContent=text;
@@ -83,7 +84,7 @@ export default function quality(L,$,preparePoster){
       else title.style.removeProperty('--pt-caption-line');
     }
   }
-  function paint(node,q){
+  function paint(node,q,identity){
     if(!q || !activeCard(node))return;
     if(scrollingCard(node) && !preparingCard(node)){const item=tracked.get(node);if(item)schedule(item);return;}
     const view=node.querySelector('.card__view');if(!view)return;
@@ -93,6 +94,8 @@ export default function quality(L,$,preparePoster){
     let badge=view.querySelector('.pt-quality');
     if(!badge){badge=document.createElement('span');badge.className='pt-quality';view.appendChild(badge);}
     if(badge.textContent!==q)badge.textContent=q;
+    const data=tracked.get(node)?.data;
+    if(data){if(identity)painted.set(data,{identity,q});else painted.delete(data);}
     const title=lampaViewText("Качество доступного релиза");if(badge.title!==title)badge.title=title;
     badges.schedule(node);
   }
@@ -116,7 +119,7 @@ export default function quality(L,$,preparePoster){
           // catalogue cache can also group display aliases, so do not promote them.
           if(job.identity && verifiedRelease && (q || job.history))grades.set(job.identity,q);
           const quality=job.history?grades.get(job.identity)?.q:q;
-          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.key===job.identity)paint(node,quality);});
+          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.key===job.identity)paint(node,quality,verifiedRelease?job.identity:'');});
         }
         drain();
         const next=overflow.values().next().value;if(next){overflow.delete(next);schedule(next);}
@@ -211,13 +214,13 @@ export default function quality(L,$,preparePoster){
     const history=Boolean(savedCard(node)),identity=historyQualityKey(data,tv);
     node.classList.toggle('pt-saved-quality',history);
     if(history)historyCards.set(node,{key:identity,item});
-    const native=label(data.quality) || label(data.release_quality);
+    const native=metadataQuality(data);
     const confirmed=native || label(node.querySelector('.card__quality')?.textContent);
-    if(confirmed){if(!history)grades.set(identity,confirmed);paint(node,confirmed);return;}
+    if(confirmed){if(!history)grades.set(identity,confirmed);paint(node,confirmed,identity);return;}
     const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+identity:qualityCacheKey(data,tv);
     if(history){
       const saved=grades.get(identity);
-      if(saved?.q){paint(node,saved.q);return;}
+      if(saved?.q){paint(node,saved.q,identity);return;}
       if(node.classList.contains('pt-has-quality')){
         node.querySelector('.pt-quality')?.remove();node.classList.remove('pt-has-quality');badges.schedule(node);
       }
@@ -422,5 +425,15 @@ export default function quality(L,$,preparePoster){
   },true);
   window.addEventListener('resize',revisit);
   document.addEventListener('minimal:interface-size',revisit);
-  cacheControl(L).register('quality',()=>{generation++;clearTimeout(saveTimer);pending.forEach(job=>{if(job.cancel)job.cancel();if(job.request && job.request.clear)job.request.clear();});cache.clear();grades.clear();pending.clear();queue.length=0;overflow.clear();retries.clear();running=0;if(L.Storage && L.Storage.set)writeCache(L,storage,[]);for(const [node] of tracked){node.querySelectorAll('.pt-quality').forEach(b=>b.remove());node.classList.remove('pt-has-quality');}revisit();});
+  cacheControl(L).register('quality',()=>{generation++;clearTimeout(saveTimer);pending.forEach(job=>{if(job.cancel)job.cancel();if(job.request && job.request.clear)job.request.clear();});cache.clear();grades.clear();painted=new WeakMap();pending.clear();queue.length=0;overflow.clear();retries.clear();running=0;if(L.Storage && L.Storage.set)writeCache(L,storage,[]);for(const [node] of tracked){node.querySelectorAll('.pt-quality').forEach(b=>b.remove());node.classList.remove('pt-has-quality');}revisit();});
+  // The full page reads the poster's selection or already known quality. It
+  // does not join the parser queue or promote the catalogue's name-based cache.
+  return (card,entry,source,tv)=>{
+    const identity=historyQualityKey({...card,source:card.source || source},tv);
+    if(!identity)return '';
+    const key=entry && historyQualityKey({...entry,source:entry.source || source},tv);
+    const poster=entry && painted.get(entry);
+    return [poster?.identity===identity?poster.q:'',key===identity?metadataQuality(entry):'',grades.get(identity)?.q,metadataQuality(card)]
+      .find(q=>q && !releaseTypeLabel(q)) || '';
+  };
 }

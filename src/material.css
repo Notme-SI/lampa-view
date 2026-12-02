@@ -34,7 +34,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settin
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal__content,.extensions,.main-search .search,.settings-input--free,.pt-unified-input,.navigation-bar__body),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left,
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .head .head__body,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-episode-summary::before {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-episode-summary {
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings,.selectbox,.modal,.settings-input) :is(.scroll,.scroll__content,.scroll__body,.settings__body,.selectbox__body) {background:transparent!important}
@@ -56,7 +56,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.full-start__button
  box-shadow:var(--pt-glass-edge)!important;
 }
 /* Detail controls sit over artwork; use the same material as the top bar. */
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-release-quality,.full-start-new__reactions .reaction):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-quality,.full-start-new__reactions .reaction):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)) {
  background:var(--pt-header-glass)!important;
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
