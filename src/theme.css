@@ -558,6 +558,9 @@ body.lampa_view .minimal-detail-header .full-start-new__rate-line>* {margin:0!im
 body.lampa_view .minimal-detail-header .full-start__rate,body.lampa_view .minimal-detail-header .full-start__pg,body.lampa_view .minimal-detail-header .full-start__status,body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction {box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:2.3em;padding:.45em .7em;font-size:1em;line-height:1.1;border:1px solid var(--pt-line);border-radius:.45em;background:rgba(0,0,0,.36);color:#dbdde2;box-shadow:none}
 body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction--voted {background-color:rgba(255,255,255,.3)}
 body.lampa_view .minimal-detail-header .full-start__rate>div {width:auto;height:auto;padding:0;background:transparent}
+body.lampa_view .minimal-detail-header :is(.rate--tmdb,.rate--imdb,.rate--kp) {align-items:baseline}
+body.lampa_view .minimal-detail-header :is(.rate--tmdb,.rate--imdb,.rate--kp)>div:first-child {display:block}
+body.lampa_view .minimal-detail-header :is(.rate--tmdb,.rate--imdb,.rate--kp)>div:last-child {font-size:.78em}
 /* A stable card box keeps remote geometry intact; only the artwork moves. */
 body.lampa_view .card__view {transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease!important;-webkit-transition:-webkit-transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease!important;transform-origin:center}
 body.lampa_view .card:is(.focus,.hover) .card__view {animation:none!important;-webkit-animation:none!important}
@@ -1292,16 +1295,28 @@ body.lampa_view .minimal-detail-schedule {min-width:0;max-width:100%}
 body.lampa_view .minimal-detail-schedule:not(:has(>:not([hidden]))),
 body.lampa_view .minimal-detail-summary:not(:has(.minimal-overview-action,.minimal-detail-schedule>:not([hidden]))) {display:none}
 body.lampa_view .minimal-detail-episode-summary {
- display:grid;gap:.28em;width:fit-content;padding:.52em .67em;box-sizing:border-box;
+ position:relative;isolation:isolate;display:grid;gap:.28em;width:fit-content;padding:.52em .67em;box-sizing:border-box;
  border:1px solid var(--pt-glass-border,var(--pt-line));border-radius:.85em;
+ color:var(--pt-text);font-size:.84em;line-height:1.4;font-variant-numeric:tabular-nums;
+}
+body.lampa_view .minimal-detail-episode-summary::before {
+ content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
  background:var(--pt-glass-sheen,linear-gradient(125deg,var(--pt-dim),transparent)),var(--pt-panel);
- box-shadow:var(--pt-glass-edge,none);color:var(--pt-text);font-size:.84em;line-height:1.4;font-variant-numeric:tabular-nums;
+ box-shadow:var(--pt-glass-edge,none);
 }
 body.lampa_view .minimal-episode-counts {display:flex;flex-wrap:wrap;gap:.2em .9em;color:var(--pt-muted)}
 body.lampa_view .minimal-episode-counts strong {color:var(--pt-text);font-weight:650}
 body.lampa_view .minimal-episode-schedule,
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
  display:grid;grid-template-columns:1em minmax(0,1fr);align-items:start;gap:.4em;
+}
+body.lampa_view[data-lampa-theme] .minimal-detail-header .minimal-detail-episode-summary
+ .minimal-detail-watch-chip:is(.focus,.hover,:hover,:focus-visible) {
+ outline:none!important;background:var(--pt-row-focus)!important;
+}
+body.lampa_view[data-lampa-theme] .minimal-detail-header .minimal-detail-episode-summary
+ .minimal-detail-watch-chip:is(.focus,:focus-visible) {
+ box-shadow:inset 0 0 0 1px var(--pt-row-edge,var(--pt-accent))!important;
 }
 body.lampa_view .minimal-episode-summary__copy {display:flex;align-items:baseline;flex-wrap:wrap;gap:.05em .5em;min-width:0;overflow-wrap:anywhere}
 body.lampa_view .minimal-episode-summary__copy strong {font-weight:650}
@@ -1354,6 +1369,8 @@ body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-heig
  body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-frames-only {margin:0}
  body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-columns>.minimal-detail-cast {align-self:start}
  body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts .minimal-detail-cast>.minimal-cast-native {padding:.6em .8em}
+ body.lampa_view.pt-desktop .minimal-detail-side-facts .minimal-detail-cast>.minimal-cast-native {padding-inline:1em}
+ body.lampa_view.pt-desktop .minimal-detail-side-facts .minimal-cast-native :is(.items-line__head,.scroll--horizontal>.scroll__content) {padding-inline:0}
  body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts .minimal-cast-native .full-person {gap:.4em}
  body.lampa_view:not(.pt-mobile) .minimal-detail-header .minimal-cast-native .full-person__photo {width:4em;height:4em}
  body.lampa_view:not(.pt-mobile) .minimal-detail-header .minimal-detail-heading {font-size:clamp(1.3em,2.4vw,2em);margin-bottom:.28em}

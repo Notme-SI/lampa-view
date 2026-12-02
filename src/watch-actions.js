@@ -108,7 +108,7 @@ export function watchActions(L,root,card,link,episodeSummary){
   const percent=summary.resume && summary.percent>0?Math.round(summary.percent):0;
   const value=episodeSummary?summary.number:summary.resume?(summary.number || lampaViewText('Просмотр')):summary.label;
   const detail=percent?[percent+'%',summary.time].filter(Boolean).join(' · '):
-   episodeSummary && summary.complete?(summary.complete==='season'?summary.label:lampaViewText('Просмотрено')):'';
+   episodeSummary && summary.complete==='season'?summary.label:'';
   const signature=JSON.stringify([value,detail]);
   if(signature===rendered)return;
   rendered=signature;
