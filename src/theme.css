@@ -415,7 +415,7 @@ body.lampa_view.pt-desktop:not(.pt-safari) .minimal-detail-header>.full-start-ne
 body.lampa_view:not(.pt-mobile):not(.card--no-cover) .minimal-detail-header>.minimal-detail-columns {margin-top:clamp(1.5em,3.6vh,2.8em)}
 body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop {
  --pt-detail-art-floor:calc(100vh - .75em);
- display:flex;flex-direction:column;min-height:var(--pt-detail-art-floor);padding-bottom:.5em;
+ display:flex;flex-direction:column;min-height:0;padding-bottom:.5em;
 }
 body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop>.full-start-new__body {
  flex-shrink:0;min-height:0;padding-top:1.5em;
@@ -1245,7 +1245,7 @@ body.lampa_view .minimal-detail-screenshots .mapping--line>.full-episode {margin
 body.lampa_view .minimal-detail-screenshots .full-episode__img {padding-bottom:56.25%;overflow:hidden}
 body.lampa_view .minimal-detail-screenshots .full-episode__img img {object-fit:cover}
 body.lampa_view .minimal-detail-screenshots[hidden] {display:none!important}
-body.lampa_view .minimal-detail-with-gallery {--pt-detail-row-gap:clamp(12px,1.15vw,22px)}
+body.lampa_view .minimal-detail-page {--pt-detail-row-gap:clamp(12px,1.15vw,22px)}
 body.lampa_view.pt-full .minimal-detail-with-gallery>.minimal-detail-header {padding-bottom:0}
 body.lampa_view.pt-mobile .minimal-detail-with-gallery .minimal-detail-facts {margin-bottom:0}
 body.lampa_view .scroll__body.minimal-detail-with-gallery>.minimal-detail-screenshots {margin-top:var(--pt-detail-row-gap);margin-bottom:0}
@@ -1346,12 +1346,15 @@ body.lampa_view .minimal-detail-header .minimal-detail-facts>div>span:last-child
 body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal-detail-cast)) {grid-template-columns:minmax(0,1fr)}
 body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal-detail-cast))>.minimal-detail-facts {grid-column:1;max-width:40em}
 body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-height:max(48px,2.55em)}
-@media(min-width:901px){
- body.lampa_view.pt-desktop .minimal-detail-with-gallery {--pt-detail-row-gap:max(40px,2em);--pt-detail-opening-reserve:clamp(24px,2.2vh,30px)}
+@media(min-width:901px) and (min-height:900px){
+ body.lampa_view.pt-desktop .minimal-detail-page {--pt-detail-row-gap:max(40px,2em);--pt-detail-opening-reserve:clamp(24px,2.2vh,30px)}
  body.lampa_view.pt-full.pt-desktop .minimal-detail-header,
  body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop {
-  min-height:max(0px,calc(var(--pt-detail-opening-budget, 100vh) - var(--pt-detail-opening-reserve,0px)));
+  min-height:max(0px,calc(var(--pt-detail-opening-budget,100vh) - var(--pt-detail-opening-reserve)));
  }
+ body.lampa_view.pt-desktop .minimal-detail-header~.minimal-comments-native {margin-top:var(--pt-detail-row-gap)}
+}
+@media(min-width:901px){
  body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-with-gallery>.minimal-detail-header.minimal-detail-backdrop {padding-bottom:0}
  body.lampa_view.pt-full.pt-tv:not(.card--no-cover) .minimal-detail-with-gallery>.minimal-detail-header.minimal-detail-backdrop {padding-bottom:0}
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {flex:1;max-width:none}

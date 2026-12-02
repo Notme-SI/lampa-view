@@ -33,10 +33,11 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settin
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal__content,.extensions,.main-search .search,.settings-input--free,.pt-unified-input,.navigation-bar__body),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .head .head__body,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-episode-summary {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .head .head__body {
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
+/* Small type stays on a flat tinted surface while the artwork repaints. */
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-episode-summary {background:rgb(var(--pt-material-rgb,30,30,30))}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings,.selectbox,.modal,.settings-input) :is(.scroll,.scroll__content,.scroll__body,.settings__body,.selectbox__body) {background:transparent!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings-input--free,.pt-unified-input) .settings-input__content {background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions__item,.extensions__block-add,.extensions__item-icon,.extensions__item-status,.settings-input__input,.settings-input__links) {background:var(--pt-glass-button)!important;border-color:var(--pt-glass-border)!important}
