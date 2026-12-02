@@ -1,17 +1,22 @@
 // Adapted from the metadata-quality fallback in card_overlay.js. The configured
 // Lampac performs provider authentication; no third-party API tokens are bundled.
-export function qualityLabel(value){
+export function releaseTypeLabel(value){
  const text=String(value || '');
  if(/(^|\W)(?:hd)?cam(?:rip)?(\W|$)/i.test(text))return 'CAM';
  if(/(^|\W)(?:hd)?ts(?:rip)?(\W|$)/i.test(text))return 'TS';
- if(/2160|\b4k\b|uhd/i.test(text))return '4K';
- if(/1080|fhd/i.test(text))return '1080p';
- if(/720|\bhd\b/i.test(text))return '720p';
- if(/480|360|\bsd\b/i.test(text))return 'SD';
  if(/web[ .-]?dl/i.test(text))return 'WEB-DL';
  if(/bd[ .-]?rip|blu[ .-]?ray/i.test(text))return 'BDRip';
  if(/web[ .-]?rip/i.test(text))return 'WEBRip';
  return '';
+}
+export function qualityLabel(value){
+ const text=String(value || ''),type=releaseTypeLabel(value);
+ if(type==='CAM' || type==='TS')return type;
+ if(/2160|\b4k\b|uhd/i.test(text))return '4K';
+ if(/1080|fhd/i.test(text))return '1080p';
+ if(/720|\bhd\b/i.test(text))return '720p';
+ if(/480|360|\bsd\b/i.test(text))return 'SD';
+ return type;
 }
 const rank={CAM:1,TS:2,SD:3,WEBRip:4,BDRip:5,'WEB-DL':6,'720p':7,'1080p':8,'4K':9};
 export function providerQuality(json){

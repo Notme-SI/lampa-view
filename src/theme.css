@@ -556,7 +556,8 @@ body.lampa_view .minimal-aninet-popularity svg {display:block;width:17px;height:
 /* Shared transparent badges: ratings, age, status and reactions. */
 body.lampa_view .minimal-detail-header .full-start-new__rate-line {display:flex;align-items:center;flex-wrap:wrap;gap:.5em;margin-bottom:.85em;font-size:.8em}
 body.lampa_view .minimal-detail-header .full-start-new__rate-line>* {margin:0!important}
-body.lampa_view .minimal-detail-header .full-start__rate,body.lampa_view .minimal-detail-header .full-start__pg,body.lampa_view .minimal-detail-header .full-start__status,body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction {box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:2.3em;padding:.45em .7em;font-size:1em;line-height:1.1;border:1px solid var(--pt-line);border-radius:.45em;background:rgba(0,0,0,.36);color:#dbdde2;box-shadow:none}
+body.lampa_view .minimal-detail-header :is(.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-release-quality),
+body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction {box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:2.3em;padding:.45em .7em;font-size:1em;line-height:1.1;border:1px solid var(--pt-line);border-radius:.45em;background:rgba(0,0,0,.36);color:#dbdde2;box-shadow:none}
 body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction--voted {background-color:rgba(255,255,255,.3)}
 body.lampa_view .minimal-detail-header .full-start__rate>div {width:auto;height:auto;padding:0;background:transparent}
 body.lampa_view .minimal-detail-header :is(.rate--tmdb,.rate--imdb,.rate--kp) {align-items:baseline}
@@ -1244,6 +1245,11 @@ body.lampa_view .minimal-detail-screenshots .mapping--line>.full-episode {margin
 body.lampa_view .minimal-detail-screenshots .full-episode__img {padding-bottom:56.25%;overflow:hidden}
 body.lampa_view .minimal-detail-screenshots .full-episode__img img {object-fit:cover}
 body.lampa_view .minimal-detail-screenshots[hidden] {display:none!important}
+body.lampa_view .minimal-detail-with-gallery {--pt-detail-row-gap:clamp(12px,1.15vw,22px)}
+body.lampa_view.pt-full .minimal-detail-with-gallery>.minimal-detail-header {padding-bottom:0}
+body.lampa_view.pt-mobile .minimal-detail-with-gallery .minimal-detail-facts {margin-bottom:0}
+body.lampa_view .scroll__body.minimal-detail-with-gallery>.minimal-detail-screenshots {margin-top:var(--pt-detail-row-gap);margin-bottom:0}
+body.lampa_view .minimal-detail-with-gallery>.minimal-detail-screenshots~.minimal-comments-native {margin-top:var(--pt-detail-row-gap)}
 body.lampa_view.pt-rtl .minimal-detail-screenshots .mapping--line>.full-episode {margin-left:1em;margin-right:0}
 body.lampa_view .minimal-detail-screenshots .full-episode.focus::after {inset:0;border:2px solid var(--pt-text);border-radius:inherit}
 body.lampa_view .modal.minimal-frame-modal {display:flex;align-items:center;justify-content:center;padding:1em}
@@ -1346,9 +1352,12 @@ body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal
 body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal-detail-cast))>.minimal-detail-facts {grid-column:1;max-width:40em}
 body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-height:max(48px,2.55em)}
 @media(min-width:901px){
+ body.lampa_view.pt-desktop .minimal-detail-with-gallery {--pt-detail-row-gap:max(40px,2em);--pt-detail-opening-reserve:clamp(24px,2.2vh,30px)}
  body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop {
-  min-height:max(0px,calc(100vh - var(--pt-detail-gallery-span, .5em) - .25em));
+  min-height:max(0px,calc(var(--pt-detail-opening-budget, 100vh) - var(--pt-detail-opening-reserve,.75em)));
  }
+ body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-with-gallery>.minimal-detail-header.minimal-detail-backdrop {padding-bottom:0}
+ body.lampa_view.pt-full.pt-tv:not(.card--no-cover) .minimal-detail-with-gallery>.minimal-detail-header.minimal-detail-backdrop {padding-bottom:0}
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {flex:1;max-width:none}
  body.lampa_view .minimal-detail-header .minimal-detail-schedule {flex:0 1 auto;max-width:min(43%,32em)}
  body.lampa_view .minimal-detail-side-facts {
@@ -1367,7 +1376,7 @@ body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-heig
   max-width:none!important;margin-inline-start:calc((100% - var(--pt-facts-page-width))/2);margin-inline-end:0;
  }
  body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-screenshots {
-  margin-top:.55em;margin-bottom:.55em;padding:.7em 1em;
+  padding:.7em 1em;
   background:var(--pt-glass-sheen,none),var(--pt-panel);border:1px solid var(--pt-glass-border,var(--pt-line));border-radius:.8em;
  }
  body.lampa_view:not(.pt-mobile) .minimal-detail-side-facts>.minimal-detail-header>.minimal-detail-frames-only {margin:0}

@@ -56,7 +56,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.full-start__button
  box-shadow:var(--pt-glass-edge)!important;
 }
 /* Detail controls sit over artwork; use the same material as the top bar. */
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.full-start__rate,.full-start__pg,.full-start__status,.full-start-new__reactions .reaction):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-release-quality,.full-start-new__reactions .reaction):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)) {
  background:var(--pt-header-glass)!important;
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
@@ -66,9 +66,9 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header 
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header .full-start-new__reactions .reaction--voted {
  background:linear-gradient(#ffffff32,#ffffff32),var(--pt-header-glass)!important;
 }
-/* Actors, production facts and comments share the reading-pane material. Their
+/* Actors, stills, production facts and comments share the reading-pane material. Their
    common dark tint and edge stay visible even over a nearly black backdrop. */
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-comments-native,.person-start) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native,.person-start) {
  background:var(--pt-glass-sheen),var(--pt-panel)!important;border:1px solid var(--pt-glass-border);border-radius:1.5em;box-shadow:var(--pt-glass-edge);
  backdrop-filter:var(--pt-cast-glass-filter,var(--pt-glass-filter))!important;-webkit-backdrop-filter:var(--pt-cast-glass-filter,var(--pt-glass-filter))!important;
 }

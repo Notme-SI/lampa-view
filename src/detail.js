@@ -8,6 +8,7 @@ import comments,{prepareNativeComment} from './comments.js';
 import aniNetComments from './aninet-comments.js';
 import {artworkSize,logoSize,detailBackdrop,officialBanner} from './artwork.js';
 import {onlineButton,watchActions,showWatchState} from './watch-actions.js';
+import {releaseTypeLabel} from './online-quality.js';
 import {episodeCaption} from './series-status.js';
 import {prepareScreenshotRow,styleScreenshots,nextDetailEpisode,orderDetailSections,styleSuggestions,removeDetailRows} from './detail-gallery.js';
 import installSuggestions,{relevantSuggestions} from './detail-suggestions.js';
@@ -57,7 +58,8 @@ function moveTechnicalDetails(L,card,right){
  if(!duration && isFinite(minutes) && minutes>0){const total=Math.floor(minutes),hours=Math.floor(total/60);duration=(hours<10?'0':'')+hours+':'+(total%60<10?'0':'')+(total%60);}
  const supplied=card.release_quality || card.quality;
  if(!quality && (typeof supplied==='string' || typeof supplied==='number'))quality=String(supplied).trim();
- return {duration,quality:quality.toUpperCase()};
+ const releaseType=releaseTypeLabel(card.release_quality) || releaseTypeLabel(quality);
+ return {duration,quality:releaseType || quality.toUpperCase(),releaseType};
 }
 const isSeries=card=>card.media_type!=='movie' && !!(card.media_type==='tv' || card.name || card.original_name || card.first_air_date || card.number_of_seasons);
 const positiveCount=value=>Number.isSafeInteger(Number(value)) && Number(value)>0?Number(value):0;
@@ -109,7 +111,7 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  badge.appendChild(icon);badge.appendChild(copy);
  anchor.appendChild(badge);
 }
-function arrangeDetailHeader(L,right,card,book,calendarIcon,duration,series){
+function arrangeDetailHeader(L,right,card,book,calendarIcon,{duration,releaseType},series){
  const head=right.querySelector('.full-start-new__head'),counts=right.querySelector('.full-start-new__details');
  const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)'),overview=right.querySelector('.minimal-overview-action');
  if(head){
@@ -132,6 +134,13 @@ function arrangeDetailHeader(L,right,card,book,calendarIcon,duration,series){
  }
  if(ratings){
   if(!Number(card.vote_average))ratings.querySelector('.rate--tmdb')?.classList.add('hide');
+  if(releaseType){
+   const badge=document.createElement('div');
+   badge.className='minimal-detail-release-quality';
+   badge.textContent=releaseType;
+   badge.setAttribute('aria-label',lampaViewText('Тип релиза')+': '+releaseType);
+   ratings.appendChild(badge);
+  }
   if(head)head.after(ratings);
  }
  const summary=document.createElement('div'),schedule=document.createElement('div');
@@ -175,6 +184,8 @@ function fitDetailFacts(start,columns,facts,link){
  const page=start.parentElement;
  if(!page)return;
  const wide=window.matchMedia('(min-width: 901px)');
+ const rendered=link?.scroll?.render(true),viewport=rendered?.nodeType?rendered:rendered?.[0];
+ const visual=window.visualViewport;
  let frame=0,frames;
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit);};
  const resize=window.ResizeObserver?new ResizeObserver(schedule):null;
@@ -209,14 +220,19 @@ function fitDetailFacts(start,columns,facts,link){
   const first=cast || frames,last=frames || cast;
   const side=!!first && wide.matches && !document.body.classList.contains('pt-mobile');
   page.classList.toggle('minimal-detail-side-facts',side);
+  page.classList.toggle('minimal-detail-with-gallery',!!frames);
   columns.classList.toggle('minimal-detail-frames-only',side && !cast);
-  if(side && cast && frames){
-   // The gallery is a native sibling. Include its measured size in the
-   // opening layout without moving it into the header's focus collection.
-   const span=(frames.getBoundingClientRect().bottom-start.getBoundingClientRect().bottom)+'px';
-   if(start.style.getPropertyValue('--pt-detail-gallery-span')!==span)
-    start.style.setProperty('--pt-detail-gallery-span',span);
-  }else start.style.removeProperty('--pt-detail-gallery-span');
+  if(side && cast && frames && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
+   // Fit the unscrolled opening layout to the native clipping boundary.
+   const clip=viewport.getBoundingClientRect(),header=start.getBoundingClientRect();
+   const scale=clip.height/(viewport.offsetHeight || clip.height) || 1;
+   const bottom=Math.min(clip.top+(viewport.clientTop+viewport.clientHeight)*scale,visual?visual.offsetTop+visual.height:innerHeight);
+   const openingTop=header.top+Math.abs(link.scroll.position())*scale;
+   const span=Math.max(0,(frames.getBoundingClientRect().bottom-header.bottom)/scale);
+   const budget=Math.max(0,Math.floor((bottom-openingTop)/scale-span))+'px';
+   if(start.style.getPropertyValue('--pt-detail-opening-budget')!==budget)
+    start.style.setProperty('--pt-detail-opening-budget',budget);
+  }else start.style.removeProperty('--pt-detail-opening-budget');
   if(!side){setOverflow(false);return;}
   const origin=columns.getBoundingClientRect();
   const scale=origin.width/(columns.offsetWidth || origin.width) || 1;
@@ -228,14 +244,17 @@ function fitDetailFacts(start,columns,facts,link){
  }
  resize?.observe(start);
  resize?.observe(columns);
+ if(viewport)resize?.observe(viewport);
  const rows=window.MutationObserver?new MutationObserver(schedule):null;
  rows?.observe(page,{childList:true});
  rows?.observe(columns,{childList:true,subtree:true});
  window.addEventListener('resize',schedule);
+ visual?.addEventListener('resize',schedule);
  document.addEventListener('minimal:detail-layout',schedule);
  link?.use?.({onDestroy(){
   resize?.disconnect();rows?.disconnect();cancelAnimationFrame(frame);
   window.removeEventListener('resize',schedule);
+  visual?.removeEventListener('resize',schedule);
   document.removeEventListener('minimal:detail-layout',schedule);
  }});
  schedule();
@@ -346,7 +365,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
   }
   watchActions(L,body,card,event.link,series);
  }
- arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series);
+ arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical,series);
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
