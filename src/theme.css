@@ -445,7 +445,9 @@ body.lampa_view .minimal-detail-facts>.minimal-original-title {align-items:start
 body.lampa_view .minimal-detail-facts>.minimal-original-title>span:first-child {max-width:9em}
 body.lampa_view .minimal-detail-facts .minimal-title-action {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:end}
 body.lampa_view .minimal-detail-studio.selector {cursor:pointer;border-radius:.2em;outline:none;transition:filter .22s ease!important}
-body.lampa_view .minimal-detail-studio.selector.focus,body.lampa_view .minimal-detail-studio.selector:focus-visible {outline:none!important;border:0!important;box-shadow:none!important;filter:var(--pt-studio-tone,brightness(1)) drop-shadow(0 0 .25em var(--pt-accent)) drop-shadow(0 0 .65em var(--pt-accent))}
+body.lampa_view .minimal-detail-studio.selector:is(.focus,:focus-visible) {
+ outline:2px solid #fff!important;outline-offset:1px;border:0!important;box-shadow:0 0 0 4px #0a0a0a!important;
+}
 body.lampa_view .minimal-overview-full {white-space:pre-wrap;overflow-wrap:break-word;line-height:1.7}
 body.lampa_view .minimal-source-hidden {display:none!important}
 body.lampa_view .minimal-detail-facts>div>span {display:block}
@@ -647,7 +649,6 @@ body.lampa_view.pt-tv .settings-folder,body.lampa_view.pt-tv .settings-param {wi
 
 /* Compact TV badges and captions retain the existing poster geometry. */
 body.lampa_view .pt-hero__studio.selector {cursor:pointer;border-radius:.2em}
-body.lampa_view .pt-hero__studio.selector.focus,body.lampa_view .pt-hero__studio.selector:focus-visible {outline:none;box-shadow:0 0 0 2px var(--pt-accent);filter:var(--pt-studio-tone,brightness(1))}
 
 /* A native cast rail stays inside its grid cell at every scroll position. */
 body.lampa_view .minimal-detail-columns>.minimal-detail-cast {grid-column:1;grid-row:1;position:relative;display:flex;flex-direction:column;flex:1;min-width:0;max-width:100%;width:100%;box-sizing:border-box;overflow:hidden}
@@ -936,7 +937,6 @@ body.lampa_view .search-box {z-index:90!important;background:var(--pt-search-sur
 /* Keep hero focus inside its paint bounds, including keyboard and remote input. */
 body.lampa_view .pt-hero__action {outline:none!important;transition-property:background-color,color!important}
 body.lampa_view .pt-hero__studio.selector {outline:none!important;transition:none!important}
-body.lampa_view .pt-hero__studio.selector.focus,body.lampa_view .pt-hero__studio.selector:focus-visible {outline:none!important;box-shadow:inset 0 0 0 2px var(--pt-accent)!important}
 
 /* Seasonal controls keep their native nodes and use the shared SVG style. */
 body.lampa_view .pt-holiday-icons {display:flex;align-items:center;gap:.35em;flex-shrink:0}
@@ -1077,7 +1077,10 @@ body.lampa_view.pt-rtl .minimal-online-option {padding-right:1em;padding-left:2.
 body.lampa_view.pt-rtl .minimal-choice-check {right:auto;left:.85em}
 body.lampa_view .pt-hero__studio {pointer-events:auto;cursor:pointer}
 body.lampa_view.pt-tv .pt-hero__studio {pointer-events:none;cursor:default}
-body.lampa_view:not(.pt-tv) .pt-hero__studio.selector:hover,body.lampa_view:not(.pt-tv) .pt-hero__studio.selector:focus-visible {outline:none!important;box-shadow:none!important;filter:var(--pt-studio-tone,brightness(1)) drop-shadow(0 0 .45em var(--pt-accent))}
+body.lampa_view:not(.pt-tv) .pt-hero__studio.selector:hover {filter:var(--pt-studio-tone,brightness(1)) drop-shadow(0 0 .45em var(--pt-accent))}
+body.lampa_view .pt-hero__studio.selector:is(.focus,:focus-visible) {
+ outline:2px solid #fff!important;outline-offset:1px;box-shadow:0 0 0 4px #0a0a0a!important;
+}
 body.lampa_view .minimal-online-option:after {display:none!important}
 
 body.lampa_view .nova-plus-root .nova-chip--unavailable {opacity:.65;cursor:default;pointer-events:none}

@@ -1,5 +1,7 @@
-export function reducedMotion(){
- return document.body.classList.contains('pt-reduce-motion') || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+export const motionPreference=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)');
+
+export function reducedMotion(preference=motionPreference()){
+ return document.body.classList.contains('pt-reduce-motion') || Boolean(preference?.matches);
 }
 
 // A new focus replaces the destination, never queues another animation.
