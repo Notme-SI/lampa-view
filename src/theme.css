@@ -1298,20 +1298,22 @@ body.lampa_view .minimal-detail-episode-summary {
 }
 body.lampa_view .minimal-episode-counts {display:flex;flex-wrap:wrap;gap:.2em .9em;color:var(--pt-muted)}
 body.lampa_view .minimal-episode-counts strong {color:var(--pt-text);font-weight:650}
-body.lampa_view .minimal-episode-schedule {display:grid;grid-template-columns:1em minmax(0,1fr);gap:.4em}
-body.lampa_view .minimal-episode-schedule__copy {display:flex;align-items:baseline;flex-wrap:wrap;gap:.05em .5em;min-width:0;overflow-wrap:anywhere}
-body.lampa_view .minimal-episode-schedule__copy strong {font-weight:650}
-body.lampa_view .minimal-episode-schedule__icon {display:grid;place-items:center;height:1.4em;color:var(--pt-accent)}
-body.lampa_view .minimal-episode-schedule__icon svg {width:1em;height:1em}
+body.lampa_view .minimal-episode-schedule,
+body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
+ display:grid;grid-template-columns:1em minmax(0,1fr);align-items:start;gap:.4em;
+}
+body.lampa_view .minimal-episode-summary__copy {display:flex;align-items:baseline;flex-wrap:wrap;gap:.05em .5em;min-width:0;overflow-wrap:anywhere}
+body.lampa_view .minimal-episode-summary__copy strong {font-weight:650}
+body.lampa_view .minimal-episode-summary__icon {display:grid;place-items:center;height:1.4em;color:var(--pt-accent)}
+body.lampa_view .minimal-episode-summary__icon svg {width:1em;height:1em}
 body.lampa_view .minimal-episode-schedule__meta,
 body.lampa_view .minimal-episode-schedule__due {color:var(--pt-muted)}
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-status {margin:0;min-height:0;font:inherit}
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
- justify-content:flex-start;min-height:0;padding:0;gap:.05em .5em;font:inherit;color:var(--pt-text);
+ justify-content:flex-start;min-height:0;padding:0;font:inherit;color:var(--pt-text);
  border:0!important;border-radius:.2em;background:none!important;box-shadow:none!important;
 }
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-chip::after {display:none}
-body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-heading {font-weight:650}
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-episode,
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-state {color:var(--pt-muted)}
 body.lampa_view .minimal-detail-header .full-start-new__reactions {gap:.4em .8em;margin:.6em 0 0}

@@ -73,7 +73,7 @@ export function onlineButton(root){
   return button.matches('.view--online,.button--online,.button--lampac') || /^(онлайн|online)$/i.test((label && label.textContent || button.getAttribute('title') || '').trim());
  }) || null;
 }
-export function watchActions(L,root,card,link,episodeSummary){
+export function watchActions(L,root,card,link,episodeSummary,historyIcon){
  const buttons=root.querySelector('.full-start-new__buttons'),play=buttons?.querySelector('.button--play');
  const info=root.querySelector('.full-start-new__right');if(!play || !info)return;
  const unbindBookmark=bindBookmark(L,root,card);
@@ -83,11 +83,15 @@ export function watchActions(L,root,card,link,episodeSummary){
  status.className='full-start-new__rate-line minimal-detail-watch-status';
  chip.type='button';chip.className='full-start__rate minimal-detail-watch-chip';
  chip.setAttribute('aria-haspopup','dialog');episode.className='minimal-detail-watch-episode';state.className='minimal-detail-watch-state';
+ const copy=episodeSummary?document.createElement('span'):chip;
  if(episodeSummary){
-  const title=document.createElement('strong');title.className='minimal-detail-watch-heading';
-  title.textContent=lampaViewText('Последняя просмотренная серия');chip.appendChild(title);
+  const icon=document.createElement('span'),title=document.createElement('strong');
+  icon.className='minimal-episode-summary__icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=historyIcon || '';
+  title.className='minimal-detail-watch-heading';title.textContent=lampaViewText('Последняя просмотренная серия');
+  copy.className='minimal-episode-summary__copy';copy.appendChild(title);
+  chip.appendChild(icon);chip.appendChild(copy);
  }
- chip.appendChild(episode);chip.appendChild(state);status.appendChild(chip);
+ copy.appendChild(episode);copy.appendChild(state);status.appendChild(chip);
  const ratings=info.querySelector('.full-start-new__rate-line');
  if(ratings)ratings.before(status);else info.append(status);
  const remember=()=>{const header=link?.items?.[0];if(header)header.last=chip;};

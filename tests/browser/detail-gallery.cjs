@@ -124,10 +124,10 @@ async function open(page,movie){
      const chip=watchStatus.locator('.full-start__rate');
      const watchLabel=chip.locator('.minimal-detail-watch-state');
      const matchesEpisodeStyle=()=>chip.evaluate(node=>{
-      const episode=getComputedStyle(node.querySelector('.minimal-detail-watch-episode')),status=getComputedStyle(node.lastElementChild);
+      const episode=getComputedStyle(node.querySelector('.minimal-detail-watch-episode')),status=getComputedStyle(node.querySelector('.minimal-detail-watch-state'));
       return episode.fontSize===status.fontSize && episode.fontWeight===status.fontWeight && episode.color===status.color;
      });
-     assert.equal(await chip.locator('span').first().textContent(),mobile?'Просмотр':'1 серия · 2 сезон');
+     assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),mobile?'Просмотр':'1 серия · 2 сезон');
      assert.equal(await watchLabel.textContent(),'50% · 30:30');
      assert.ok(await matchesEpisodeStyle(),'Progress uses the same typography as the episode');
      if(mobile)assert.ok(await chip.evaluate(node=>{

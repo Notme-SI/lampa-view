@@ -97,6 +97,7 @@ if (!ROOT.LampaView) {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>',
+    history: '<path d="M3 12a9 9 0 1 1 2.64 6.36M3 7v5h5m4-5v5l3 2"/>',
     library: '<path d="M5 3v18m5-18v18m5-17 5 16"/>',
     settings: '<path d="m9 3-.5 2.3-1.3.8L5 5.4 2.6 9.6 4.4 11v2l-1.8 1.4L5 18.6l2.2-.7 1.3.8L9 21h6l.5-2.3 1.3-.8 2.2.7 2.4-4.2-1.8-1.4v-2l1.8-1.4L19 5.4l-2.2.7-1.3-.8L15 3Z"/><circle cx="12" cy="12" r="3"/>',
     play: '<path d="m9 5 11 7-11 7Z"/>',
@@ -104,7 +105,7 @@ if (!ROOT.LampaView) {
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-11v2"/>'
   };
   function icon(name) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>'; }
-  const calendarIcon=icon('calendar');
+  const episodeIcons={calendar:icon('calendar'),history:icon('history')};
   P.torrentIcon = icon('magnet');
   function on(name, callback) { L.Listener.follow(name, callback); }
   function pointer(element) {
@@ -812,7 +813,7 @@ if (!ROOT.LampaView) {
     ROOT.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(layout,180);});
     const fill=fillRows(L,()=>yes('lampa_view_enabled'));
     catalogueScroll(L,()=>yes('lampa_view_enabled'),artwork.prepareCataloguePoster);
-    on('full',event=>{full(event);if(yes('lampa_view_enabled')){detail(L,event,loadLogo,calendarIcon);if(event.type==='build' && ['persons','discuss'].includes(event.name) && event.item)fill.track(event.item,event.data);}}); on('line',event=>{hero(event);fill(event);});
+    on('full',event=>{full(event);if(yes('lampa_view_enabled')){detail(L,event,loadLogo,episodeIcons);if(event.type==='build' && ['persons','discuss'].includes(event.name) && event.item)fill.track(event.item,event.data);}}); on('line',event=>{hero(event);fill(event);});
     function visibleDetail(){
       const active=L.Activity.active() || {},activity=active.activity,link=activity && activity.component;
       if(active.component!=='full' || !link || !link.props || typeof link.props.all!=='function')return;
@@ -823,7 +824,7 @@ if (!ROOT.LampaView) {
       // Extensions can arrive after the cached full-page response, including
       // on Safari. Replay decoration from native props without refetching it.
       (link.items || []).forEach((item,index)=>{const row=(link.rows || [])[index],name=Array.isArray(row)?row[0]:row;if(name==='persons' || name==='discuss'){const value=Array.isArray(row)?row[1]:data;detail(L,{type:'build',name,item,data:value,body},loadLogo);fill.track(item,value);}});
-      detail(L,{type:'complite',object:active,data,body,link},loadLogo,calendarIcon);
+      detail(L,{type:'complite',object:active,data,body,link},loadLogo,episodeIcons);
     }
     function visibleHero(){
       const active=L.Activity.active() || {},activity=active.activity,link=activity && activity.component;

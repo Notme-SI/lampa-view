@@ -91,9 +91,9 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  if(!next)return;
  const badge=document.createElement('div'),icon=document.createElement('span'),copy=document.createElement('div');
  const title=document.createElement('strong'),meta=document.createElement('span');
- badge.className='minimal-episode-schedule';icon.className='minimal-episode-schedule__icon';
+ badge.className='minimal-episode-schedule';icon.className='minimal-episode-summary__icon';
  icon.setAttribute('aria-hidden','true');icon.innerHTML=calendarIcon || '';
- copy.className='minimal-episode-schedule__copy';meta.className='minimal-episode-schedule__meta';
+ copy.className='minimal-episode-summary__copy';meta.className='minimal-episode-schedule__meta';
  title.textContent=lampaViewText('Следующая серия');
  if(next.episode>0)meta.textContent=episodeCaption(next.season,next.episode)+' · ';
  if(next.iso){
@@ -264,7 +264,7 @@ function restoreDetailRows(L,link,data){
  // moves both rows and controller items together once they are constructed.
  if(missing.length)link.rows.splice(link.items.length,0,...missing);
 }
-export default function detail(L,event,loadLogo,calendarIcon){
+export default function detail(L,event,loadLogo,episodeIcons){
  if(event && event.type==='options' && event.link && event.options){
   const render=event.link.render(true),root=render && (render.nodeType?render:render[0]);
   const card=event.link.card || L.Activity.active()?.card;
@@ -337,9 +337,9 @@ export default function detail(L,event,loadLogo,calendarIcon){
    update();
    if(window.MutationObserver){const observer=new MutationObserver(records=>{if(records.some(record=>record.type==='childList' || record.target.classList.contains('button--subscribe')))update();});observer.observe(buttons,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style']});if(event.link && event.link.use)event.link.use({onDestroy:()=>observer.disconnect()});}
   }
-  watchActions(L,body,card,event.link,series);
+  watchActions(L,body,card,event.link,series,episodeIcons?.history);
  }
- arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series);
+ arrangeDetailHeader(L,right,card,event.data.episodes,episodeIcons?.calendar,technical.duration,series);
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
