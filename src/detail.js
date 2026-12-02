@@ -171,6 +171,68 @@ function mountCast(columns,node){
  if(!cell){cell=document.createElement('div');cell.className='minimal-detail-cast';columns.insertBefore(cell,columns.firstChild);}
  if(node.parentNode!==cell)cell.appendChild(node);
 }
+function fitDetailFacts(start,columns,facts,link){
+ const page=start.parentElement;
+ if(!page)return;
+ const wide=window.matchMedia('(min-width: 901px)');
+ let frame=0,frames;
+ const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit);};
+ const resize=window.ResizeObserver?new ResizeObserver(schedule):null;
+ const setOverflow=overflow=>{
+  facts.classList.toggle('selector',overflow);
+  if(overflow)facts.tabIndex=0;
+  else facts.removeAttribute('tabindex');
+ };
+ // The host intercepts these keys for row navigation. A focused reading pane
+ // keeps its native browser scrolling, while arrows can still leave the pane.
+ facts.addEventListener('keydown',event=>{
+  if(event.target===facts && ['PageUp','PageDown','Home','End'].includes(event.key))event.stopPropagation();
+ });
+ const keepWheel=event=>{if(facts.hasAttribute('tabindex'))event.stopPropagation();};
+ facts.addEventListener('wheel',keepWheel,{passive:true});
+ facts.addEventListener('mousewheel',keepWheel,{passive:true});
+ window.jQuery(facts).on('hover:focus',event=>{
+  if(event.target!==facts)return;
+  if(link?.items?.[0])link.items[0].last=facts;
+  if(document.body.classList.contains('pt-arrow-navigation'))facts.focus({preventScroll:true});
+ });
+ function fit(){
+  frame=0;
+  if(!start.isConnected)return;
+  const cast=columns.querySelector('.minimal-detail-cast>.minimal-cast-native');
+  const gallery=Array.from(page.children).find(row=>row.matches('.minimal-detail-screenshots:not([hidden])'));
+  if(gallery!==frames){
+   if(frames)resize?.unobserve(frames);
+   if(gallery)resize?.observe(gallery);
+   frames=gallery;
+  }
+  const first=cast || frames,last=frames || cast;
+  const side=!!first && wide.matches && !document.body.classList.contains('pt-mobile');
+  page.classList.toggle('minimal-detail-side-facts',side);
+  columns.classList.toggle('minimal-detail-frames-only',side && !cast);
+  if(!side){setOverflow(false);return;}
+  const origin=columns.getBoundingClientRect();
+  const scale=origin.width/(columns.offsetWidth || origin.width) || 1;
+  const top=first.getBoundingClientRect().top,bottom=last.getBoundingClientRect().bottom;
+  const topValue=(top-origin.top)/scale+'px',heightValue=Math.max(0,(bottom-top)/scale)+'px';
+  if(facts.style.getPropertyValue('--pt-facts-top')!==topValue)facts.style.setProperty('--pt-facts-top',topValue);
+  if(facts.style.getPropertyValue('--pt-facts-height')!==heightValue)facts.style.setProperty('--pt-facts-height',heightValue);
+  setOverflow(facts.scrollHeight>facts.clientHeight+1);
+ }
+ resize?.observe(start);
+ resize?.observe(columns);
+ const rows=window.MutationObserver?new MutationObserver(schedule):null;
+ rows?.observe(page,{childList:true});
+ rows?.observe(columns,{childList:true,subtree:true});
+ window.addEventListener('resize',schedule);
+ document.addEventListener('minimal:detail-layout',schedule);
+ link?.use?.({onDestroy(){
+  resize?.disconnect();rows?.disconnect();cancelAnimationFrame(frame);
+  window.removeEventListener('resize',schedule);
+  document.removeEventListener('minimal:detail-layout',schedule);
+ }});
+ schedule();
+}
 function removeDescription(link){
  if(!link || !link.rows || !link.items)return;
  const index=link.rows.findIndex(row=>(Array.isArray(row)?row[0]:row)==='description');if(index<0)return;
@@ -282,16 +344,10 @@ export default function detail(L,event,loadLogo,calendarIcon){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
   const cast=body.querySelector('.minimal-cast-native');mountCast(columns,cast);
-  const facts=document.createElement('aside');facts.className='minimal-detail-facts';const heading=document.createElement('h3');heading.textContent=lampaViewText("О произведении");facts.appendChild(heading);
+  const facts=document.createElement('aside');facts.className='minimal-detail-facts';const heading=document.createElement('h3');heading.textContent=lampaViewText("О произведении");facts.setAttribute('aria-label',heading.textContent);facts.appendChild(heading);
   const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Рейтинг TMDB"),card.vote_average?Number(card.vote_average).toFixed(1):''],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
   rows.forEach(([name,value],index)=>{if(!value)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;text.textContent=value;row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
-  const hasComments=event.data.discuss?.result?.some(row=>row?.comment || row?.text || row?.containsSpoilers || row?.spoiler);
-  const hasLowerRows=event.data.minimal_gallery_frames?.length || hasComments;
-  if((event.data.persons?.cast?.length || hasLowerRows) && facts.childElementCount>1){
-   start.parentElement?.classList.add('minimal-detail-side-facts');
-   if(event.data.minimal_gallery_frames?.length || event.data.persons?.cast?.length && hasComments)
-    start.parentElement?.classList.add('minimal-detail-lower-stack');
-  }
+  fitDetailFacts(start,columns,facts,event.link);
   // TV initially builds only three full-card rows. Load through the cast row,
   // then move both native rows and controller items into the displayed order.
   const link=event.link;

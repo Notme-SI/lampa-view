@@ -232,7 +232,12 @@ export default function animeCatalogue(L,kino){
    window.jQuery(control).on('hover:focus hover:touch',item.activate).on('hover:enter',open);
    control.addEventListener('hover:enter',open);
    control.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();open();});
-   control.addEventListener('keydown',event=>{if(event.key==='Enter' || event.key===' '){event.preventDefault();event.stopImmediatePropagation();open();}});
+   control.addEventListener('keydown',event=>{
+    if(event.key!=='Enter' && event.key!==' ')return;
+    event.preventDefault();
+    if(document.body.classList.contains('pt-arrow-navigation') && !control.classList.contains('focus'))return;
+    event.stopImmediatePropagation();open();
+   });
 
   });};
   if(anime)collection(card,mountMenu);else mountMenu(null);
