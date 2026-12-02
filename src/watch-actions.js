@@ -76,6 +76,11 @@ export function onlineButton(root){
 export function watchActions(L,root,card,link,episodeSummary){
  const buttons=root.querySelector('.full-start-new__buttons'),play=buttons?.querySelector('.button--play');
  const info=root.querySelector('.full-start-new__right');if(!play || !info)return;
+ const playIcon=play.querySelector('svg');
+ if(playIcon){
+  playIcon.setAttribute('viewBox','0 0 24 24');playIcon.setAttribute('aria-hidden','true');
+  playIcon.innerHTML='<path d="M7 4.5a.75.75 0 0 0-1.15.64v13.72a.75.75 0 0 0 1.15.64l11-6.86a.75.75 0 0 0 0-1.28Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+ }
  const unbindBookmark=bindBookmark(L,root,card);
  const $=window.jQuery;
  const history=watchHistory(L),status=document.createElement('div'),chip=document.createElement('button');

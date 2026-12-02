@@ -12,11 +12,11 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
     const gallery=document.createElement('div');gallery.className='items-line minimal-detail-screenshots';columns.appendChild(gallery);
     const cast=columns.querySelector('.minimal-cast-native').getBoundingClientRect();
     const facts=columns.querySelector('.minimal-detail-facts').getBoundingClientRect();
-    const rail=gallery.getBoundingClientRect(),episodes=columns.querySelector('.minimal-detail-episode-summary').getBoundingClientRect(),gap=parseFloat(getComputedStyle(columns).columnGap);
+    const rail=gallery.getBoundingClientRect(),gap=parseFloat(getComputedStyle(columns).columnGap);
     const bg=header.closest('.activity').querySelector('.full-start__background').getBoundingClientRect();
     gallery.remove();
     Lampa.Storage.set('menu_always',false);
-    return {left:cast.left-rail.left,right:cast.right-rail.right,gap:facts.left-cast.right-gap,detailsTop:cast.top-facts.top,episodesTop:rail.top-episodes.top,episodesLeft:facts.left-episodes.left,backdropLeft:bg.left,backdropRight:bg.right-innerWidth};
+    return {left:cast.left-rail.left,right:facts.right-rail.right,gap:facts.left-cast.right-gap,detailsTop:cast.top-facts.top,backdropLeft:bg.left,backdropRight:bg.right-innerWidth};
    });
    assert.ok(Object.values(alignment).every(delta=>Math.abs(delta)<1),'Pinned menu preserves the detail grid: '+JSON.stringify(alignment));
   }

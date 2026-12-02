@@ -2097,6 +2097,20 @@
   "fr": "Épisodes",
   "pl": "Odcinki"
  },
+ "Сезоны и серии": {
+  "en": "Seasons and episodes",
+  "uk": "Сезони й серії",
+  "be": "Сезоны і серыі",
+  "zh": "季与集",
+  "pt": "Temporadas e episódios",
+  "bg": "Сезони и епизоди",
+  "he": "עונות ופרקים",
+  "cs": "Řady a epizody",
+  "ro": "Sezoane și episoade",
+  "fr": "Saisons et épisodes",
+  "pl": "Sezony i odcinki",
+  "es": "Temporadas y episodios"
+ },
  "Выбрать серию": {
   "en": "Pick an episode",
   "uk": "Вибрати серію",

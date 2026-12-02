@@ -88,7 +88,7 @@ test('native full keeps cast first, aligns panel heights, shows episode counts o
   for(let i=0;i<3;i++){link.emit('pushLoaded');link.emit('scroll',0);await tick();assert.equal(columns.firstElementChild,cast.parentElement);assert.ok(cast.parentElement.classList.contains('minimal-detail-cast'));assert.equal(facts.parentElement,columns);}
   const right=root.querySelector('.full-start-new__right');
   const details=right.querySelector('.full-start-new__details'),rates=right.querySelector('.full-start-new__rate-line');
-  const counts=root.querySelectorAll('.minimal-detail-episode-summary .minimal-episode-counts strong');
+  const counts=root.querySelectorAll('.minimal-detail-fact-counts .minimal-episode-counts strong');
   assert.deepEqual(Array.from(counts,node=>node.textContent),['2','20']);
   assert.ok(rates && !right.contains(counts[0]));
   assert.doesNotMatch(details.textContent,/\b20\b/);

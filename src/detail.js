@@ -63,7 +63,7 @@ function moveTechnicalDetails(L,card,right){
 }
 const isSeries=card=>card.media_type!=='movie' && !!(card.media_type==='tv' || card.name || card.original_name || card.first_air_date || card.number_of_seasons);
 const positiveCount=value=>Number.isSafeInteger(Number(value)) && Number(value)>0?Number(value):0;
-function appendEpisodeCounts(L,card,anchor){
+function episodeCounts(L,card){
  const seasons=positiveCount(card.minimal_detail_seasons) || Math.max(positiveCount(publishedSeasonCount(card)),namedPartCount(card));
  const episodes=positiveCount(card.minimal_detail_episodes) || positiveCount(publishedEpisodeCount(card));
  if(!seasons && !episodes)return;
@@ -77,7 +77,7 @@ function appendEpisodeCounts(L,card,anchor){
    cell.appendChild(number);counts.appendChild(cell);
   }
  };
- draw(seasons);anchor.appendChild(counts);
+ draw(seasons);
  const first=Array.isArray(card.seasons)?card.seasons.find(row=>Number(row?.season_number)===1):null;
  const available=positiveCount(first?.episode_count) || positiveCount(card.number_of_episodes);
  const animeBase=window.LampaView?.animeBase;
@@ -86,6 +86,7 @@ function appendEpisodeCounts(L,card,anchor){
    if(groups?.length>seasons)draw(groups.length);
   });
  }
+ return counts;
 }
 function appendNextEpisode(L,card,book,anchor,calendarIcon){
  const timetable=['tmdb','cub'].includes(card.source)?L.TimeTable?.get?.(card):null;
@@ -152,14 +153,13 @@ function arrangeDetailHeader(L,right,card,book,calendarIcon,duration,series,qual
   const header=document.createElement('div'),heading=document.createElement('h3');
   header.className='minimal-episode-summary__head';
   heading.textContent=lampaViewText('Серии');header.appendChild(heading);schedule.appendChild(header);
-  appendEpisodeCounts(L,card,header);
   appendNextEpisode(L,card,book,schedule,calendarIcon);
  }
  const watch=right.querySelector('.minimal-detail-watch-status');
  if(watch)schedule.appendChild(watch);
- if(!series && schedule.childElementCount)summary.appendChild(schedule);
+ if(schedule.childElementCount)summary.appendChild(schedule);
  if(!summary.childElementCount)summary.remove();
- return series?schedule:null;
+ return series?{schedule,summary,counts:episodeCounts(L,card)}:null;
 }
 export function prepareDetail(data){
  delete data.metadata;
@@ -184,7 +184,7 @@ function mountCast(columns,node){
  if(!cell){cell=document.createElement('div');cell.className='minimal-detail-cast';columns.insertBefore(cell,columns.firstChild);}
  if(node.parentNode!==cell)cell.appendChild(node);
 }
-function fitDetailPanels(start,columns,schedule,identity,link){
+function fitDetailPanels(start,columns,episodes,identity,link){
  const page=start.parentElement;
  if(!page)return;
  page.classList.add('minimal-detail-page');
@@ -192,6 +192,8 @@ function fitDetailPanels(start,columns,schedule,identity,link){
  const opening=window.matchMedia('(min-width: 901px) and (min-height: 900px)');
  const rendered=link?.scroll?.render(true),viewport=rendered?.nodeType?rendered:rendered?.[0];
  const visual=window.visualViewport;
+ const {schedule,summary,counts,factRow}=episodes || {};
+ const episodeHeader=schedule?.querySelector('.minimal-episode-summary__head');
  let frame=0;
  const resize=window.ResizeObserver?new ResizeObserver(()=>{
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit();});
@@ -203,8 +205,14 @@ function fitDetailPanels(start,columns,schedule,identity,link){
   const widePanels=wide.matches && !document.body.classList.contains('pt-mobile');
   columns.classList.toggle('minimal-detail-side-panels',widePanels);
   if(schedule){
-   const host=widePanels || !identity?columns:identity;
+   const host=widePanels || !identity?summary:identity;
    if(schedule.parentElement!==host)host.appendChild(schedule);
+   const hasEvents=!!schedule.querySelector('.minimal-episode-schedule,.minimal-detail-watch-status:not([hidden])');
+   if(counts){
+    factRow.hidden=hasEvents;
+    const destination=hasEvents?episodeHeader:factRow.lastElementChild;
+    if(counts.parentElement!==destination)destination.appendChild(counts);
+   }
   }
   page.classList.toggle('minimal-detail-with-gallery',!!gallery && !gallery.hidden);
   if(opening.matches && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
@@ -354,7 +362,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   watchActions(L,body,card,event.link,series);
  }
  const quality=readQuality?.(card,event.object?.card,event.object?.source,series);
- const schedule=arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series,quality);
+ const episodes=arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series,quality);
  let fitPanels;
  if(start){
   start.classList.add('minimal-detail-header');
@@ -363,7 +371,12 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   const facts=document.createElement('aside');facts.className='minimal-detail-facts';const heading=document.createElement('h3');heading.textContent=lampaViewText("О произведении");facts.setAttribute('aria-label',heading.textContent);facts.appendChild(heading);
   const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
   rows.forEach(([name,value],index)=>{if(!value)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;text.textContent=value;row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
-  fitPanels=fitDetailPanels(start,columns,schedule,left,event.link);
+  if(episodes?.counts){
+   const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('span');
+   row.className='minimal-detail-fact-counts';label.textContent=lampaViewText('Сезоны и серии');
+   row.appendChild(label);row.appendChild(value);facts.appendChild(row);episodes.factRow=row;
+  }
+  fitPanels=fitDetailPanels(start,columns,episodes,left,event.link);
   // TV initially builds only three full-card rows. Load through the cast row,
   // then move both native rows and controller items into the displayed order.
   const link=event.link;
