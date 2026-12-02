@@ -210,6 +210,13 @@ function fitDetailFacts(start,columns,facts,link){
   const side=!!first && wide.matches && !document.body.classList.contains('pt-mobile');
   page.classList.toggle('minimal-detail-side-facts',side);
   columns.classList.toggle('minimal-detail-frames-only',side && !cast);
+  if(side && cast && frames){
+   // The gallery is a native sibling. Include its measured size in the
+   // opening layout without moving it into the header's focus collection.
+   const span=(frames.getBoundingClientRect().bottom-start.getBoundingClientRect().bottom)+'px';
+   if(start.style.getPropertyValue('--pt-detail-gallery-span')!==span)
+    start.style.setProperty('--pt-detail-gallery-span',span);
+  }else start.style.removeProperty('--pt-detail-gallery-span');
   if(!side){setOverflow(false);return;}
   const origin=columns.getBoundingClientRect();
   const scale=origin.width/(columns.offsetWidth || origin.width) || 1;
@@ -434,7 +441,8 @@ export default function detail(L,event,loadLogo,calendarIcon){
   start.classList.add('minimal-detail-backdrop');
   let shade=body.querySelector('.minimal-detail-shade');
   if(!shade){shade=document.createElement('div');shade.className='minimal-detail-shade';shade.setAttribute('aria-hidden','true');background.after(shade);}
-  // Keep the artwork and fade the same height as the full header, including cast.
+  // Keep the restored full-screen artwork even when the gallery uses part of
+  // the opening view outside the header.
   const rendered=event.link?.scroll?.render(true);
   const viewport=rendered?.nodeType?rendered:rendered?.[0];
   const fit=()=>{
@@ -446,8 +454,10 @@ export default function detail(L,event,loadLogo,calendarIcon){
     if(start.style.getPropertyValue('--pt-detail-stage-height')!==stage)start.style.setProperty('--pt-detail-stage-height',stage);
    }
    const rect=background.getBoundingClientRect(),scale=rect.height/(background.offsetHeight || rect.height) || 1;
-   const height=(start.getBoundingClientRect().bottom-rect.top)/scale;
-   if(height>0){const value=height+'px';if(background.style.getPropertyValue('--pt-detail-backdrop-height')!==value)background.style.setProperty('--pt-detail-backdrop-height',value);if(shade.style.height!==value)shade.style.height=value;}
+   const minimum=getComputedStyle(start).getPropertyValue('--pt-detail-art-floor').trim();
+   const measured=(start.getBoundingClientRect().bottom-rect.top)/scale;
+   const height=minimum?'max('+measured+'px, '+minimum+')':measured+'px';
+   if(measured>0){if(background.style.getPropertyValue('--pt-detail-backdrop-height')!==height)background.style.setProperty('--pt-detail-backdrop-height',height);if(shade.style.height!==height)shade.style.height=height;}
   };
   fit();
   let fitFrame=0;const scheduleFit=()=>{if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit();});};

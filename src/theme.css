@@ -414,7 +414,8 @@ body.lampa_view .minimal-detail-header>.minimal-detail-columns {position:relativ
 body.lampa_view.pt-desktop:not(.pt-safari) .minimal-detail-header>.full-start-new__body {min-height:0;padding:1.5em 0 1em}
 body.lampa_view:not(.pt-mobile):not(.card--no-cover) .minimal-detail-header>.minimal-detail-columns {margin-top:clamp(1.5em,3.6vh,2.8em)}
 body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop {
- display:flex;flex-direction:column;min-height:calc(100vh - .75em);padding-bottom:.5em;
+ --pt-detail-art-floor:calc(100vh - .75em);
+ display:flex;flex-direction:column;min-height:var(--pt-detail-art-floor);padding-bottom:.5em;
 }
 body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop>.full-start-new__body {
  flex-shrink:0;min-height:0;padding-top:1.5em;
@@ -1345,6 +1346,9 @@ body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal
 body.lampa_view .minimal-detail-header .minimal-detail-columns:not(:has(.minimal-detail-cast))>.minimal-detail-facts {grid-column:1;max-width:40em}
 body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-height:max(48px,2.55em)}
 @media(min-width:901px){
+ body.lampa_view.pt-full.pt-desktop:not(.card--no-cover) .minimal-detail-header.minimal-detail-backdrop {
+  min-height:max(0px,calc(100vh - var(--pt-detail-gallery-span, .5em) - .25em));
+ }
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {flex:1;max-width:none}
  body.lampa_view .minimal-detail-header .minimal-detail-schedule {flex:0 1 auto;max-width:min(43%,32em)}
  body.lampa_view .minimal-detail-side-facts {
@@ -1380,6 +1384,7 @@ body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-heig
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {width:100%;max-width:100%}
  body.lampa_view .minimal-detail-summary {display:block}
  body.lampa_view .minimal-detail-summary>.minimal-overview-action+.minimal-detail-schedule {margin-top:.65em}
+ body.lampa_view .minimal-detail-screenshots:not([hidden]) {display:flow-root}
 }
 body.lampa_view .minimal-anime-franchise__button.focus,
 body.lampa_view .minimal-anime-franchise__button:focus-visible,
