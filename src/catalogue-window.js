@@ -14,15 +14,17 @@ export default function catalogueWindow(item,viewport,grid,{attach,detach}){
  function measure(){
   if(!needsMeasure && columns && pitch)return true;
   const first=cards[start]?.parentElement===grid?cards[start]:cards.find(card=>card.parentElement===grid);if(!first)return false;
-  const profile=getComputedStyle(document.body),fixed=desktopPosterWidth(profile),mobile=item.object?.component==='category_full' && document.body.classList.contains('pt-mobile');
+  const profile=getComputedStyle(document.body),fixed=desktopPosterWidth(profile);
+  const phone=grid.classList.contains('minimal-browse-phone-grid') && document.body.matches('.pt-mobile:not(.pt-tablet)');
+  const mobile=document.body.classList.contains('pt-mobile') && (phone || item.object?.component==='category_full');
   if(!grid.isConnected || !grid.clientWidth || !first.offsetWidth)return false;
   if(mobile)grid.classList.add('pt-more-poster-grid','pt-poster-grid');
-  const signature=[grid.clientWidth,innerWidth,innerHeight,profile.fontSize,profile.getPropertyValue('--pt-interface-scale'),profile.getPropertyValue('--pt-card-scale'),fixed,mobile,document.body.classList.contains('pt-tv')].join('|');
+  const signature=[grid.clientWidth,innerWidth,innerHeight,profile.fontSize,profile.getPropertyValue('--pt-interface-scale'),profile.getPropertyValue('--pt-card-scale'),fixed,mobile,phone,document.body.classList.contains('pt-tv')].join('|');
   needsMeasure=false;
   if(key===signature && columns && pitch)return true;
   if(mobile){
    // Apply the shared width before measuring the window's fixed-height rows.
-   const fit=mobileGridFit(grid,first,profile);if(!fit)return false;
+   const fit=mobileGridFit(grid,first,profile,phone?2:undefined);if(!fit)return false;
    columns=fit.count;width=fit.width;
   }else{
    // Measure responsive columns in a single offscreen probe. Never collapse

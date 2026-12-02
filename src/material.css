@@ -38,6 +38,9 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .head .head__body {
 }
 /* Small type stays on a flat tinted surface while the artwork repaints. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-episode-summary {background:rgb(var(--pt-material-rgb,30,30,30))}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-catalogue-filter-modal>.modal__content {
+ background:var(--pt-glass-sheen),rgba(var(--pt-material-rgb,30,30,30),.94)!important;
+}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings,.selectbox,.modal,.settings-input) :is(.scroll,.scroll__content,.scroll__body,.settings__body,.selectbox__body) {background:transparent!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings-input--free,.pt-unified-input) .settings-input__content {background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions__item,.extensions__block-add,.extensions__item-icon,.extensions__item-status,.settings-input__input,.settings-input__links) {background:var(--pt-glass-button)!important;border-color:var(--pt-glass-border)!important}

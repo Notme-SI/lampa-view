@@ -5275,6 +5275,20 @@
   "ro": "Afișează rezultatele",
   "pl": "Pokaż wyniki"
  },
+ "Сбросить": {
+  "en": "Reset",
+  "fr": "Réinitialiser",
+  "uk": "Скинути",
+  "be": "Скінуць",
+  "zh": "重置",
+  "pt": "Redefinir",
+  "bg": "Нулиране",
+  "he": "איפוס",
+  "cs": "Obnovit",
+  "ro": "Resetează",
+  "pl": "Zresetuj",
+  "es": "Restablecer"
+ },
  "Сбросить фильтры": {
   "en": "Reset filters",
   "fr": "Réinitialiser les filtres",

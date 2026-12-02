@@ -2,6 +2,7 @@ import {locale,text as t} from './i18n.js';
 import {cataloguePlan} from './catalogue.js';
 import {canonicalCountry,countryTitle,discoveryOptions,discoveryPlan} from './discovery-model.js';
 import {DISCOVERY_SOURCE} from './discovery-source.js';
+import filterSheet from './catalogue-filter-sheet.js';
 
 export const BROWSE_KINDS=['movie','tv','cartoon','tvshow'];
 export function browseOptions(kind,date=new Date()){
@@ -67,7 +68,11 @@ export function gridControls(L,item,object,buttons,{className='minimal-catalogue
  const bar=document.createElement('nav'),$=window.jQuery;bar.className=className;bar.setAttribute('aria-label',t('Параметры каталога'));
  let index=Math.max(0,Math.min(buttons.length-1,Number(object.minimal_filter_focus)||0)),disposed=false;
  const nodes=buttons.map((choice,i)=>{const button=document.createElement('button');button.type='button';button.className='minimal-catalogue-control selector';button.textContent=choice.title;button.setAttribute('aria-label',choice.label || choice.title);if(choice.selected!=null)button.setAttribute('aria-pressed',String(choice.selected));
-  const choose=()=>{index=i;choice.choose(i);};$(button).on('keydown',event=>{if(event.key==='Enter' || event.key===' ')event.preventDefault();}).on('hover:focus',()=>{index=i;}).on('hover:enter',choose).on('click',event=>{event.preventDefault();event.stopImmediatePropagation();choose();});bar.appendChild(button);return button;});
+  if(choice.dialog){
+   button.classList.add('minimal-catalogue-filter-trigger');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
+   if(choice.count){const count=document.createElement('span');count.className='minimal-catalogue-filter-count';count.textContent=choice.count;count.setAttribute('aria-hidden','true');button.appendChild(count);}
+  }
+  const choose=()=>{index=i;choice.choose(i,button);};$(button).on('keydown',event=>{if(event.key==='Enter' || event.key===' ')event.preventDefault();}).on('hover:focus',()=>{index=i;}).on('hover:enter',choose).on('click',event=>{event.preventDefault();event.stopImmediatePropagation();choose();});bar.appendChild(button);return button;});
  function focus(){if(disposed)return;if(item.scroll.minimalBrowserScroll)item.scroll.minimalBrowserScroll.revealStart();else item.scroll.update(bar,false);L.Controller.collectionSet(bar);L.Controller.collectionFocus(nodes[index],bar);}
  let filtering=focusStart;
  function toggle(){filtering=true;L.Controller.toggle('content');}
@@ -141,8 +146,24 @@ export default function catalogueBrowser(L,warmPosters){
   const kind=object.url || object.cat;if(!BROWSE_KINDS.includes(kind))return new Category(object);
   object.minimal_browse_kind=kind;object.minimal_browse_cancelled=false;object.minimal_browse=browseState(kind,object.minimal_browse || L.Storage.get('minimal_catalogue_filters_'+kind,{}));
   const item=new Full(object),state=object.minimal_browse,options=browseOptions(kind),spec=browseSpec(kind,state);
+  const collection=options.collections.find(row=>row.key===state.collection),genre=options.genres.find(g=>g.id===state.genre);
+  const sort=sortTitles(kind,collection?.discovery.type);
+  const collectionValues=[{title:t('Все подборки'),value:''},...options.collections.map(row=>({title:row.title,value:row.key}))];
+  const collectionChoice={title:collection?collection.title:t('Все подборки'),choose:i=>select(t('Подборки'),collectionValues.slice(),'collection',i)};
+  const fields=['genre','sort','period','country'];
+  function defaults(value){return browseSpec(kind,{collection:value.collection});}
+  function effectiveChanges(value){
+   const base=defaults(value),selected=browseSpec(kind,value);
+   return fields.filter(field=>selected[field]!==base[field]).length;
+  }
+  function resetChoice(label){return [{title:t(label),value:''}];}
+  const countries=options.countries.map(([code])=>({title:countryTitle(code),value:code}));
+  const genres=type=>genresForType(options,type).map(g=>({title:t(g.name),value:g.id}));
   function apply(change,index){
    const next=browseState(kind,{...state,...change});
+   const baseline=defaults(next);
+   for(const field of fields)if(next[field]===baseline[field])next[field]='';
+   if(next.collection===state.collection && JSON.stringify(browseSpec(kind,next))===JSON.stringify(spec))return controls.toggle();
    L.Storage.set('minimal_catalogue_filters_'+kind,next);
    L.Activity.replace({minimal_browse:next,minimal_filter_focus:index,page:1});
   }
@@ -157,15 +178,31 @@ export default function catalogueBrowser(L,warmPosters){
    const date=new Date(),year=date.getFullYear(),values=browseYears(kind,date,state.period);
    L.Select.show({title:t('Годы'),items:values.map(v=>({...v,selected:v.value===state.period})),onSelect:value=>{if(value.value!=='custom')return apply({period:value.value},index);setTimeout(()=>{if(object.minimal_browse_cancelled)return;L.Input.edit({title:t('Годы: от–до'),value:state.period,nosave:true,free:true,onCancel:()=>controls.toggle()},value=>{const period=yearRange(value);if(!period){L.Noty.show(t('Укажите годы от 1870 до {0}: например, 1990–2005',[year]));return years(index);}apply({period},index);});},100);},onBack:()=>controls.toggle()});
   }
-  const collection=options.collections.find(row=>row.key===state.collection),genre=options.genres.find(g=>g.id===state.genre);
-  const sort=sortTitles(kind,collection?.discovery.type);
-  const controls=gridControls(L,item,object,[
-   {title:collection?collection.title:t('Все подборки'),choose:i=>select(t('Подборки'),[{title:t('Все подборки'),value:''},...options.collections.map(row=>({title:row.title,value:row.key}))],'collection',i)},
-   ...(kind==='tvshow'?[]:[{title:genre?t(genre.name):t('Все жанры'),choose:i=>select(t('Жанры'),[{title:t('Все жанры'),value:''},...genresForType(options,spec.type).map(g=>({title:t(g.name),value:g.id}))],'genre',i)}]),
+  const wideButtons=[collectionChoice,
+   ...(kind==='tvshow'?[]:[{title:genre?t(genre.name):t('Все жанры'),choose:i=>select(t('Жанры'),[...resetChoice('Все жанры'),...genres(spec.type)],'genre',i)}]),
    {title:sort[spec.sort] || sort.popular,choose:i=>select(t('Сортировка'),Object.keys(sort).map(value=>({title:sort[value],value})),'sort',i)},
    {title:state.period?state.period.replace('-','–'):t('Все годы'),choose:years},
-   {title:spec.country?countryTitle(spec.country):t('Все страны'),choose:i=>select(t('Страны'),[{title:t('Все страны'),value:''},...options.countries.map(([code])=>({title:countryTitle(code),value:code}))],'country',i)},
-  ]);
+   {title:spec.country?countryTitle(spec.country):t('Все страны'),choose:i=>select(t('Страны'),[...resetChoice('Все страны'),...countries],'country',i)},
+  ];
+  const phone=document.body.matches('.pt-mobile:not(.pt-tablet)');
+  let sheet;
+  if(phone){
+   const choices=draft=>{
+    const active=browseSpec(kind,draft),base=defaults(draft);
+    return [
+     ...(kind==='tvshow'?[]:[{key:'genre',title:t('Жанр'),values:[...resetChoice('Все жанры'),...alphabetical(genres(active.type))]}]),
+     {key:'sort',title:t('Сортировка'),values:[{value:'',title:sort[base.sort] || sort.popular},...alphabetical(Object.keys(sort).filter(value=>value!==base.sort).map(value=>({value,title:sort[value]})))]},
+     {key:'period',title:L.Lang.translate('title_year'),values:browseYears(kind,new Date(),draft.period)},
+     {key:'country',title:t('Страна'),values:[{value:'',title:base.country?countryTitle(base.country):t('Все страны')},...alphabetical(countries.filter(row=>row.value!==base.country))]},
+    ].map(field=>({...field,value:active[field.key]===base[field.key]?'':draft[field.key]}));
+   };
+   sheet=filterSheet(L,state,choices,change=>browseState(kind,change),yearRange);
+   item.use({onCreate(){item.body.classList.add('minimal-browse-phone-grid','pt-more-poster-grid','pt-poster-grid');},onPause:sheet.dismiss,onDestroy:sheet.dismiss});
+  }
+  const count=phone?effectiveChanges(state):0,title=t('Фильтры');
+  const controls=gridControls(L,item,object,phone?[collectionChoice,{title,label:count?`${title} (${count})`:title,count,dialog:true,
+   choose(index,button){sheet.open(button,draft=>apply(draft,index),controls.toggle);}}]:wideButtons,
+   phone?{className:'minimal-catalogue-controls minimal-browse-filter-controls'}:undefined);
   item.use({onDestroy(){object.minimal_browse_cancelled=true;}});return item;
  });
 }
