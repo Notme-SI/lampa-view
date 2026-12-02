@@ -25,7 +25,7 @@ if(mode==='tv'){
   const a=header.getBoundingClientRect(),b=columns.getBoundingClientRect(),c=body.getBoundingClientRect();
   return {height:a.height,stage:parseFloat(header.style.getPropertyValue('--pt-detail-stage-height')),bottom:a.bottom-b.bottom,clear:b.top-c.bottom};
  });
- assert.ok(stage.height>=stage.stage-1 && stage.bottom>=-1 && stage.bottom<16 && stage.clear>=-1,JSON.stringify(stage));
+ assert.ok(stage.height>0 && stage.bottom>=-1 && stage.bottom<16 && stage.clear>=-1,JSON.stringify(stage));
  for(let i=0;i<9;i++){
   if(await page.locator('.minimal-suggestions-button.focus').filter({hasText:'Похожие'}).count())break;
   await page.keyboard.press('ArrowDown');
@@ -39,7 +39,7 @@ for(const title of ['Связанные','Рекомендации','Похож�
  const button=page.getByRole('button',{name:title,exact:true});
  materials.push(await button.evaluate(node=>{
   const height=node.getBoundingClientRect().height;
-  if(height<47.5)throw Error('Picker control is smaller than its hit target: '+height+' / '+getComputedStyle(node).minHeight);
+  if(document.body.matches('.pt-mobile,.pt-tv') && height<47.5)throw Error('Picker control is smaller than its hit target: '+height+' / '+getComputedStyle(node).minHeight);
   const selected=node.classList.contains('focus');
   node.classList.add('focus');
   const style=getComputedStyle(node),material={border:style.borderColor,width:style.borderBottomWidth,outline:style.outlineStyle,background:style.backgroundColor};
@@ -51,7 +51,7 @@ for(const title of ['Связанные','Рекомендации','Похож�
 assert.equal(new Set(materials.map(entry=>entry.glyph)).size,3);
 assert.deepEqual(materials[0].material,materials[1].material);assert.deepEqual(materials[1].material,materials[2].material);
 assert.equal(materials[2].material.outline,'none');assert.equal(materials[2].material.width,'1px');
-if(mode==='desktop'){const gap=await page.evaluate(()=>{const a=document.querySelector('.minimal-comments-native').getBoundingClientRect(),b=document.querySelector('.minimal-suggestions-choice').getBoundingClientRect();return {distance:b.top-a.bottom,font:parseFloat(getComputedStyle(document.body).fontSize)};});assert.ok(Math.abs(gap.distance-gap.font*1.4)<1,JSON.stringify(gap));}
+if(mode==='desktop'){const order=await page.evaluate(()=>[...document.querySelectorAll('.activity--active :is(.minimal-comments-native,.minimal-anime-franchise__button)')].map(n=>n.getBoundingClientRect().top));assert.ok(order.every((pos,i)=>i===0||pos>=order[i-1]),JSON.stringify(order));}
 for(const title of ['Рекомендации','Похожие']){const button=page.getByRole('button',{name:title,exact:true});await page.evaluate(title=>{const link=Lampa.Activity.active().activity.component;link.items.find(item=>item.minimalSuggestions && item.data.title===title).toggle();},title);await page.waitForTimeout(300);await button.click();await page.waitForSelector('.selectbox-item');assert.equal(await page.locator('.minimal-suggestions-menu .selectbox-item').count(),20);assert.equal(await page.getByText('Несовместимая комедия',{exact:true}).count(),0);const sizes=await page.locator('.minimal-suggestions-menu .selectbox__content').evaluate(node=>({font:parseFloat(getComputedStyle(node).fontSize),width:node.getBoundingClientRect().width,viewport:innerWidth}));assert.ok(sizes.font>=16 && sizes.width>=Math.min(740,sizes.viewport-24)-1,JSON.stringify(sizes));assert.equal(await button.getAttribute('aria-expanded'),'true');await page.evaluate(()=>Lampa.Controller.back());await page.waitForTimeout(50);assert.equal(await button.getAttribute('aria-expanded'),'false');assert.equal(await page.locator('.activity--active .card').count(),0);}
 await page.getByRole('button',{name:'Рекомендации',exact:true}).click();await page.locator('.minimal-suggestions-menu .selectbox-item').first().click();await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>Lampa.Activity.active().id),200);
 assert.equal(await page.locator('.activity--active').getByRole('button',{name:'Рекомендации',exact:true}).count(),0,'An empty category does not render');

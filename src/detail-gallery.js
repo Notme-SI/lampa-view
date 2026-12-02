@@ -308,7 +308,7 @@ export function orderDetailSections(link){
  link._minimalOrdering=true;
  try{
   const kind=row=>Array.isArray(row)?row[0]:row;
-  const wanted=['episodes','minimal_related','discuss'];
+  const wanted=['episodes','discuss','minimal_aninet_comments','minimal_related'];
   const last=link.rows.reduce((n,row,i)=>wanted.includes(kind(row))?Math.max(n,i):n,-1);
   if(last<0)return;
   if(last>=link.items.length){const view=link.view;try{link.view=Math.max(view || 3,last+1);link.emit('scroll',0);}finally{link.view=view;}}

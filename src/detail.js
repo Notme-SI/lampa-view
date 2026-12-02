@@ -27,8 +27,8 @@ export function releaseDate(card){
  return day+' '+[lampaViewText("января"),lampaViewText("февраля"),lampaViewText("марта"),lampaViewText("апреля"),lampaViewText("мая"),lampaViewText("июня"),lampaViewText("июля"),lampaViewText("августа"),lampaViewText("сентября"),lampaViewText("октября"),lampaViewText("ноября"),lampaViewText("декабря")][month-1]+' '+year;
 }
 function readableOverview(L,card,right,link){
- if(!card.overview || !String(card.overview).trim())return;
  let text=right.querySelector('.full-start-new__description,.minimal-detail-overview');
+ if(!card.overview || !String(card.overview).trim()){text?.remove();return;}
  if(!text){text=document.createElement('p');text.className='minimal-detail-overview';text.textContent=card.overview;right.appendChild(text);}
  if(text.parentElement.classList.contains('minimal-overview-action'))return;
  const control=document.createElement('div');control.className='minimal-overview-action';text.before(control);control.appendChild(text);
@@ -83,7 +83,42 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
   const remaining=document.createElement('span');remaining.className='minimal-episode-schedule__due';
   remaining.textContent=next.relativeLabel;badge.appendChild(remaining);
  }
- anchor.after(badge);
+ anchor.appendChild(badge);
+}
+function arrangeDetailHeader(L,right,card,book,calendarIcon,duration){
+ const head=right.querySelector('.full-start-new__head'),counts=right.querySelector('.full-start-new__details');
+ const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)'),overview=right.querySelector('.minimal-overview-action');
+ if(head){
+  const date=String(card.release_date || card.first_air_date || '').slice(0,4);
+  const known=Array.isArray(card.production_countries)?card.production_countries:[];
+  const localized=L.TMDB.parseCountries?.(card);
+  const countries=Array.isArray(localized)?localized.filter(Boolean):[];
+  if(!countries.length)for(const country of known){if(country.name)countries.push(country.name);}
+  if(!countries.length && Array.isArray(card.origin_country)){
+   for(const code of card.origin_country){
+    if(!/^[A-Z]{2}$/.test(code))continue;
+    const key='country_'+code.toLowerCase(),name=L.Lang.translate(key);
+    if(name && name!==key)countries.push(name);
+   }
+  }
+  head.textContent=[/^\d{4}$/.test(date) && Number(date)>0?date:'',countries.slice(0,5).join(', '),
+   card.media_type==='movie' || !card.name && card.release_date?duration:''].filter(Boolean).join(' · ');
+  head.classList.toggle('hide',!head.textContent && !counts?.childElementCount);
+  if(counts)head.appendChild(counts);
+ }
+ if(ratings){
+  if(!Number(card.vote_average))ratings.querySelector('.rate--tmdb')?.classList.add('hide');
+  if(head)head.after(ratings);
+ }
+ const summary=document.createElement('div'),schedule=document.createElement('div');
+ summary.className='minimal-detail-summary';schedule.className='minimal-detail-schedule';
+ (ratings || head || overview)?.after(summary);
+ if(overview)summary.appendChild(overview);
+ appendNextEpisode(L,card,book,schedule,calendarIcon);
+ const watch=right.querySelector('.minimal-detail-watch-status');
+ if(watch)schedule.appendChild(watch);
+ if(schedule.childElementCount)summary.appendChild(schedule);
+ if(!summary.childElementCount)summary.remove();
 }
 export function prepareDetail(data){
  delete data.metadata;
@@ -212,8 +247,6 @@ export default function detail(L,event,loadLogo,calendarIcon){
    animeBase.groups(card,Array.from({length:count},(_,i)=>i+1),show);
   }
  }
- const episodes=right.querySelector('.full-start-new__details'),ratings=right.querySelector('.full-start-new__rate-line');if(episodes && ratings)right.insertBefore(episodes,ratings);
- appendNextEpisode(L,card,event.data.episodes,episodes,calendarIcon);
  const start=right.closest('.full-start-new'),left=start && start.querySelector('.full-start-new__left'),buttons=right.querySelector('.full-start-new__buttons');
  const reaction=body.querySelector('.button--reaction');if(reaction){reaction.title=lampaViewText("Оставить реакцию");reaction.setAttribute('aria-label',lampaViewText("Оставить реакцию"));}
  if(left){
@@ -237,6 +270,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
   }
   watchActions(L,body,card,event.link);
  }
+ arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration);
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
@@ -245,6 +279,13 @@ export default function detail(L,event,loadLogo,calendarIcon){
   const series=card.media_type==='tv' || card.name || card.first_air_date;
   const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Рейтинг TMDB"),card.vote_average?Number(card.vote_average).toFixed(1):''],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
   rows.forEach(([name,value],index)=>{if(!value)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;text.textContent=value;row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
+  const hasComments=event.data.discuss?.result?.some(row=>row?.comment || row?.text || row?.containsSpoilers || row?.spoiler);
+  const hasLowerRows=event.data.minimal_gallery_frames?.length || hasComments;
+  if((event.data.persons?.cast?.length || hasLowerRows) && facts.childElementCount>1){
+   start.parentElement?.classList.add('minimal-detail-side-facts');
+   if(event.data.minimal_gallery_frames?.length || event.data.persons?.cast?.length && hasComments)
+    start.parentElement?.classList.add('minimal-detail-lower-stack');
+  }
   // TV initially builds only three full-card rows. Load through the cast row,
   // then move both native rows and controller items into the displayed order.
   const link=event.link;
@@ -313,7 +354,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
  const directStudio=pickStudio(card,movie.media_type);showStudio(directStudio);
  function showLogo(path,studio,language){
   showStudio(studio);
-  if(!path || !title.isConnected)return;
+  if(!path || !title.parentNode)return;
   const image=document.createElement('img');image.className='minimal-detail-logo';image.alt=card.title || card.name || '';image.decoding='async';image.fetchPriority='high';
   image.onload=()=>{if(title.isConnected){const translated=language!==String(L.Storage.get('language','ru') || 'ru').slice(0,2);title.classList.toggle('pt-hidden',!!(left || !translated) && document.body.classList.contains('lampa_view'));title.classList.toggle('minimal-detail-translation',translated && !left);image.classList.toggle('minimal-detail-logo--translated',translated && !left);image.classList.add('loaded');}};
   image.onerror=()=>{image.remove();title.classList.remove('pt-hidden','minimal-detail-translation');};
@@ -331,8 +372,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
   start.classList.add('minimal-detail-backdrop');
   let shade=body.querySelector('.minimal-detail-shade');
   if(!shade){shade=document.createElement('div');shade.className='minimal-detail-shade';shade.setAttribute('aria-hidden','true');background.after(shade);}
-  // This image is a sibling of the header. Follow the complete header,
-  // including asynchronously mounted cast, instead of a fixed 58vh cutoff.
+  // Keep the backdrop behind the title surface and leave the lower panels readable.
   const rendered=event.link?.scroll?.render(true);
   const viewport=rendered?.nodeType?rendered:rendered?.[0];
   const fit=()=>{
@@ -344,7 +384,8 @@ export default function detail(L,event,loadLogo,calendarIcon){
     if(start.style.getPropertyValue('--pt-detail-stage-height')!==stage)start.style.setProperty('--pt-detail-stage-height',stage);
    }
    const rect=background.getBoundingClientRect(),scale=rect.height/(background.offsetHeight || rect.height) || 1;
-   const height=(start.getBoundingClientRect().bottom-rect.top)/scale;
+   const surface=document.body.classList.contains('pt-mobile')?start:start.querySelector('.full-start-new__body') || start;
+   const height=(surface.getBoundingClientRect().bottom-rect.top)/scale;
    if(height>0){const value=height+'px';if(background.style.getPropertyValue('--pt-detail-backdrop-height')!==value)background.style.setProperty('--pt-detail-backdrop-height',value);if(shade.style.height!==value)shade.style.height=value;}
   };
   fit();

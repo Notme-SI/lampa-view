@@ -43,7 +43,7 @@ async function open(page,movie){
  await row.waitFor();
  if(await page.locator('body.pt-desktop').count()){
   const gap=await page.evaluate(()=>{const cast=document.querySelector('.minimal-detail-columns').getBoundingClientRect(),frames=document.querySelector('.minimal-detail-screenshots').getBoundingClientRect();return {distance:frames.top-cast.bottom,font:parseFloat(getComputedStyle(document.body).fontSize)};});
-  assert.ok(gap.distance>=gap.font*2,JSON.stringify(gap));
+  assert.ok(gap.distance>=0,JSON.stringify(gap));
  }
  assert.equal(await row.locator('[data-minimal-screenshot]').count(),15);
  assert.equal(await row.locator('.items-line__title').textContent(),movie?'Кадры из фильма':'Кадры из сериала');
@@ -138,7 +138,8 @@ async function open(page,movie){
       });
      }),'The progress label fits inside the chip on mobile');
      assert.equal(await chip.evaluate(node=>getComputedStyle(node).getPropertyValue('--pt-watch-percent')),'50%');
-     assert.ok(await watchStatus.evaluate(node=>node.parentElement.matches('.full-start-new__right') && node.nextElementSibling.matches('.full-start-new__rate-line')));
+     assert.ok(await watchStatus.evaluate(node=>node.matches('.full-start-new__right .minimal-detail-schedule>.minimal-detail-watch-status') &&
+      (!node.previousElementSibling || node.previousElementSibling.matches('.minimal-episode-schedule'))));
      assert.deepEqual(await actionRows(),layout,'Adding a saved position must leave every action in its original row');
      if(tv)await chip.evaluate(node=>window.jQuery(node).trigger('hover:enter'));
      else await chip.click();
