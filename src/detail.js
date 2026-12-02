@@ -345,7 +345,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
   const cast=body.querySelector('.minimal-cast-native');mountCast(columns,cast);
   const facts=document.createElement('aside');facts.className='minimal-detail-facts';const heading=document.createElement('h3');heading.textContent=lampaViewText("О произведении");facts.setAttribute('aria-label',heading.textContent);facts.appendChild(heading);
-  const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Рейтинг TMDB"),card.vote_average?Number(card.vote_average).toFixed(1):''],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
+  const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
   rows.forEach(([name,value],index)=>{if(!value)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;text.textContent=value;row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
   fitDetailFacts(start,columns,facts,event.link);
   // TV initially builds only three full-card rows. Load through the cast row,
@@ -434,7 +434,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
   start.classList.add('minimal-detail-backdrop');
   let shade=body.querySelector('.minimal-detail-shade');
   if(!shade){shade=document.createElement('div');shade.className='minimal-detail-shade';shade.setAttribute('aria-hidden','true');background.after(shade);}
-  // Keep the backdrop behind the title surface and leave the lower panels readable.
+  // Keep the artwork and fade the same height as the full header, including cast.
   const rendered=event.link?.scroll?.render(true);
   const viewport=rendered?.nodeType?rendered:rendered?.[0];
   const fit=()=>{
@@ -446,8 +446,7 @@ export default function detail(L,event,loadLogo,calendarIcon){
     if(start.style.getPropertyValue('--pt-detail-stage-height')!==stage)start.style.setProperty('--pt-detail-stage-height',stage);
    }
    const rect=background.getBoundingClientRect(),scale=rect.height/(background.offsetHeight || rect.height) || 1;
-   const surface=document.body.classList.contains('pt-mobile')?start:start.querySelector('.full-start-new__body') || start;
-   const height=(surface.getBoundingClientRect().bottom-rect.top)/scale;
+   const height=(start.getBoundingClientRect().bottom-rect.top)/scale;
    if(height>0){const value=height+'px';if(background.style.getPropertyValue('--pt-detail-backdrop-height')!==value)background.style.setProperty('--pt-detail-backdrop-height',value);if(shade.style.height!==value)shade.style.height=value;}
   };
   fit();
