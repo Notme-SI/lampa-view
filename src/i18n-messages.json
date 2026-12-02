@@ -9792,21 +9792,9 @@
   "pl": "Kadr z odcinka {0}",
   "es": "Captura del episodio {0}"
  },
- "Следующая серия: {0}": {
-  "ru": "Следующая серия: {0}",
-  "en": "Next episode: {0}",
-  "uk": "Наступна серія: {0}",
-  "be": "Наступная серыя: {0}",
-  "zh": "下一集：{0}",
-  "pt": "Próximo episódio: {0}",
-  "bg": "Следващ епизод: {0}",
-  "he": "הפרק הבא: {0}",
-  "cs": "Další epizoda: {0}",
-  "ro": "Episodul următor: {0}",
-  "fr": "Prochain épisode : {0}",
-  "pl": "Następny odcinek: {0}",
-  "es": "Próximo episodio: {0}"
- },
+ "Следующая серия": {"en":"Next episode","uk":"Наступна серія","be":"Наступная серыя","zh":"下一集","pt":"Próximo episódio","bg":"Следващ епизод","he":"הפרק הבא","cs":"Další epizoda","ro":"Episodul următor","fr":"Prochain épisode","pl":"Następny odcinek","es":"Próximo episodio"},
+ "Дата выхода неизвестна": {"en":"Release date unknown","uk":"Дата виходу невідома","be":"Дата выхаду невядомая","zh":"播出日期未知","pt":"Data de estreia desconhecida","bg":"Датата на излъчване е неизвестна","he":"תאריך השידור אינו ידוע","cs":"Datum vydání není známé","ro":"Data lansării nu este cunoscută","fr":"Date de sortie inconnue","pl":"Data premiery nieznana","es":"Fecha de estreno desconocida"},
+ "Через {0} дн.": {"en":"In {0} d","uk":"Через {0} дн.","be":"Праз {0} дз.","zh":"{0} 天后","pt":"Em {0} d","bg":"След {0} дни","he":"בעוד {0} ימים","cs":"Za {0} dní","ro":"Peste {0} zile","fr":"Dans {0} j","pl":"Za {0} dni","es":"En {0} d"},
  "Кадры из сериала": {
   "ru": "Кадры из сериала",
   "en": "Series stills",

@@ -104,6 +104,7 @@ if (!ROOT.LampaView) {
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-11v2"/>'
   };
   function icon(name) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>'; }
+  const calendarIcon=icon('calendar');
   P.torrentIcon = icon('magnet');
   function on(name, callback) { L.Listener.follow(name, callback); }
   function pointer(element) {
@@ -811,7 +812,7 @@ if (!ROOT.LampaView) {
     ROOT.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(layout,180);});
     const fill=fillRows(L,()=>yes('lampa_view_enabled'));
     catalogueScroll(L,()=>yes('lampa_view_enabled'),artwork.prepareCataloguePoster);
-    on('full',event=>{full(event);if(yes('lampa_view_enabled')){detail(L,event,loadLogo);if(event.type==='build' && ['persons','discuss'].includes(event.name) && event.item)fill.track(event.item,event.data);}}); on('line',event=>{hero(event);fill(event);});
+    on('full',event=>{full(event);if(yes('lampa_view_enabled')){detail(L,event,loadLogo,calendarIcon);if(event.type==='build' && ['persons','discuss'].includes(event.name) && event.item)fill.track(event.item,event.data);}}); on('line',event=>{hero(event);fill(event);});
     function visibleDetail(){
       const active=L.Activity.active() || {},activity=active.activity,link=activity && activity.component;
       if(active.component!=='full' || !link || !link.props || typeof link.props.all!=='function')return;
@@ -822,7 +823,7 @@ if (!ROOT.LampaView) {
       // Extensions can arrive after the cached full-page response, including
       // on Safari. Replay decoration from native props without refetching it.
       (link.items || []).forEach((item,index)=>{const row=(link.rows || [])[index],name=Array.isArray(row)?row[0]:row;if(name==='persons' || name==='discuss'){const value=Array.isArray(row)?row[1]:data;detail(L,{type:'build',name,item,data:value,body},loadLogo);fill.track(item,value);}});
-      detail(L,{type:'complite',object:active,data,body,link},loadLogo);
+      detail(L,{type:'complite',object:active,data,body,link},loadLogo,calendarIcon);
     }
     function visibleHero(){
       const active=L.Activity.active() || {},activity=active.activity,link=activity && activity.component;

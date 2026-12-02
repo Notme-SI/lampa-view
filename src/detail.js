@@ -35,7 +35,7 @@ function readableOverview(L,card,right,link){
  text.classList.remove('minimal-overview-action','selector','focus');
  readableText(L,text,control,link,{value:card.overview,title:lampaViewText('Описание'),label:lampaViewText('Прочитать описание полностью')});
 }
-function moveTechnicalDetails(L,card,right,episodeBook){
+function moveTechnicalDetails(L,card,right){
  const line=right.querySelector('.full-start-new__details'),genres=(card.genres || []).slice(0,5).map(g=>g.name).join(' | ').trim().toLowerCase(),prefix=L.Lang && L.Lang.translate?L.Lang.translate('player_quality')+':':lampaViewText("Качество:");
  let duration='',quality='';
  if(line){
@@ -50,16 +50,6 @@ function moveTechnicalDetails(L,card,right,episodeBook){
    if(text.toLowerCase().startsWith(prefix.toLowerCase())){quality=text.slice(prefix.length).trim();return false;}
    return true;
   });
-  const timetable=(card.media_type==='tv' || card.original_name || card.first_air_date) && ['tmdb','cub'].includes(card.source)?L.TimeTable?.get?.(card):null;
-  const date=nextDetailEpisode(card,episodeBook,new Date(),timetable);
-  if(date){
-   const node=document.createElement('time');
-   node.className='minimal-detail-next-episode';node.dateTime=date.iso;
-   node.textContent=date.episode>0
-    ? episodeCaption(date.season,date.episode)+' · '+date.label
-    : lampaViewText('Следующая серия: {0}',[date.label]);
-   retained.push(node);
-  }
   while(line.firstChild)line.removeChild(line.firstChild);
   retained.forEach((part,index)=>{if(index){const split=document.createElement('span');split.className='full-start-new__split';split.textContent='·';line.appendChild(split);}line.appendChild(part);});
   line.classList.toggle('pt-hidden',!retained.length);
@@ -69,6 +59,31 @@ function moveTechnicalDetails(L,card,right,episodeBook){
  const supplied=card.release_quality || card.quality;
  if(!quality && (typeof supplied==='string' || typeof supplied==='number'))quality=String(supplied).trim();
  return {duration,quality:quality.toUpperCase()};
+}
+function appendNextEpisode(L,card,book,anchor,calendarIcon){
+ if(!anchor || card.media_type==='movie')return;
+ const timetable=(card.media_type==='tv' || card.original_name || card.first_air_date) && ['tmdb','cub'].includes(card.source)?L.TimeTable?.get?.(card):null;
+ const next=nextDetailEpisode(card,book,new Date(),timetable);
+ if(!next)return;
+ const badge=document.createElement('div'),icon=document.createElement('span'),copy=document.createElement('div');
+ const title=document.createElement('strong'),meta=document.createElement('span');
+ badge.className='minimal-episode-schedule';icon.className='minimal-episode-schedule__icon';
+ icon.setAttribute('aria-hidden','true');icon.innerHTML=calendarIcon || '';
+ copy.className='minimal-episode-schedule__copy';meta.className='minimal-episode-schedule__meta';
+ title.textContent=lampaViewText('Следующая серия');
+ if(next.episode>0)meta.textContent=episodeCaption(next.season,next.episode)+' · ';
+ if(next.iso){
+  const date=document.createElement('time');
+  date.className='minimal-detail-next-episode';date.dateTime=next.iso;date.textContent=next.dateLabel;
+  meta.appendChild(date);
+ }else meta.textContent+=lampaViewText('Дата выхода неизвестна');
+ copy.appendChild(title);copy.appendChild(meta);
+ badge.appendChild(icon);badge.appendChild(copy);
+ if(next.relativeLabel){
+  const remaining=document.createElement('span');remaining.className='minimal-episode-schedule__due';
+  remaining.textContent=next.relativeLabel;badge.appendChild(remaining);
+ }
+ anchor.after(badge);
 }
 export function prepareDetail(data){
  delete data.metadata;
@@ -124,7 +139,7 @@ function restoreDetailRows(L,link,data){
  // moves both rows and controller items together once they are constructed.
  if(missing.length)link.rows.splice(link.items.length,0,...missing);
 }
-export default function detail(L,event,loadLogo){
+export default function detail(L,event,loadLogo,calendarIcon){
  if(event && event.type==='options' && event.link && event.options){
   const render=event.link.render(true),root=render && (render.nodeType?render:render[0]);
   const card=event.link.card || L.Activity.active()?.card;
@@ -174,7 +189,7 @@ export default function detail(L,event,loadLogo){
  removeDetailRows(event.link,row=>Array.isArray(row) && row[0]==='cards' && empty.has(row[1]));
  restoreDetailRows(L,event.link,event.data);
  installSuggestions(L,event.link);
- const technical=moveTechnicalDetails(L,card,right,event.data.episodes);
+ const technical=moveTechnicalDetails(L,card,right);
  const animeBase=window.LampaView && window.LampaView.animeBase;
  if(isAnime(card)){
   const prefix=L.Lang.translate('title_seasons')+':';
@@ -198,6 +213,7 @@ export default function detail(L,event,loadLogo){
   }
  }
  const episodes=right.querySelector('.full-start-new__details'),ratings=right.querySelector('.full-start-new__rate-line');if(episodes && ratings)right.insertBefore(episodes,ratings);
+ appendNextEpisode(L,card,event.data.episodes,episodes,calendarIcon);
  const start=right.closest('.full-start-new'),left=start && start.querySelector('.full-start-new__left'),buttons=right.querySelector('.full-start-new__buttons');
  const reaction=body.querySelector('.button--reaction');if(reaction){reaction.title=lampaViewText("Оставить реакцию");reaction.setAttribute('aria-label',lampaViewText("Оставить реакцию"));}
  if(left){

@@ -1269,7 +1269,26 @@ body.lampa_view .minimal-anime-franchise__button {box-sizing:border-box;width:10
 body.lampa_view .minimal-anime-franchise__button svg {width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.lampa_view .minimal-anime-franchise__button svg:last-child {margin-inline-start:auto;width:1em;height:1em}
 body.lampa_view .minimal-anime-franchise__button[aria-expanded="true"] svg:last-child {transform:rotate(180deg)}
-body.lampa_view .minimal-detail-next-episode {display:inline-block;white-space:normal;color:inherit}
+body.lampa_view .minimal-episode-schedule {
+ display:inline-grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:.7em;
+ box-sizing:border-box;max-width:100%;margin:0 0 .45em;padding:.6em .75em;
+ border:1px solid var(--pt-glass-border,var(--pt-line));border-radius:.85em;
+ background:var(--pt-glass-sheen,linear-gradient(125deg,var(--pt-dim),transparent)),var(--pt-panel);
+ box-shadow:var(--pt-glass-edge,none);color:var(--pt-text);line-height:1.35;
+}
+body.lampa_view .minimal-episode-schedule__icon {display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:.65em;background:var(--pt-glass-button,var(--pt-high));color:var(--pt-accent)}
+body.lampa_view .minimal-episode-schedule__icon svg {width:1.15em;height:1.15em}
+body.lampa_view .minimal-episode-schedule__copy {display:grid;min-width:0;gap:.13em;overflow-wrap:anywhere}
+body.lampa_view .minimal-episode-schedule__copy strong {font-weight:650}
+body.lampa_view .minimal-episode-schedule__meta {font-size:.82em;color:var(--pt-text);opacity:.84}
+body.lampa_view .minimal-episode-schedule__due {
+ justify-self:start;max-width:100%;box-sizing:border-box;padding:.3em .65em;overflow-wrap:anywhere;
+ border:1px solid var(--pt-glass-border,var(--pt-line));border-radius:1em;font-size:.78em;
+ color:var(--pt-text);background:var(--pt-glass-button,var(--pt-dim));
+}
+body.lampa_view.pt-mobile .minimal-episode-schedule {grid-template-columns:2.2em minmax(0,1fr);gap:.32em .55em;max-width:min(100%,90vw)}
+body.lampa_view.pt-mobile .minimal-episode-schedule__icon {grid-row:1 / span 2}
+body.lampa_view.pt-mobile .minimal-episode-schedule__due {grid-column:2}
 body.lampa_view .minimal-anime-franchise__button.focus,
 body.lampa_view .minimal-anime-franchise__button:focus-visible,
 body.lampa_view:not(.pt-arrow-navigation) .minimal-anime-franchise__button:hover {

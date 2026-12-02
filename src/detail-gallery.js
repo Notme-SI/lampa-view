@@ -10,22 +10,31 @@ function airDate(value){
 export function nextDetailEpisode(card,book,now=new Date(),timetable=[]){
  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const ranges=animeBroadcastRanges(card || {});
+ const declared=card?.next_episode_to_air;
+ const declaredSeason=Number(declared?.season_number),declaredEpisode=Number(declared?.episode_number);
+ const confirmed=Number.isSafeInteger(declaredSeason) && declaredSeason>0 && Number.isSafeInteger(declaredEpisode) && declaredEpisode>0;
+ if(!confirmed && !airDate(declared?.air_date) && /^(?:ended|cancel(?:ed|led))$/i.test(card?.status || ''))return null;
+ const undated=confirmed && !airDate(declared.air_date);
  let next=null;
- for(const rows of [[card?.next_episode_to_air],book?.episodes,book?.episodes_original,timetable]){
+ for(const rows of [[declared],book?.episodes,book?.episodes_original,timetable]){
   if(!Array.isArray(rows))continue;
   for(const row of rows){
    const date=airDate(row?.air_date);
    if(!date || date.date<today || String(row.season_number)==='0')continue;
-   const {season,episode}=broadcastEpisode(card,Number(row.season_number)||0,Number(row.episode_number)||0,ranges);
+   const rawSeason=Number(row.season_number)||0,rawEpisode=Number(row.episode_number)||0;
+   if(undated && (!rawSeason || !rawEpisode || rawSeason>declaredSeason || rawSeason===declaredSeason && rawEpisode>declaredEpisode))continue;
+   const {season,episode}=broadcastEpisode(card,rawSeason,rawEpisode,ranges);
    if(!next || date.iso<next.iso || date.iso===next.iso && episode>0 &&
       (!next.episode || season<next.season || season===next.season && episode<next.episode))next={...date,season,episode};
   }
  }
- if(!next)return null;
+ if(!next)return undated?broadcastEpisode(card,declaredSeason,declaredEpisode,ranges):null;
  const options={day:'numeric',month:'long',...(next.date.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})};
  const remainingDays=Math.round((Date.UTC(next.date.getFullYear(),next.date.getMonth(),next.date.getDate())-Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/86400000);
- const label=remainingDays===0?t('Сегодня'):remainingDays===1?t('Завтра'):new Intl.DateTimeFormat(locale(),options).format(next.date);
- return {...next,remainingDays,label};
+ const dateLabel=new Intl.DateTimeFormat(locale(),options).format(next.date);
+ const relativeLabel=remainingDays===0?t('Сегодня'):remainingDays===1?t('Завтра'):
+  typeof Intl.RelativeTimeFormat==='function'?new Intl.RelativeTimeFormat(locale()).format(remainingDays,'day'):t('Через {0} дн.',[remainingDays]);
+ return {...next,remainingDays,dateLabel,relativeLabel};
 }
 
 const nodeOf=item=>{const rendered=item?.render?.(true);return rendered?.nodeType?rendered:rendered?.[0];};
