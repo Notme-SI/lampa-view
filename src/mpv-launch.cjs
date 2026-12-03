@@ -3,6 +3,12 @@
 const C = require('./identity.cjs');
 const playbackStatus = require('./playback-status.cjs');
 const {progressChannel} = require('./mpv-progress.cjs');
+
+function encodeMediaURL(url) {
+  // Provider URLs can already contain escaped proxy paths or signed parameters.
+  return encodeURI(url).replace(/%25([0-9a-f]{2})/gi, '%$1');
+}
+
 // The native Desktop preload already supports child_process.spawn. Pass a small
 // opaque script option through it; no app patch, server or altered video URL.
 function option(context, encode, trim = true) {
@@ -145,11 +151,11 @@ function install(L, root, cardFor, enabled, text = value => value) {
           });
           const before = playable(side(true)), after = playable(side(false));
           queue = [...before, selected, ...after];start = before.length;
-          let length = queue.reduce((sum,item)=>sum + encodeURI(item.url).length + 3,0);
+          let length = queue.reduce((sum,item)=>sum + encodeMediaURL(item.url).length + 3,0);
           // Bound the command line around the selection, retaining both directions.
           while (queue.length > 1 && (queue.length > 40 || length > 26000)) {
             const remove = start >= queue.length - start - 1 ? 0 : queue.length - 1;
-            length -= encodeURI(queue[remove].url).length + 3;
+            length -= encodeMediaURL(queue[remove].url).length + 3;
             queue.splice(remove,1);if(remove === 0)start--;
           }
         }
@@ -168,7 +174,7 @@ function install(L, root, cardFor, enabled, text = value => value) {
           });
           payload=JSON.stringify(encodeContext);
         }
-        const urls=queue.map(item=>encodeURI(item.url));
+        const urls=queue.map(item=>encodeMediaURL(item.url));
         let metadata=encodeContext?option(encodeContext,encode,false):'',spawnOptions;
         const commandLength=path.length+metadata.length+urls.reduce((size,url)=>size+url.length+3,0)+600;
         if(payload && (!metadata || commandLength>26000)){

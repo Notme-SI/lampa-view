@@ -102,6 +102,30 @@ test('online resolver retains both directions, starts at the selection and ignor
  assert.deepEqual(context(args).entries.map(item=>item.identity.episode),[2,1,3,4]);
 });
 
+test('mpv preserves encoded proxy URLs and encodes raw URL characters in one pass',()=>{
+ const encoded='https://host/proxy?url=https%3a%2f%2fcdn.example%2Fvideo%3Ftoken%3Da%252Fb%26e%3D';
+ const items=Array.from({length:12},(_,i)=>({url:encoded+(i+1),season:1,episode:i+1}));
+ const raw=items[4].url+'&title=Серия 5 100%';
+ items[4].url=raw;
+ const f=fixture();
+ f.play({...items[5],playlist:items});f.tick();
+ const args=f.calls[0][1];
+ const urls=items.map(({url})=>url===raw?encoded+'5&title=%D0%A1%D0%B5%D1%80%D0%B8%D1%8F%205%20100%25':url);
+ assert.deepEqual(args.slice(-12),urls);
+ assert.ok(args.includes('--playlist-start=5'));
+ assert.equal(context(args).entries[0].url,items[5].url);
+});
+
+test('the Windows argument budget uses the same encoding as the signed proxy URLs it launches',()=>{
+ const f=fixture(),items=Array.from({length:12},(_,i)=>({url:'https://host/proxy?token='+'%2F'.repeat(650)+'&episode='+(i+1),season:1,episode:i+1}));
+ f.play({...items[5],playlist:items});f.tick();
+ const [exe,args,options]=f.calls[0];
+ assert.deepEqual(args.slice(-12),items.map(({url})=>url));
+ assert.ok(args.includes('--playlist-start=5'));
+ assert.equal(context(args,options).entries.length,12);
+ assert.ok(exe.length+args.join(' ').length<28000);
+});
+
 test('a late selected episode keeps its nearest previous/next entries inside the Windows argument budget',()=>{
  for(const padding of [0,900]){
   const f=fixture(),items=Array.from({length:200},(_,i)=>({url:'https://host/episode-'+(i+1)+'.mkv'+(padding?'?token='+'x'.repeat(padding):''),season:1,episode:i+1}));
