@@ -21,6 +21,7 @@ import TV_CSS from './tv-layout.css';
 import NAV_CSS from './navigation.css';
 const CSS=BASE_CSS+'\n'+ONLINE_CSS+'\n'+TV_CSS;
 import appearance,{darkAccentSetting,cardMotionSetting} from './appearance.js';
+import {darkBackgroundSetting} from './dark-background.js';
 import BOOT from './boot.css';
 import C from './identity.cjs';
 import quality from './quality.js';
@@ -715,7 +716,7 @@ if (!ROOT.LampaView) {
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_theme',type:'select',values:{minimal:lampaViewText('Тёмная'),glass:lampaViewText('Стекло')},default:'minimal'},field:{name:lampaViewText("Тема интерфейса"),description:lampaViewText("Оформление всей Lampa. Переключается сразу, данные просмотра сохраняются.")},onChange:()=>{if(appearanceTheme)appearanceTheme.update();}});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_artwork_tint',type:'select',values:{0:lampaViewText('Выключен'),25:lampaViewText('Слабый'),50:lampaViewText('Умеренный'),75:lampaViewText('Выраженный'),100:lampaViewText('Насыщенный')},default:'50'},field:{name:lampaViewText('Оттенок от баннера'),description:lampaViewText('Цвет фона и стеклянных панелей подстраивается под текущий баннер. Сила оттенка меняется сразу.')}});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'menu_always',type:'trigger',default:false},field:{name:lampaViewText('Закрепить боковое меню'),description:lampaViewText('Иконки слева. Меню раскрывается при наведении или выборе пультом.')},onChange:()=>pinnedMenu && pinnedMenu.update()});
-    darkAccentSetting(L);cardMotionSetting(L);
+    darkBackgroundSetting(L);darkAccentSetting(L);cardMotionSetting(L);
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_layout',type:'select',values:{auto:lampaViewText("Автоматически"),tv:lampaViewText("Телевизор"),mobile:lampaViewText("Телефон"),tablet:lampaViewText("Планшет"),desktop:lampaViewText("Компьютер")},default:'auto'},field:{name:lampaViewText("Тип устройства"),description:lampaViewText("Авто использует режим экрана Lampa. Планшет — сенсорное управление и адаптация к ширине окна.")},onChange:setTheme});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_detail_art',type:'select',values:{logo:'Логотип названия',poster:'Постер'},default:'logo'},field:{name:'Карточка фильма: изображение',description:'Что показывать над кнопками «Смотреть» и «Торренты».'},onChange:setTheme});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'card_interfice_cover',type:'trigger',default:true},field:{name:lampaViewText('Баннер в карточке'),description:lampaViewText('Изображение за логотипом названия. Выключите, чтобы оставить только логотип.')},onChange:setTheme});

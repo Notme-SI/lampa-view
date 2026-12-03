@@ -1,6 +1,7 @@
 import GLASS from './glass.css';
 import MATERIAL from './material.css';
 import iosChrome from './ios-chrome.js';
+import {installDarkBackground} from './dark-background.js';
 import {text as t} from './i18n.js';
 const accentKey='lampa_view_dark_accent',defaultAccent='#d8c39a';
 const cardMotionKey='lampa_view_card_motion';
@@ -59,6 +60,7 @@ const yes=value=>![false,'false',0,'0','no'].includes(value);
 export default function appearance(L){
  if(!document.getElementById('lampa-view-glass-style')){const style=document.createElement('style');style.id='lampa-view-glass-style';style.textContent=GLASS+'\n'+MATERIAL;(document.head || document.documentElement).appendChild(style);}
  const chrome=iosChrome(L);
+ const updateBackground=installDarkBackground(L);
  let artworkColor='';
  function updateChrome(){
   const active=yes(L.Storage.get('lampa_view_enabled',true)) && !document.body.classList.contains('pt-tv');
@@ -74,6 +76,7 @@ export default function appearance(L){
   const stored=L.Storage.get('lampa_view_theme','minimal'),value=themeValue(stored),active=value==='glass' && enabled;
   if(stored==='apple')L.Storage.set('lampa_view_theme','glass');
   document.body.classList.remove('pt-theme-apple','pt-native-glass');document.body.classList.toggle('pt-theme-glass',active);document.body.dataset.lampaTheme=value;
+  updateBackground();
   // The selected plugin theme owns the material. Restore the host preference
   // when disabled, without ever overwriting its saved settings.
   const glass=yes(L.Storage.get('lampa_view_enabled',true))?active:yes(nativeValue('glass_style',false)),opacity=nativeValue('glass_opacity','medium') || 'medium';

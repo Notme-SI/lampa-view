@@ -2,7 +2,7 @@ import {text as lampaViewText} from './i18n.js';
 import flag from './storage-flag.js';
 const GROUPS=[['appearance','Оформление','Тема, цвет, баннеры и масштаб интерфейса.'],['catalogue','Каталог и поиск','Подборки главной, подсказки поиска и фильтры каталогов.'],['playback','Воспроизведение','Онлайн-источники, качество видео и экран серий.'],['languages','Языки и субтитры','Приоритет языков, озвучки и автоматические субтитры.'],['parser','Торренты и поиск релизов','Поиск названий и определение качества раздач.'],['services','Источники данных','Дополнительные каталоги, сведения о сериях и кадры.'],['server','Подключение','Адрес сервера онлайн-источников.'],['cache','Хранилище','Очистка поисковых запросов и кеша без удаления просмотров.']];
 const ORDER={
- appearance:['lampa_view_theme','lampa_view_dark_accent','lampa_view_artwork_tint','lampa_view_card_motion','lampa_view_layout','menu_always','lampa_view_hero','lampa_view_detail_art','card_interfice_cover','minimal_banner_quality'],
+ appearance:['lampa_view_theme','lampa_view_dark_background','lampa_view_dark_accent','lampa_view_artwork_tint','lampa_view_card_motion','lampa_view_layout','menu_always','lampa_view_hero','lampa_view_detail_art','card_interfice_cover','minimal_banner_quality'],
  catalogue:['minimal_rows','minimal_anime_catalogue','kino_suggest_status','kino_suggest_min_chars','minimal_catalogue_filters_reset'],
  playback:['minimal_online_sources','nova_plus_enabled','nova_plus_quality','nova_plus_auto_switch','nova_plus_probe','nova_plus_meta','nova_plus_source_pos','minimal_aninet_experiment','minimal_aninet_hide_native_comments'],
  languages:['alc_auto_langs','alc_auto_visible_languages','alc_auto_fav_btn','alc_auto_studios_btn','alc_auto_autosubs'],
