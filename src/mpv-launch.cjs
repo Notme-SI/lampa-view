@@ -78,7 +78,7 @@ function option(context, encode, trim = true) {
   if (value.length > 11000) return '';
   return '--script-opts-append=mpv_plus_lampa_context=' + Array.from(value, c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
 }
-function install(L, root, cardFor, enabled, text = value => value) {
+function install(L, root, cardFor, enabled, text = value => value, context = C.context) {
   const status = playbackStatus(root, text);
   L.Player.listener.follow?.('create', () => { if (enabled()) status.show('Открываем видео…'); });
   for (const event of ['external', 'destroy']) L.Player.listener.follow?.(event, status.clear);
@@ -220,7 +220,7 @@ function install(L, root, cardFor, enabled, text = value => value) {
         // Keep the complete available queue. Long signed URLs used to occur
         // both in the hex context and on the command line, silently dropping
         // episodes. Desktop merges this private environment with its own.
-        const encodeContext=card?C.context(launch.card,selected,video.torrent_hash?playlist:queue,Infinity):null;
+        const encodeContext=card?context(launch.card,selected,video.torrent_hash?playlist:queue,Infinity):null;
         let payload=encodeContext?JSON.stringify(encodeContext):'';
         if(payload && encode(payload).length>30000){
           // Aliases are optional; do not drop episode URLs or coordinates to

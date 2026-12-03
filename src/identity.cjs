@@ -56,12 +56,15 @@ function mediaURL(value) {
   if (typeof value !== 'string' || value.length > 10000 || /[\x00-\x1f]/.test(value)) return '';
   return /^https?:\/\//i.test(value) ? value : '';
 }
-function context(card, video, list = [], limit = 22000) {
+function context(card, video, list = [], limit = 22000, classify) {
   const entries = [];
   const add = item => {
     const url = mediaURL(item.url);
     if (!url || entries.some(e => e.url === url)) return;
-    entries.push({url, identity: identity(card, item)});
+    const data = identity(card, item);
+    const contentType = classify?.(item);
+    if (['anime', 'movie', 'series'].includes(contentType)) data.content_type = contentType;
+    entries.push({url, identity: data});
   };
   add(video);
   // One launch must never overflow Windows' 32K environment variable limit.

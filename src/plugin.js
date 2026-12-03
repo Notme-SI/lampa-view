@@ -45,6 +45,7 @@ import watchHistory from './watch-history.js';
 import favoriteMenu from './favorite-menu.js';
 import installBack from './back.js';
 import mpvLaunch from './mpv-launch.cjs';
+import {playbackContentType} from './metadata.js';
 import carousel from './carousel.js';
 import tvPerformance from './tv-performance.js';
 import {cacheSettings} from './cache-control.js';
@@ -85,6 +86,7 @@ if (!ROOT.LampaView) {
   P.matchCatalogue=matchCatalogue;
   let L, $, lastCard, initialized = false, playlist = [], activeVideo,loadLogo,artwork,back,holidays,pinnedMenu,appearanceTheme,interfaceLayout,menuOrdered=false;
   const metadata = new Map();
+  const inferredPlaybackTypes = new WeakSet();
   const heroes = new WeakSet();
   let animeHeroFeed;
   const carousels = new Set();
@@ -651,6 +653,7 @@ if (!ROOT.LampaView) {
     if (!card) return;
     const kind = card.media_type || (card.name || card.original_name ? 'tv':'movie');
     lastCard = {...card, media_type:kind};
+    if (!card.media_type) inferredPlaybackTypes.add(lastCard);
     const key = cardKey(lastCard);
     if (!metadata.has(key) && (card.source || 'tmdb') === 'tmdb' && C.integer(card.id)) {
       metadata.set(key,lastCard);
@@ -687,7 +690,11 @@ if (!ROOT.LampaView) {
     } catch(error) {console.warn('Lampa View: metadata transport failed');}
   }
   function bridge() {
-    mpvLaunch.install(L,ROOT,currentCard,()=>true,lampaViewText);
+    function mpvContext(card,video,items,limit) {
+      const source = inferredPlaybackTypes.has(card) ? {...card,media_type:undefined} : card;
+      return C.context(card,video,items,limit,item=>playbackContentType(source,item));
+    }
+    mpvLaunch.install(L,ROOT,currentCard,()=>true,lampaViewText,mpvContext);
     P.bridge = !!(ROOT.electronAPI && ROOT.electronAPI.lampa_view);
     if (!P.bridge) return;
     L.Player.listener.follow('create', event => {activeVideo = event.data; playlist=[]; sendContext(event.data);});
