@@ -1,5 +1,4 @@
 import externalProgress from './external-progress.js';
-import loadingStatus from './loading-status.js';
 import studioContrast from './studio-contrast.js';
 import {text as lampaViewText} from './i18n.js';
 import detail from './detail.js';
@@ -734,7 +733,6 @@ if (!ROOT.LampaView) {
     P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);
     artwork=installArtwork(L,()=>yes('lampa_view_enabled'));
-    loadingStatus(L);
     P.sync=progressSync(L,()=>yes('lampa_view_enabled'));
     P.externalProgress=externalProgress(L,()=>yes('lampa_view_enabled'));
     historyCards(L,()=>yes('lampa_view_enabled'));
