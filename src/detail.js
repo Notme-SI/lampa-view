@@ -188,8 +188,8 @@ function fitDetailPanels(start,columns,episodes,identity,link){
  const page=start.parentElement;
  if(!page)return;
  page.classList.add('minimal-detail-page');
- const wide=window.matchMedia('(min-width: 901px)');
- const opening=window.matchMedia('(min-width: 901px) and (min-height: 900px)');
+ const wide=window.matchMedia?.('(min-width: 901px)');
+ const opening=window.matchMedia?.('(min-width: 901px) and (min-height: 900px)');
  const rendered=link?.scroll?.render(true),viewport=rendered?.nodeType?rendered:rendered?.[0];
  const visual=window.visualViewport;
  const {schedule,summary,counts,factRow}=episodes || {};
@@ -202,7 +202,7 @@ function fitDetailPanels(start,columns,episodes,identity,link){
   if(!start.isConnected)return;
   const gallery=page.querySelector(':scope>.minimal-detail-screenshots') || columns.querySelector(':scope>.minimal-detail-screenshots');
   if(gallery && gallery.parentElement!==columns)columns.appendChild(gallery);
-  const widePanels=wide.matches && !document.body.classList.contains('pt-mobile');
+  const widePanels=(wide?.matches ?? window.innerWidth>=901) && !document.body.classList.contains('pt-mobile');
   columns.classList.toggle('minimal-detail-side-panels',widePanels);
   if(schedule){
    const host=widePanels || !identity?summary:identity;
@@ -215,7 +215,7 @@ function fitDetailPanels(start,columns,episodes,identity,link){
    }
   }
   page.classList.toggle('minimal-detail-with-gallery',!!gallery && !gallery.hidden);
-  if(opening.matches && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
+  if((opening?.matches ?? (window.innerWidth>=901 && window.innerHeight>=900)) && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
    // Use actual visual displacement. The host's position is a cached target;
    // it can differ during native scrolling, restoration and CSS transitions.
    const clip=viewport.getBoundingClientRect(),header=start.getBoundingClientRect();

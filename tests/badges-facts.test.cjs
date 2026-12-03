@@ -10,12 +10,16 @@ test('native card moves runtime, quality and genres into facts and gives badges 
    L.Activity.push({component:'full',id,method:series?'tv':'movie',source:'tmdb',card:{id,title:'Фильм',source:'tmdb'}});await new Promise(resolve=>setTimeout(resolve,150));
    const body=L.Activity.active().activity.render(true),facts=Object.fromEntries([...body.querySelectorAll('.minimal-detail-facts>div')].map(row=>[row.children[0].textContent,row.children[1].textContent])),line=body.querySelector('.full-start-new__details');
    assert.ok(!/фантастика|боевик|Качество|02:25|00:47/i.test(line.textContent));
-   if(known){assert.equal(facts[series?'Длительность серии':'Длительность'],series?'00:47':'02:25');assert.equal(facts['Тип релиза'],series?'1080P':'WEBDL');assert.equal(facts['Жанры'],'фантастика, боевик');}
+   if(known){assert.equal(facts[series?'Длительность серии':'Длительность'],series?'00:47':'02:25');assert.equal(facts['Тип релиза'],series?'1080P':'WEB-DL');assert.equal(facts['Жанры'],'фантастика, боевик');}
    else{assert.equal(facts['Длительность'],undefined);assert.equal(facts['Тип релиза'],undefined);assert.equal(facts['Жанры'],undefined);}
-   if(series){assert.equal(line.classList.contains('pt-hidden'),false);assert.ok(line.textContent.includes('12'));assert.equal(line.firstElementChild.classList.contains('full-start-new__split'),false);assert.equal(line.lastElementChild.classList.contains('full-start-new__split'),false);}
-   else assert.equal(line.classList.contains('pt-hidden'),true);
+   const counts=body.querySelector('.minimal-detail-fact-counts');
+   assert.ok(!line.querySelector('.minimal-episode-counts'));
+   if(series){assert.equal(counts.hidden,false);assert.equal(counts.querySelector('.minimal-episode-counts').textContent,'Сезоны: 2Серии: 12');}
+   else assert.equal(counts,null);
    const badges=[...body.querySelectorAll('.rate--tmdb,.full-start__pg,.full-start__status,.full-start-new__reactions .reaction')];assert.equal(badges.length,4);
-   const styles=badges.map(badge=>w.getComputedStyle(badge));for(const style of styles){assert.equal(style.backgroundColor,'rgba(0, 0, 0, 0.36)');assert.equal(style.fontSize,styles[0].fontSize);assert.equal(style.minHeight,styles[0].minHeight);assert.equal(style.padding,styles[0].padding);assert.equal(style.borderRadius,styles[0].borderRadius);}
+   const styles=badges.map(badge=>w.getComputedStyle(badge));for(const style of styles){assert.equal(style.backgroundColor,'rgba(0, 0, 0, 0.36)');assert.equal(style.fontSize,styles[0].fontSize);assert.equal(style.borderRadius,styles[0].borderRadius);}
+   for(const style of styles.slice(0,3)){assert.equal(style.minHeight,styles[0].minHeight);assert.equal(style.padding,styles[0].padding);}
+   assert.ok(parseFloat(styles[3].minHeight)<parseFloat(styles[0].minHeight),'Reactions keep their distinct compact height');
    assert.equal(w.getComputedStyle(body.querySelector('.rate--tmdb>div')).backgroundColor,'rgba(0, 0, 0, 0)');assert.deepEqual(r.errors,[]);
   }
  }finally{r.close();}

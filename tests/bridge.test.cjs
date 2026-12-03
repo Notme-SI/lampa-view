@@ -1,6 +1,4 @@
 const test=require('node:test');const assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
-fs.copyFileSync(path.join(__dirname,'../src/identity.cjs'),path.join(__dirname,'../desktop/lampaIdentity.cjs'));
 const B=require('../desktop/lampaBridge.cjs');
 const context={version:1,source:'lampa',entries:[{url:'http://localhost:8090/stream?link=abcdef&index=1&play',identity:{title:'Дандадан',original_title:'Dandadan',kind:'tv',tmdb_id:240411,year:2024,season:1,episode:4,anime:true}}]};
 test('context reaches only the matching MPV launch in the same renderer',()=>{

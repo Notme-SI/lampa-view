@@ -20,7 +20,12 @@ if(output)fs.mkdirSync(output,{recursive:true});
    const buttons=await page.evaluate(()=>qaButtons.length);assert.ok(buttons>8,'test includes compact voice, source, season and watch controls');
    for(let repeat=0;repeat<3;repeat++)for(let i=0;i<buttons;i++){
     const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,inline:n.getAttribute('style'),transform:s.transform,transition:s.transitionProperty,hero:!!n.closest('.nova-hero')};},i);
-    assert.equal(style.outlineStyle,'none',JSON.stringify(style));assert.ok(style.shadow==='none' || style.shadow.includes('inset'),'focus shadow stays inside button');assert.ok(!/box-shadow|border|all/.test(style.transition),'focus ring is not animated');
+    if(style.class.includes('minimal-detail-studio')){
+     assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.match(style.shadow,/0px 0px 0px 4px/);
+    }else{
+     assert.equal(style.outlineStyle,'none',JSON.stringify(style));assert.ok(style.shadow==='none' || style.shadow.includes('inset'),'focus shadow stays inside button');
+    }
+    assert.ok(!/box-shadow|border|outline|all/.test(style.transition),'focus ring is not animated');
     await page.waitForTimeout(16);
    }
    await page.evaluate(()=>qaSetFocus(0));await page.waitForTimeout(280);const after=await page.screenshot({animations:'disabled',caret:'hide'});

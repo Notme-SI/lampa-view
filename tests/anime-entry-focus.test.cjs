@@ -15,8 +15,20 @@ test('fresh anime entry focuses the saved catalogue button without selecting or 
    link.use({onAppend(row){row.render(true).getBoundingClientRect=()=>({top:900+link.scroll.position(),bottom:1300+link.scroll.position(),left:0,width:1000,height:400});row.use({onToggle(){rowToggles++;}});}});
    await wait(mode==='shikimori'?3500:180);
    const selected=root.querySelector('[data-catalogue='+mode+']');assert.equal(L.Controller.enabled().name,'minimal_anime_tabs');assert.equal(w.Navigator.getFocusedElement(),selected);assert.equal(link.scroll.position(),0);assert.equal(rowToggles,0,'entry must not toggle the first row before focusing the buttons');
-   w.document.body.classList.add('no--animation');const shadow=w.getComputedStyle(selected).boxShadow;assert.equal(w.getComputedStyle(w.document.body).getPropertyValue('--pt-tint-rgb').replace(/\s/g,''),'216,195,154');assert.ok(!shadow.includes('0 0 0 2px #fff'));assert.match(shadow,/1\.2em rgba\(var\(--pt-tint-rgb,[^)]+\),\s*(?:0)?\.22\)/);assert.ok(w.getComputedStyle(selected).transition.includes('.24s'));const other=root.querySelector('[data-catalogue='+(mode==='standard'?'shikimori':'standard')+']');other.classList.add('focus');const referenceFocus=w.document.createElement('div');referenceFocus.className='pt-hero__action focus';root.appendChild(referenceFocus);assert.equal(w.getComputedStyle(other).outline,w.getComputedStyle(referenceFocus).outline);assert.equal(w.getComputedStyle(other).outlineOffset,w.getComputedStyle(referenceFocus).outlineOffset);assert.doesNotMatch(w.getComputedStyle(other).boxShadow,/--pt-tint-rgb/);other.classList.remove('focus');referenceFocus.remove();assert.equal(w.getComputedStyle(selected).boxShadow,shadow,'Selection glow survives focus moving to the other catalogue');
-   const reference=w.document.createElement('div');reference.className='pt-hero__action';root.appendChild(reference);const expected=w.getComputedStyle(reference);for(const button of root.querySelectorAll('.minimal-anime-tab')){assert.ok(button.classList.contains('pt-hero__action'));const actual=w.getComputedStyle(button);for(const property of ['paddingTop','paddingRight','borderRadius','fontSize','fontWeight','backgroundColor','color'])assert.equal(actual[property],expected[property],property);}reference.remove();
+   const shadow=w.getComputedStyle(selected).boxShadow;
+   assert.equal(selected.getAttribute('aria-selected'),'true');
+   assert.match(shadow,/^inset 0 0 0 1px var\(--pt-row-edge/);
+   const other=root.querySelector('[data-catalogue='+(mode==='standard'?'shikimori':'standard')+']');
+   assert.equal(other.getAttribute('aria-selected'),'false');
+   const previousOutline=w.getComputedStyle(other).outline;
+   other.classList.add('focus');
+   assert.notEqual(w.getComputedStyle(other).outline,previousOutline);
+   assert.match(w.getComputedStyle(other).outline,/2px solid/);
+   assert.notEqual(w.getComputedStyle(other).boxShadow,shadow);
+   other.classList.remove('focus');
+   assert.equal(w.getComputedStyle(other).outline,previousOutline);
+   assert.equal(w.getComputedStyle(selected).boxShadow,shadow,'The selection border survives focus moving to the other catalogue');
+   const reference=w.document.createElement('div');reference.className='pt-hero__action';root.appendChild(reference);const expected=w.getComputedStyle(reference);for(const button of root.querySelectorAll('.minimal-anime-tab')){assert.ok(button.classList.contains('pt-hero__action'));const actual=w.getComputedStyle(button);for(const property of ['paddingTop','paddingRight','fontSize','fontWeight','color'])assert.equal(actual[property],expected[property],property);assert.equal(actual.borderRadius,'999px');assert.equal(actual.backgroundColor,w.getComputedStyle(root.querySelector('[data-catalogue=standard]')).backgroundColor);}reference.remove();
    L.Controller.enabled().controller.down();assert.equal(rowToggles,1);await wait(200);assert.ok(link.scroll.position()<0);L.Controller.enabled().controller.up();assert.equal(L.Controller.enabled().name,'minimal_anime_tabs');assert.equal(w.Navigator.getFocusedElement(),selected);assert.equal(link.scroll.position(),0);assert.deepEqual(n.errors,[]);
   }finally{n.close();}
  }

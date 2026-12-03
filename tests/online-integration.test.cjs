@@ -13,7 +13,7 @@ test('anime cards render with a Node-only append and recover when season groupin
  try{
   const append=w.Element.prototype.append;
   w.Element.prototype.append=function(...nodes){
-   if(!this.closest('.full-start-new__details'))return append.apply(this,nodes);
+   if(!this.closest('.full-start-new__details,.minimal-episode-counts'))return append.apply(this,nodes);
    nodes.forEach(node=>this.appendChild(node));
   };
   let reply;
@@ -28,14 +28,17 @@ test('anime cards render with a Node-only append and recover when season groupin
    assert.ok(root.querySelector('.minimal-detail-header'),JSON.stringify(n.errors));
    assert.ok(root.querySelector('.minimal-detail-identity .full-start-new__buttons'));
    assert.ok(root.querySelector('.minimal-detail-facts'));
-   const counter=Array.from(root.querySelectorAll('.full-start-new__details > span')).find(span=>span.textContent.startsWith(L.Lang.translate('title_seasons')+':'));
+   const facts=root.querySelector('.minimal-detail-fact-counts'),counter=facts?.querySelector('.minimal-episode-counts');
    assert.ok(counter);
+   assert.ok(!root.querySelector('.full-start-new__details .minimal-episode-counts'));
    if(seasons===1){
-    assert.equal(counter.hidden,true);
+    assert.equal(typeof reply,'function');
+    assert.equal(counter.firstElementChild.textContent,L.Lang.translate('title_seasons')+': 1');
     reply(null);
    }
-   assert.equal(counter.hidden,false);
-   assert.equal(counter.textContent,L.Lang.translate('title_seasons')+': '+seasons);
+   assert.equal(facts.hidden,false);
+   assert.equal(counter.firstElementChild.textContent,L.Lang.translate('title_seasons')+': '+seasons);
+   assert.equal(counter.lastElementChild.textContent,L.Lang.translate('title_episodes')+': 12');
   }
   assert.deepEqual(n.errors,[]);
  }finally{n.close();}

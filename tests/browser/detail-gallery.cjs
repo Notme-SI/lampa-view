@@ -42,8 +42,13 @@ async function open(page,movie){
  const row=page.locator('.activity--active .minimal-detail-screenshots');
  await row.waitFor();
  if(await page.locator('body.pt-desktop').count()){
-  const gap=await page.evaluate(()=>{const cast=document.querySelector('.minimal-detail-columns').getBoundingClientRect(),frames=document.querySelector('.minimal-detail-screenshots').getBoundingClientRect();return {distance:frames.top-cast.bottom,font:parseFloat(getComputedStyle(document.body).fontSize)};});
-  assert.ok(gap.distance>=0,JSON.stringify(gap));
+  const gap=await page.evaluate(()=>{
+   const columns=document.querySelector('.minimal-detail-columns'),frames=columns.querySelector('.minimal-detail-screenshots').getBoundingClientRect();
+   const upper=[...columns.children].filter(node=>!node.matches('.minimal-detail-screenshots')&&node.getClientRects().length).map(node=>node.getBoundingClientRect().bottom);
+   const panel=columns.getBoundingClientRect();
+   return {distance:frames.top-Math.max(...upper),left:frames.left-panel.left,right:frames.right-panel.right};
+  });
+  assert.ok(gap.distance>=0&&Math.abs(gap.left)<1&&Math.abs(gap.right)<1,JSON.stringify(gap));
  }
  assert.equal(await row.locator('[data-minimal-screenshot]').count(),15);
  assert.equal(await row.locator('.items-line__title').textContent(),movie?'Кадры из фильма':'Кадры из сериала');
@@ -138,8 +143,9 @@ async function open(page,movie){
       });
      }),'The progress label fits inside the chip on mobile');
      assert.equal(await chip.evaluate(node=>getComputedStyle(node).getPropertyValue('--pt-watch-percent')),'50%');
-     assert.ok(await watchStatus.evaluate(node=>node.matches('.full-start-new__right .minimal-detail-schedule>.minimal-detail-watch-status') &&
-      (!node.previousElementSibling || node.previousElementSibling.matches('.minimal-episode-schedule,.minimal-episode-counts'))));
+     assert.ok(await watchStatus.evaluate(node=>node.matches('.minimal-detail-header .minimal-detail-schedule>.minimal-detail-watch-status') &&
+      node.parentElement.parentElement.matches('.minimal-detail-summary,.minimal-detail-identity') &&
+      (!node.previousElementSibling || node.previousElementSibling.matches('.minimal-episode-schedule,.minimal-episode-counts,.minimal-episode-summary__head'))));
      assert.deepEqual(await actionRows(),layout,'Adding a saved position must leave every action in its original row');
      if(tv)await chip.evaluate(node=>window.jQuery(node).trigger('hover:enter'));
      else await chip.click();
@@ -153,8 +159,9 @@ async function open(page,movie){
       Lampa.Timeline.update({hash:Lampa.Utils.hash(movie?title:'21'+title),percent:100,time:3660,duration:3660});
      },mobile);
      assert.equal(await watchButton.getAttribute('aria-label'),'Продолжить');
-     const completed=mobile?'Фильм просмотрен':'Просмотрено · 1 серия · 2 сезон';
-     assert.equal(await chip.locator('span').first().textContent(),completed);
+     const completed=mobile?'Фильм просмотрен':'1 серия · 2 сезон';
+     assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),completed);
+     if(!mobile)assert.equal(await chip.locator('.minimal-detail-watch-heading').textContent(),'Последняя просмотренная серия');
      assert.equal(await watchLabel.isVisible(),false);
      assert.equal(await chip.getAttribute('aria-label'),'История просмотра · '+completed);
      assert.deepEqual(await actionRows(),layout,'Completing the episode must leave every action in its original row');

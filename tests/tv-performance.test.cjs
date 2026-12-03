@@ -30,7 +30,8 @@ test('TV detail builds lower rows gradually, including empty comments, while rem
    assert.equal(w.LampaView.layout,'tv');assert.equal(link.view,3);
    assert.equal(link.items.length,4,'Only header, cast, gallery and comments should exist');
    assert.equal(link.rows.length,6);assert.equal(link.rows[2][0],'episodes');assert.equal(link.rows[3][0],'discuss');
-   assert.equal(root.querySelector('.minimal-detail-header').nextElementSibling.nextElementSibling,comments);
+   const header=root.querySelector('.minimal-detail-header'),gallery=header.querySelector('.minimal-detail-columns>.minimal-detail-screenshots');
+   assert.ok(gallery);assert.equal(header.nextElementSibling,comments);
    assert.ok(!root.textContent.includes('Film 0'),'Recommendations must not be built ahead of the remote');
    if(populated){
     const active=link.active;
@@ -46,7 +47,7 @@ test('TV detail builds lower rows gradually, including empty comments, while rem
     assert.equal(link.active,5);assert.equal(link.items.length,6);
     assert.ok(link.items[5].data.title.includes('Похожие'));link.emit('up');assert.equal(link.active,4);
    }
-   assert.equal(root.querySelector('.minimal-detail-columns').children.length,2);assert.deepEqual(n.errors,[]);
+   assert.equal(root.querySelector('.minimal-detail-columns').children.length,3);assert.deepEqual(n.errors,[]);
   }
  }finally{n.close();}
 });

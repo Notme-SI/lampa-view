@@ -12,7 +12,13 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    await page.mouse.move(0,0);await page.evaluate(()=>{Lampa.Controller.toggle('full_start');Lampa.Controller.collectionFocus(document.querySelector('.activity--active .button--play'),document.querySelector('.activity--active .minimal-detail-header'));});await page.waitForTimeout(350);
    const overview=page.locator('.activity--active .minimal-overview-action'),box=await overview.boundingBox();
    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.evaluate(()=>Lampa.Controller.collectionFocus(document.querySelector('.activity--active .minimal-overview-action'),document.querySelector('.activity--active .minimal-detail-header')));await page.waitForTimeout(280);assert.notEqual(await overview.evaluate(n=>getComputedStyle(n).textShadow),'none');assert.equal(await overview.locator('.minimal-overview-focus').count(),0);
-   await page.keyboard.press('ArrowDown');await page.waitForTimeout(250);assert.equal(await page.locator('.activity--active .full-person.focus').count(),1,'Down leaves the description for cast');await page.mouse.move(0,0);await page.waitForTimeout(280);assert.equal(await overview.evaluate(n=>getComputedStyle(n).textShadow),'none','Leaving the description clears its glow');
+   await page.keyboard.press('ArrowDown');await page.locator('.activity--active .full-person.focus').waitFor();assert.equal(await page.locator('.activity--active .full-person.focus').count(),1,'Down leaves the description for cast');
+   await page.mouse.move(0,0);
+   await overview.evaluate(async node=>{
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    await Promise.all(node.getAnimations().map(animation=>animation.finished));
+   });
+   assert.equal(await overview.evaluate(n=>getComputedStyle(n).textShadow),'none','Leaving the description clears its glow after the transition');
    await page.evaluate(()=>{Lampa.Controller.toggle('full_start');Lampa.Controller.collectionFocus(document.querySelector('.activity--active .minimal-overview-action'),document.querySelector('.activity--active .minimal-detail-header'));});await page.keyboard.press('Enter');await page.waitForSelector('.minimal-overview-full');await page.keyboard.press('Escape');await page.waitForTimeout(150);await page.waitForTimeout(280);assert.equal(await overview.evaluate(n=>n.classList.contains('focus')),true,'Dialog Back restores the native description focus');assert.notEqual(await overview.evaluate(n=>getComputedStyle(n).textShadow),'none');
   }
   assert.equal(await page.locator('.menu__item[data-action="minimal_filters"]').count(),0);
