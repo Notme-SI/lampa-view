@@ -20,7 +20,7 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    });
    assert.ok(Object.values(alignment).every(delta=>Math.abs(delta)<1),'Pinned menu preserves the detail grid: '+JSON.stringify(alignment));
   }
-  if(mode!=='mobile'){const counters=await page.locator('.activity--active .minimal-episode-counts').textContent();assert.ok(counters.includes('Сезоны: 4') && counters.includes('25'),counters);assert.ok((await page.locator('.activity--active .minimal-detail-facts').textContent()).includes('01:00'),'Season counter does not replace native runtime');}
+  const counters=await page.locator('.activity--active .minimal-episode-counts').textContent();assert.ok(counters.includes('4 сезона') && counters.includes('25 серий'),counters);assert.ok((await page.locator('.activity--active .minimal-detail-facts').textContent()).includes('01:00'),'Season counter does not replace native runtime');
 
   for(const theme of ['minimal','glass']){
    await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);await page.waitForTimeout(450);

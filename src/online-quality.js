@@ -18,6 +18,10 @@ export function qualityLabel(value){
  if(/480|360|\bsd\b/i.test(text))return 'SD';
  return type;
 }
+export function cardReleaseQuality(card){
+ const qualities=[qualityLabel(card?.quality),qualityLabel(card?.release_quality)].filter(Boolean);
+ return qualities.find(label=>!releaseTypeLabel(label)) || qualities[0] || '';
+}
 const rank={CAM:1,TS:2,SD:3,WEBRip:4,BDRip:5,'WEB-DL':6,'720p':7,'1080p':8,'4K':9};
 export function providerQuality(json){
  let best='',visited=0;

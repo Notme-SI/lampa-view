@@ -33,12 +33,12 @@ test('anime cards render with a Node-only append and recover when season groupin
    assert.ok(!root.querySelector('.full-start-new__details .minimal-episode-counts'));
    if(seasons===1){
     assert.equal(typeof reply,'function');
-    assert.equal(counter.firstElementChild.textContent,L.Lang.translate('title_seasons')+': 1');
+    assert.equal(counter.firstElementChild.textContent,'1 сезон');
     reply(null);
    }
    assert.equal(facts.hidden,false);
-   assert.equal(counter.firstElementChild.textContent,L.Lang.translate('title_seasons')+': '+seasons);
-   assert.equal(counter.lastElementChild.textContent,L.Lang.translate('title_episodes')+': 12');
+   assert.equal(counter.firstElementChild.textContent,seasons===1?'1 сезон':'2 сезона');
+   assert.equal(counter.lastElementChild.textContent,'12 серий');
   }
   assert.deepEqual(n.errors,[]);
  }finally{n.close();}

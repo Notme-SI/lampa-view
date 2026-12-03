@@ -15,6 +15,7 @@
  "Добавить в закладки": {"en":"Add to bookmarks","uk":"Додати до закладок","be":"Дадаць у закладкі","zh":"添加到书签","pt":"Adicionar aos favoritos","bg":"Добавяне към отметките","he":"הוספה לסימניות","cs":"Přidat do záložek","ro":"Adaugă la marcaje","fr":"Ajouter aux favoris","pl":"Dodaj do zakładek","es":"Añadir a marcadores"},
  "Убрать из закладок": {"en":"Remove from bookmarks","uk":"Вилучити із закладок","be":"Выдаліць з закладак","zh":"从书签移除","pt":"Remover dos favoritos","bg":"Премахване от отметките","he":"הסרה מהסימניות","cs":"Odebrat ze záložek","ro":"Elimină din marcaje","fr":"Retirer des favoris","pl":"Usuń z zakładek","es":"Quitar de marcadores"},
  "Последняя просмотренная серия": {"en":"Last episode watched","uk":"Остання переглянута серія","be":"Апошняя прагледжаная серыя","zh":"上次观看的剧集","pt":"Último episódio visto","bg":"Последно гледан епизод","he":"הפרק האחרון שנצפה","cs":"Poslední zhlédnutý díl","ro":"Ultimul episod vizionat","fr":"Dernier épisode regardé","pl":"Ostatni obejrzany odcinek","es":"Último episodio visto"},
+ "Последний просмотр": {"en":"Last watched","uk":"Останній перегляд","be":"Апошні прагляд","zh":"上次观看","pt":"Última visualização","bg":"Последно гледане","he":"צפייה אחרונה","cs":"Naposledy sledováno","ro":"Ultima vizionare","fr":"Dernier visionnage","pl":"Ostatnie oglądanie","es":"Última reproducción"},
  "{0} из {1}": {"en":"{0} of {1}","uk":"{0} з {1}","be":"{0} з {1}","zh":"{0} / {1}","pt":"{0} de {1}","bg":"{0} от {1}","he":"{0} מתוך {1}","cs":"{0} z {1}","ro":"{0} din {1}","fr":"{0} sur {1}","pl":"{0} z {1}","es":"{0} de {1}"},
  "Открыть карточку": {"en":"Open details","uk":"Відкрити картку","be":"Адкрыць картку","zh":"打开详情","pt":"Abrir detalhes","bg":"Отваряне на подробностите","he":"פתיחת פרטים","cs":"Otevřít podrobnosti","ro":"Deschide detaliile","fr":"Ouvrir la fiche","pl":"Otwórz szczegóły","es":"Abrir ficha"},
  "Далее · {0}": {"en":"Up next · {0}","uk":"Далі · {0}","be":"Далей · {0}","zh":"接下来 · {0}","pt":"A seguir · {0}","bg":"Следва · {0}","he":"הבא בתור · {0}","cs":"Následuje · {0}","ro":"Urmează · {0}","fr":"À suivre · {0}","pl":"Następny · {0}","es":"A continuación · {0}"},
@@ -4264,6 +4265,8 @@
   "pl": "Napisz",
   "es": "Escribir"
  },
+ "Комментарии Lampa": {"en":"Lampa comments","uk":"Коментарі Lampa","be":"Каментарыі Lampa","zh":"Lampa 评论","pt":"Comentários Lampa","bg":"Коментари в Lampa","he":"תגובות Lampa","cs":"Komentáře Lampa","ro":"Comentarii Lampa","fr":"Commentaires Lampa","pl":"Komentarze Lampa","es":"Comentarios de Lampa"},
+ "Показывает комментарии и кнопку «Написать» в карточке.": {"en":"Shows comments and the Write button on the title page.","uk":"Показує коментарі та кнопку «Написати» в картці.","be":"Паказвае каментарыі і кнопку «Напісаць» у картцы.","zh":"在详情页显示评论和撰写按钮。","pt":"Mostra os comentários e o botão Escrever na ficha.","bg":"Показва коментарите и бутона за писане в страницата на заглавието.","he":"מציג תגובות ואת כפתור הכתיבה בדף הכותר.","cs":"Zobrazí komentáře a tlačítko Napsat na stránce titulu.","ro":"Afișează comentariile și butonul Scrie pe pagina titlului.","fr":"Affiche les commentaires et le bouton Écrire sur la fiche.","pl":"Pokazuje komentarze i przycisk Napisz na karcie tytułu.","es":"Muestra los comentarios y el botón Escribir en la ficha."},
  "Скрывать блок комментариев Lampa": {
   "en": "Hide Lampa comments",
   "uk": "Приховувати блок коментарів Lampa",
@@ -9833,6 +9836,7 @@
  },
  "Следующая серия": {"en":"Next episode","uk":"Наступна серія","be":"Наступная серыя","zh":"下一集","pt":"Próximo episódio","bg":"Следващ епизод","he":"הפרק הבא","cs":"Další epizoda","ro":"Episodul următor","fr":"Prochain épisode","pl":"Następny odcinek","es":"Próximo episodio"},
  "Дата выхода неизвестна": {"en":"Release date unknown","uk":"Дата виходу невідома","be":"Дата выхаду невядомая","zh":"播出日期未知","pt":"Data de estreia desconhecida","bg":"Датата на излъчване е неизвестна","he":"תאריך השידור אינו ידוע","cs":"Datum vydání není známé","ro":"Data lansării nu este cunoscută","fr":"Date de sortie inconnue","pl":"Data premiery nieznana","es":"Fecha de estreno desconocida"},
+ "Продлён": {"en":"Renewed","uk":"Продовжено","be":"Працягнуты","zh":"已续订","pt":"Renovada","bg":"Подновен","he":"חודשה","cs":"Prodlouženo","ro":"Reînnoit","fr":"Renouvelée","pl":"Przedłużony","es":"Renovada"},
  "Через {0} дн.": {"en":"In {0} d","uk":"Через {0} дн.","be":"Праз {0} дз.","zh":"{0} 天后","pt":"Em {0} d","bg":"След {0} дни","he":"בעוד {0} ימים","cs":"Za {0} dní","ro":"Peste {0} zile","fr":"Dans {0} j","pl":"Za {0} dni","es":"En {0} d"},
  "Кадры из сериала": {
   "ru": "Кадры из сериала",

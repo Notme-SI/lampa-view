@@ -1,5 +1,6 @@
 import catalogueFrames from './frame-catalogue-client.js';
 import {frameLimit,stableSample} from './frame-catalogue.cjs';
+import {catalogueFrameSignature,frameSignature,sameFrame} from './frame-visual.js';
 export {frameLimit} from './frame-catalogue.cjs';
 
 const tmdbPath=value=>String(value || '').match(/(?:^|\/t\/p\/(?:original|w\d+))(\/[\w.-]+\.(?:jpg|jpeg|png|webp))$/i)?.[1] || '';
@@ -8,13 +9,15 @@ const tmdbId=card=>Number(card.tmdb_id || (['tmdb','cub'].includes(card.source)?
 
 function frameKey(value){
  if(!value)return '';
- const tmdb=tmdbPath(value);
- if(tmdb)return tmdb;
  try{
   const url=new URL(value);
+  const tmdb=tmdbPath(url.pathname);
+  if(tmdb && url.pathname.includes('/t/p/'))return tmdb;
   const path=url.pathname.replace(/\/\d+x\d+\//g,'/').replace(/\/(?:orig|original|x\d+)$/,'');
-  return url.hostname+path;
- }catch(error){return value;}
+  if(path!==url.pathname){url.searchParams.delete('version');url.searchParams.delete('v');}
+  url.searchParams.sort();
+  return url.hostname+path+url.search;
+ }catch(error){return tmdbPath(value) || value;}
 }
 
 function landscape({width,height}){
@@ -35,12 +38,15 @@ const cardIdentity=card=>{
   (card.original_title || card.original_name || card.title || card.name)+':'+(card.release_date || card.first_air_date));
 };
 
-export function selectGalleryFrames(rows,seed){
- const seen=new Set(),tiers=new Map();
+export function selectGalleryFrames(rows,seed,signatures=new Map()){
+ const seen=new Set(),images=[],tiers=new Map();
  for(const row of rows.filter(landscape).sort((a,b)=>(b.minimal_frame_season || 0)-(a.minimal_frame_season || 0))){
   const full=frameKey(row.still_path || row.minimal_still_url),preview=frameKey(row.img);
   if(!full || seen.has(full) || preview && seen.has(preview))continue;
+  const signature=signatures.get(row);
+  if(signature && images.some(other=>sameFrame(signature,other)))continue;
   seen.add(full);if(preview)seen.add(preview);
+  if(signature)images.push(signature);
   const season=row.minimal_frame_season || 0,groups=tiers.get(season) || new Map();
   const group=row.minimal_frame_group || 'gallery',frames=groups.get(group) || [];
   frames.push(row);groups.set(group,frames);tiers.set(season,groups);
@@ -143,5 +149,15 @@ export async function loadDetailGallery(L,data,readTmdb,releaseSeasons){
   catalogueFrames(L,card,isSeries?'tv':'movie',readTmdb),
   isSeries && id>0?episodeGallery(data,id,readTmdb,releaseSeasons):[],
  ]);
- return selectGalleryFrames(episodes.concat(catalogue),cardIdentity(card));
+ const rows=episodes.concat(catalogue),seed=cardIdentity(card);
+ const candidates=selectGalleryFrames(rows,seed);
+ if(candidates.length<2 || typeof document==='undefined')return candidates;
+ const signatures=new Map();
+ const comparable=[...new Set([...candidates,...rows])].filter(landscape).slice(0,frameLimit*2);
+ await Promise.all(comparable.map(async row=>{
+  const url=tmdbPath(row.still_path)?L.TMDB.image('/t/p/w185'+row.still_path,{preserveSize:true}):row.img || row.minimal_still_url;
+  const signature=catalogueFrameSignature(url) || await frameSignature(url);
+  if(signature)signatures.set(row,signature);
+ }));
+ return selectGalleryFrames(rows,seed,signatures);
 }

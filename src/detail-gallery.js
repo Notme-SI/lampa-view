@@ -8,12 +8,21 @@ function airDate(value){
  const [year,month,day]=match.slice(1).map(Number),date=new Date(year,month-1,day);
  return year>=1900 && date.getFullYear()===year && date.getMonth()===month-1 && date.getDate()===day?{iso:match[0],date}:null;
 }
+function episodeCoordinates(row){
+ const season=Number(row?.season_number),episode=Number(row?.episode_number);
+ return Number.isSafeInteger(season) && season>0 && Number.isSafeInteger(episode) && episode>0?{season,episode}:null;
+}
+function afterEpisode(candidate,previous){
+ return candidate.season>previous.season || candidate.season===previous.season && candidate.episode>previous.episode;
+}
 export function nextDetailEpisode(card,book,now=new Date(),timetable=[]){
  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const ranges=animeBroadcastRanges(card || {});
  const declared=card?.next_episode_to_air;
- const declaredSeason=Number(declared?.season_number),declaredEpisode=Number(declared?.episode_number);
- const confirmed=Number.isSafeInteger(declaredSeason) && declaredSeason>0 && Number.isSafeInteger(declaredEpisode) && declaredEpisode>0;
+ const declaredNumber=episodeCoordinates(declared);
+ const last=card?.last_episode_to_air,lastDate=airDate(last?.air_date);
+ const aired=lastDate && lastDate.date<=today?episodeCoordinates(last):null;
+ const confirmed=declaredNumber && (!aired || afterEpisode(declaredNumber,aired));
  if(!confirmed && !airDate(declared?.air_date) && /^(?:ended|cancel(?:ed|led))$/i.test(card?.status || ''))return null;
  const undated=confirmed && !airDate(declared.air_date);
  let next=null;
@@ -22,20 +31,32 @@ export function nextDetailEpisode(card,book,now=new Date(),timetable=[]){
   for(const row of rows){
    const date=airDate(row?.air_date);
    if(!date || date.date<today || String(row.season_number)==='0')continue;
+   const number=episodeCoordinates(row);
+   if(aired && number && !afterEpisode(number,aired))continue;
    const rawSeason=Number(row.season_number)||0,rawEpisode=Number(row.episode_number)||0;
-   if(undated && (!rawSeason || !rawEpisode || rawSeason>declaredSeason || rawSeason===declaredSeason && rawEpisode>declaredEpisode))continue;
+   if(undated && (!number || afterEpisode(number,declaredNumber)))continue;
    const {season,episode}=broadcastEpisode(card,rawSeason,rawEpisode,ranges);
    if(!next || date.iso<next.iso || date.iso===next.iso && episode>0 &&
       (!next.episode || season<next.season || season===next.season && episode<next.episode))next={...date,season,episode};
   }
  }
- if(!next)return undated?broadcastEpisode(card,declaredSeason,declaredEpisode,ranges):null;
+ if(!next)return undated?broadcastEpisode(card,declaredNumber.season,declaredNumber.episode,ranges):null;
  const options={day:'numeric',month:'long',...(next.date.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})};
  const remainingDays=Math.round((Date.UTC(next.date.getFullYear(),next.date.getMonth(),next.date.getDate())-Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/86400000);
  const dateLabel=new Intl.DateTimeFormat(locale(),options).format(next.date);
  const relativeLabel=remainingDays===0?t('Сегодня'):remainingDays===1?t('Завтра'):
   typeof Intl.RelativeTimeFormat==='function'?new Intl.RelativeTimeFormat(locale()).format(remainingDays,'day'):t('Через {0} дн.',[remainingDays]);
  return {...next,remainingDays,dateLabel,relativeLabel};
+}
+
+export function detailSeriesStatus(card,now=new Date()){
+ if(!/^returning series$/i.test(card?.status || '') || card.in_production!==true)return '';
+ const last=card.last_episode_to_air,number=episodeCoordinates(last),date=airDate(last?.air_date);
+ const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(!number || !date || date.date>today || !/^finale$/i.test(last.episode_type || ''))return '';
+ // A listed future season after a completed season confirms continuation. A
+ // returning status or a production flag on its own covers many other cases.
+ return Array.isArray(card.seasons) && card.seasons.some(season=>Number(season.season_number)>number.season)?'Продлён':'';
 }
 
 const nodeOf=item=>{const rendered=item?.render?.(true);return rendered?.nodeType?rendered:rendered?.[0];};

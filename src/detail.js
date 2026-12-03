@@ -1,16 +1,16 @@
 import studioContrast from './studio-contrast.js';
 import readableText from './readable-text.js';
-import {text as lampaViewText} from './i18n.js';
+import {locale,pluralSource,text as lampaViewText} from './i18n.js';
 import {namedPartCount,publishedEpisodeCount,publishedSeasonCount} from './episode-metadata.js';
 import {localizedTitle,isAnime} from './metadata.js';
 import {chooseLogo,pickStudio} from './logos.js';
-import comments,{prepareNativeComment} from './comments.js';
+import comments,{nativeCommentsVisibility,prepareNativeComment} from './comments.js';
 import aniNetComments from './aninet-comments.js';
 import {artworkSize,logoSize,detailBackdrop,officialBanner} from './artwork.js';
 import {onlineButton,watchActions,showWatchState} from './watch-actions.js';
 import {releaseTypeLabel} from './online-quality.js';
-import {episodeCaption} from './series-status.js';
-import {prepareScreenshotRow,styleScreenshots,nextDetailEpisode,orderDetailSections,styleSuggestions,removeDetailRows} from './detail-gallery.js';
+import {detailEpisodeCaption} from './series-status.js';
+import {prepareScreenshotRow,styleScreenshots,nextDetailEpisode,detailSeriesStatus,orderDetailSections,styleSuggestions,removeDetailRows} from './detail-gallery.js';
 import installSuggestions,{relevantSuggestions} from './detail-suggestions.js';
 const preparedSuggestions=new WeakSet();
 function prepareSuggestions(data){
@@ -63,18 +63,16 @@ function moveTechnicalDetails(L,card,right){
 }
 const isSeries=card=>card.media_type!=='movie' && !!(card.media_type==='tv' || card.name || card.original_name || card.first_air_date || card.number_of_seasons);
 const positiveCount=value=>Number.isSafeInteger(Number(value)) && Number(value)>0?Number(value):0;
-function episodeCounts(L,card){
+function episodeCounts(card){
  const seasons=positiveCount(card.minimal_detail_seasons) || Math.max(positiveCount(publishedSeasonCount(card)),namedPartCount(card));
  const episodes=positiveCount(card.minimal_detail_episodes) || positiveCount(publishedEpisodeCount(card));
  if(!seasons && !episodes)return;
  const counts=document.createElement('div');counts.className='minimal-episode-counts';
  const draw=seasonCount=>{
   counts.textContent='';
-  for(const [key,count] of [['title_seasons',seasonCount],['title_episodes',episodes]]){
+  for(const [forms,count] of [[['%s сезон','%s сезона','%s сезонов'],seasonCount],[['%s серия','%s серии','%s серий'],episodes]]){
    if(!count)continue;
-   const cell=document.createElement('span'),number=document.createElement('strong');
-   cell.textContent=L.Lang.translate(key)+': ';number.textContent=count;
-   cell.appendChild(number);counts.appendChild(cell);
+   const cell=document.createElement('span');cell.textContent=pluralSource(forms,count);counts.appendChild(cell);
   }
  };
  draw(seasons);
@@ -98,7 +96,7 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  icon.setAttribute('aria-hidden','true');icon.innerHTML=calendarIcon || '';
  copy.className='minimal-episode-summary__copy';meta.className='minimal-episode-schedule__meta';
  title.textContent=lampaViewText('Следующая серия');
- if(next.episode>0)meta.textContent=episodeCaption(next.season,next.episode)+' · ';
+ if(next.episode>0)meta.textContent=detailEpisodeCaption(next.season,next.episode)+' · ';
  if(next.iso){
   const date=document.createElement('time');
   date.className='minimal-detail-next-episode';date.dateTime=next.iso;date.textContent=next.dateLabel;
@@ -112,54 +110,82 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  badge.appendChild(icon);badge.appendChild(copy);
  anchor.appendChild(badge);
 }
-function arrangeDetailHeader(L,right,card,book,calendarIcon,duration,series,quality){
+function detailCountries(L,card){
+ const production=Array.isArray(card.production_countries)?card.production_countries:[];
+ const origin=Array.isArray(card.origin_country)?card.origin_country:[];
+ const language=locale(L.Storage?.get?.('language','ru'));
+ const display=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([language],{type:'region',fallback:'none'}):null;
+ const codeOf=country=>String(typeof country==='string'?country:country?.iso_3166_1 || country?.iso_3166 || country?.code || '').trim().toUpperCase();
+ const names=[],seen=new Set();
+ for(const country of [...production,...origin]){
+  const raw=codeOf(country),code=raw==='UK'?'GB':raw,valid=/^[A-Z]{2}$/.test(code),key='country_'+code.toLowerCase();
+  if(valid && seen.has(code))continue;
+  const translated=valid?L.Lang?.translate?.(key,language):'';
+  const nativeName=translated!==key?translated:'';
+  const name=(valid && ((language==='ru' && nativeName) || display?.of(code) || nativeName)) || country?.name;
+  if(!name)continue;
+  if(valid)seen.add(code);
+  if(!names.includes(name))names.push(name);
+ }
+ return names;
+}
+function displayDetailQuality(right,quality){
+ if(!quality || releaseTypeLabel(quality))return;
+ const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)');
+ if(!ratings)return;
+ let badge=ratings.querySelector('.minimal-detail-quality');
+ if(!badge){badge=document.createElement('div');badge.className='minimal-detail-quality';ratings.appendChild(badge);}
+ badge.textContent=quality;
+ badge.setAttribute('aria-label',lampaViewText('Качество доступного релиза')+': '+quality);
+}
+function arrangeDetailHeader(L,right,left,card,book,calendarIcon,duration,series,link){
  const head=right.querySelector('.full-start-new__head'),counts=right.querySelector('.full-start-new__details');
  const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)'),overview=right.querySelector('.minimal-overview-action');
+ const status=series && detailSeriesStatus(card),statusNode=status && ratings?.querySelector('.full-start__status');
+ const headText=head && document.createTextNode('');
  if(head){
-  const date=String(card.release_date || card.first_air_date || '').slice(0,4);
-  const known=Array.isArray(card.production_countries)?card.production_countries:[];
-  const localized=L.TMDB.parseCountries?.(card);
-  const countries=Array.isArray(localized)?localized.filter(Boolean):[];
-  if(!countries.length)for(const country of known){if(country.name)countries.push(country.name);}
-  if(!countries.length && Array.isArray(card.origin_country)){
-   for(const code of card.origin_country){
-    if(!/^[A-Z]{2}$/.test(code))continue;
-    const key='country_'+code.toLowerCase(),name=L.Lang.translate(key);
-    if(name && name!==key)countries.push(name);
-   }
-  }
-  head.textContent=[/^\d{4}$/.test(date) && Number(date)>0?date:'',countries.slice(0,5).join(', '),
-   card.media_type==='movie' || !card.name && card.release_date?duration:''].filter(Boolean).join(' · ');
-  head.classList.toggle('hide',!head.textContent && !counts?.childElementCount);
+  head.textContent='';head.appendChild(headText);
   if(counts)head.appendChild(counts);
+ }
+ const refreshLabels=()=>{
+  if(head){
+   const date=String(card.release_date || card.first_air_date || '').slice(0,4);
+   const countries=detailCountries(L,card);
+   headText.data=[/^\d{4}$/.test(date) && Number(date)>0?date:'',countries.slice(0,5).join(', '),
+    card.media_type==='movie' || !card.name && card.release_date?duration:''].filter(Boolean).join(' · ');
+   head.classList.toggle('hide',!headText.data && !counts?.childElementCount && !head.querySelector('.minimal-detail-studio:not([hidden])'));
+  }
+  if(statusNode)statusNode.textContent=lampaViewText(status);
+ };
+ refreshLabels();
+ const listener=L.Storage?.listener;
+ if((head || statusNode) && link?.use && listener?.follow && listener?.remove){
+  const onLanguage=event=>{if(event.name==='language')refreshLabels();};
+  listener.follow('change',onLanguage);
+  link.use({onDestroy:()=>listener.remove('change',onLanguage)});
  }
  if(ratings){
   if(!Number(card.vote_average))ratings.querySelector('.rate--tmdb')?.classList.add('hide');
-  if(quality){
-   const badge=document.createElement('div');
-   badge.className='minimal-detail-quality';
-   badge.textContent=quality;
-   badge.setAttribute('aria-label',lampaViewText('Качество доступного релиза')+': '+quality);
-   ratings.appendChild(badge);
-  }
   if(head)head.after(ratings);
  }
  const summary=document.createElement('div'),schedule=document.createElement('div');
  summary.className='minimal-detail-summary';schedule.className='minimal-detail-schedule';
- (ratings || head || overview)?.after(summary);
+ const reactions=right.querySelector('.full-start-new__reactions');
+ (ratings || head || overview || reactions)?.after(summary);
  if(overview)summary.appendChild(overview);
+ if(reactions)summary.appendChild(reactions);
+ if(!summary.childElementCount)summary.remove();
+ const watch=right.querySelector('.minimal-detail-watch-status');
  if(series){
   schedule.classList.add('minimal-detail-episode-summary');
   const header=document.createElement('div'),heading=document.createElement('h3');
   header.className='minimal-episode-summary__head';
   heading.textContent=lampaViewText('Серии');header.appendChild(heading);schedule.appendChild(header);
+  if(watch)schedule.appendChild(watch);
   appendNextEpisode(L,card,book,schedule,calendarIcon);
- }
- const watch=right.querySelector('.minimal-detail-watch-status');
- if(watch)schedule.appendChild(watch);
- if(schedule.childElementCount)summary.appendChild(schedule);
- if(!summary.childElementCount)summary.remove();
- return series?{schedule,summary,counts:episodeCounts(L,card)}:null;
+  (left || right).appendChild(schedule);
+ }else if(watch)summary.after(watch);
+ return series?episodeCounts(card):null;
 }
 export function prepareDetail(data){
  delete data.metadata;
@@ -184,7 +210,7 @@ function mountCast(columns,node){
  if(!cell){cell=document.createElement('div');cell.className='minimal-detail-cast';columns.insertBefore(cell,columns.firstChild);}
  if(node.parentNode!==cell)cell.appendChild(node);
 }
-function fitDetailPanels(start,columns,episodes,identity,link){
+function fitDetailPanels(start,columns,link){
  const page=start.parentElement;
  if(!page)return;
  page.classList.add('minimal-detail-page');
@@ -192,8 +218,6 @@ function fitDetailPanels(start,columns,episodes,identity,link){
  const opening=window.matchMedia?.('(min-width: 901px) and (min-height: 900px)');
  const rendered=link?.scroll?.render(true),viewport=rendered?.nodeType?rendered:rendered?.[0];
  const visual=window.visualViewport;
- const {schedule,summary,counts,factRow}=episodes || {};
- const episodeHeader=schedule?.querySelector('.minimal-episode-summary__head');
  let frame=0;
  const resize=window.ResizeObserver?new ResizeObserver(()=>{
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit();});
@@ -204,16 +228,6 @@ function fitDetailPanels(start,columns,episodes,identity,link){
   if(gallery && gallery.parentElement!==columns)columns.appendChild(gallery);
   const widePanels=(wide?.matches ?? window.innerWidth>=901) && !document.body.classList.contains('pt-mobile');
   columns.classList.toggle('minimal-detail-side-panels',widePanels);
-  if(schedule){
-   const host=widePanels || !identity?summary:identity;
-   if(schedule.parentElement!==host)host.appendChild(schedule);
-   const hasEvents=!!schedule.querySelector('.minimal-episode-schedule,.minimal-detail-watch-status:not([hidden])');
-   if(counts){
-    factRow.hidden=hasEvents;
-    const destination=hasEvents?episodeHeader:factRow.lastElementChild;
-    if(counts.parentElement!==destination)destination.appendChild(counts);
-   }
-  }
   page.classList.toggle('minimal-detail-with-gallery',!!gallery && !gallery.hidden);
   if((opening?.matches ?? (window.innerWidth>=901 && window.innerHeight>=900)) && viewport?.clientHeight && document.body.classList.contains('pt-desktop')){
    // Use actual visual displacement. The host's position is a cached target;
@@ -238,7 +252,7 @@ function fitDetailPanels(start,columns,episodes,identity,link){
  // structural changes before paint, and defer size-only notifications to
  // avoid writing to a live ResizeObserver delivery cycle.
  const rows=window.MutationObserver?new MutationObserver(records=>{
-  if(records.some(({target})=>target===page || target===columns || target===identity || target===schedule ||
+  if(records.some(({target})=>target===page || target===columns ||
    target.nodeType===1 && target.matches('.minimal-detail-screenshots,.minimal-detail-watch-status')))fit();
  }):null;
  rows?.observe(page,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
@@ -314,6 +328,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
  if(event && event.type==='build' && event.name==='discuss' && event.item){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
   comments(L,node,event.item);
+  nativeCommentsVisibility(L,event.link,event.item,node);
  }
  if(event && event.type==='build' && event.name==='persons' && event.item && event.data && (event.data.title===L.Lang.translate('title_actors') || (event.data.results || []).some(p=>Object.prototype.hasOwnProperty.call(p,'character')))){
   const render=event.item.render(true),node=render && (render.nodeType?render:render[0]);
@@ -361,22 +376,16 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   }
   watchActions(L,body,card,event.link,series);
  }
- const quality=readQuality?.(card,event.object?.card,event.object?.source,series);
- const episodes=arrangeDetailHeader(L,right,card,event.data.episodes,calendarIcon,technical.duration,series,quality);
+ const counts=arrangeDetailHeader(L,right,left,card,event.data.episodes,calendarIcon,technical.duration,series,event.link);
  let fitPanels;
  if(start){
   start.classList.add('minimal-detail-header');
   const columns=document.createElement('section');columns.className='minimal-detail-columns';start.appendChild(columns);
   const cast=body.querySelector('.minimal-cast-native');mountCast(columns,cast);
   const facts=document.createElement('aside');facts.className='minimal-detail-facts';const heading=document.createElement('h3');heading.textContent=lampaViewText("О произведении");facts.setAttribute('aria-label',heading.textContent);facts.appendChild(heading);
-  const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
-  rows.forEach(([name,value],index)=>{if(!value)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;text.textContent=value;row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
-  if(episodes?.counts){
-   const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('span');
-   row.className='minimal-detail-fact-counts';label.textContent=lampaViewText('Сезоны и серии');
-   row.appendChild(label);row.appendChild(value);facts.appendChild(row);episodes.factRow=row;
-  }
-  fitPanels=fitDetailPanels(start,columns,episodes,left,event.link);
+  const rows=[[lampaViewText("Оригинальное название"),card.original_title || card.original_name],[lampaViewText("Тип"),isAnime(card)?(series?lampaViewText("Аниме-сериал"):lampaViewText("Аниме-фильм")):(series?lampaViewText("Сериал"):lampaViewText("Фильм"))],[lampaViewText('Сезоны и серии'),counts],[lampaViewText("Дата релиза"),releaseDate(card)],[series?lampaViewText("Длительность серии"):lampaViewText("Длительность"),technical.duration],[lampaViewText("Тип релиза"),technical.quality],[lampaViewText("Жанры"),(card.genres || []).map(g=>g.name).join(', ')]];
+  rows.forEach(([name,value],index)=>{if(!value && index!==5)return;const row=document.createElement('div'),key=document.createElement('span'),text=document.createElement('span');key.textContent=name;if(value===counts){text.appendChild(counts);row.className='minimal-detail-fact-counts';}else text.textContent=value;if(index===5){row.className='minimal-detail-fact-release';row.hidden=!value;}row.appendChild(key);row.appendChild(text);facts.appendChild(row);if(index===0){row.className='minimal-original-title';text.className='minimal-title-action';readableText(L,text,text,event.link,{value,title:name,label:lampaViewText('Прочитать название полностью')});}});columns.appendChild(facts);
+  fitPanels=fitDetailPanels(start,columns,event.link);
   // TV initially builds only three full-card rows. Load through the cast row,
   // then move both native rows and controller items into the displayed order.
   const link=event.link;
@@ -394,6 +403,16 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
    }
   }
  }
+ const setQuality=quality=>{
+  const release=releaseTypeLabel(quality);
+  if(release && !technical.quality){
+   const fact=start?.querySelector('.minimal-detail-fact-release');
+   if(fact){fact.lastElementChild.textContent=release;fact.hidden=false;}
+  }
+  displayDetailQuality(right,quality);
+ };
+ const quality=readQuality?.(card,event.object?.card,event.object?.source,series,setQuality,()=>right.isConnected);
+ if(quality)setQuality(quality);
  orderDetailSections(event.link);
  aniNetComments(L,event.link,card);
  // Vertical pointer scrolling does not advance Lampa's remote active-row index.

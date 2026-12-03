@@ -4,7 +4,7 @@ import {isAnime} from './metadata.js';
 import cardInfo,{releaseYear} from './card-info.js';
 import {seriesName} from './shikimori-match.js';
 import {animeReleaseMatches,qualityCacheKey} from './anime-release.js';
-import onlineQuality,{qualityLabel,releaseTypeLabel} from './online-quality.js';
+import onlineQuality,{cardReleaseQuality,qualityLabel,releaseTypeLabel} from './online-quality.js';
 import cacheControl from './cache-control.js';
 import badgeLayout from './badge-layout.js';
 import flag from './storage-flag.js';
@@ -12,7 +12,7 @@ import seriesStatus from './series-status.js';
 import posterSelection from './poster-selection.js';
 import {activeCard,scrollingCard,preparingCard,observeCard,forgetCard} from './card-activity.js';
 import {CONTINUE,ANIME_HISTORY} from './continue-watching.js';
-import historyQuality,{cubHistoryQuality,historyQualityKey} from './history-quality.js';
+import historyQuality,{historyQualityKey} from './history-quality.js';
 import {mobileGridFit} from './poster-size.js';
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
@@ -61,7 +61,7 @@ export default function quality(L,$,preparePoster){
   }
   const norm=s=>String(s || '').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9\u3040-\u30ff\u3400-\u9fff]/g,'');
   const label=qualityLabel;
-  const metadataQuality=data=>label(data.quality) || label(data.release_quality);
+  const metadataQuality=cardReleaseQuality;
   function paintCaption(node,data){
     const title=node.querySelector('.card__title'),text=data.title || data.name || '';
     if(title && text && title.textContent!==text)title.textContent=text;
@@ -119,7 +119,7 @@ export default function quality(L,$,preparePoster){
           // catalogue cache can also group display aliases, so do not promote them.
           if(job.identity && verifiedRelease && (q || job.history))grades.set(job.identity,q);
           const quality=job.history?grades.get(job.identity)?.q:q;
-          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.key===job.identity)paint(node,quality,verifiedRelease?job.identity:'');});
+          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.key===job.identity)paint(node,quality,grades.getExact(job.identity)?.q===quality?job.identity:'');});
         }
         drain();
         const next=overflow.values().next().value;if(next){overflow.delete(next);schedule(next);}
@@ -135,7 +135,7 @@ export default function quality(L,$,preparePoster){
           if(!flag(L,'minimal_quality_fallback') || job.history && release)return finish('');
           job.cancel=onlineQuality(job.data,q=>finish(q,!release));
         };
-        if(job.history && !release){const cancel=cubHistoryQuality(L,job.data,job.tv,q=>q?finish(q):online());if(cancel)job.cancel=cancel;}
+        if(!release)grades.resolve(job.data,job.tv,q=>q?finish(q):online());
         else online();
       };
       function next(){
@@ -216,24 +216,24 @@ export default function quality(L,$,preparePoster){
     if(history)historyCards.set(node,{key:identity,item});
     const native=metadataQuality(data);
     const confirmed=native || label(node.querySelector('.card__quality')?.textContent);
-    if(confirmed){if(!history)grades.set(identity,confirmed);paint(node,confirmed,identity);return;}
-    const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+identity:qualityCacheKey(data,tv);
+    if(confirmed){if(!history)grades.set(identity,confirmed,true);paint(node,confirmed,identity);return;}
+    const canonical=history?grades.get(identity):grades.getExact(identity);
+    if(canonical?.q){paint(node,canonical.q,canonical.exact?identity:'');return;}
+    const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+identity:identity?'release:'+identity:qualityCacheKey(data,tv);
     if(history){
-      const saved=grades.get(identity);
-      if(saved?.q){paint(node,saved.q,identity);return;}
       if(node.classList.contains('pt-has-quality')){
         node.querySelector('.pt-quality')?.remove();node.classList.remove('pt-has-quality');badges.schedule(node);
       }
-      if(saved || !identity)return;
+      if(canonical || !identity)return;
     }else{
       const saved=cache.get(key);if(valid(saved)){paint(node,saved.q);return;}
     }
     if(pending.has(key)){const job=pending.get(key);if(job.nodes.indexOf(node)<0)job.nodes.push(node);return;}
-    if(!L.Reguest)return;
     if(queue.length>=40){overflow.add(item);return;}
     const configured=String(L.Storage.get('jackett_url','') || '').trim();
-    if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality) && !(history && L.Api?.sources?.cub?.list))return;
-    let base=configured;if(base && !/^https?:\/\//i.test(base))base='http://'+base;
+    const canReadCub=/^tmdb:(tv|movie):[1-9]\d*$/.test(identity) && L.Api?.sources?.cub?.list;
+    if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality) && !canReadCub)return;
+    let base=L.Reguest?configured:'';if(base && !/^https?:\/\//i.test(base))base='http://'+base;
     const job={key,data,year,base:base.replace(/\/$/,''),apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity};pending.set(key,job);queue.push(job);drain();
   }
   function ROOTHEIGHT(){return window.innerHeight || 1080;}
@@ -426,14 +426,19 @@ export default function quality(L,$,preparePoster){
   window.addEventListener('resize',revisit);
   document.addEventListener('minimal:interface-size',revisit);
   cacheControl(L).register('quality',()=>{generation++;clearTimeout(saveTimer);pending.forEach(job=>{if(job.cancel)job.cancel();if(job.request && job.request.clear)job.request.clear();});cache.clear();grades.clear();painted=new WeakMap();pending.clear();queue.length=0;overflow.clear();retries.clear();running=0;if(L.Storage && L.Storage.set)writeCache(L,storage,[]);for(const [node] of tracked){node.querySelectorAll('.pt-quality').forEach(b=>b.remove());node.classList.remove('pt-has-quality');}revisit();});
-  // The full page reads the poster's selection or already known quality. It
-  // does not join the parser queue or promote the catalogue's name-based cache.
-  return (card,entry,source,tv)=>{
+  // Hero and detail share the ID-checked CUB request and cache with posters.
+  function detailQuality(card,entry,source,tv,update,active){
     const identity=historyQualityKey({...card,source:card.source || source},tv);
     if(!identity)return '';
     const key=entry && historyQualityKey({...entry,source:entry.source || source},tv);
     const poster=entry && painted.get(entry);
-    return [poster?.identity===identity?poster.q:'',key===identity?metadataQuality(entry):'',grades.get(identity)?.q,metadataQuality(card)]
-      .find(q=>q && !releaseTypeLabel(q)) || '';
-  };
+    const exact=grades.getExact(identity);
+    const qualities=[metadataQuality(card),key===identity?metadataQuality(entry):'',exact?.q,poster?.identity===identity?poster.q:''].filter(Boolean);
+    const known=qualities.find(q=>!releaseTypeLabel(q)) || qualities[0] || '';
+    if(update && !exact && (!known || ['WEB-DL','WEBRip','BDRip'].includes(known))){
+      grades.resolve({...card,source:card.source || source},tv,result=>{if(result && (!known || !releaseTypeLabel(result)))update(result);},active);
+    }
+    return known;
+  }
+  return detailQuality;
 }

@@ -88,8 +88,8 @@ test('native full keeps cast first, aligns panel heights, shows episode counts o
   for(let i=0;i<3;i++){link.emit('pushLoaded');link.emit('scroll',0);await tick();assert.equal(columns.firstElementChild,cast.parentElement);assert.ok(cast.parentElement.classList.contains('minimal-detail-cast'));assert.equal(facts.parentElement,columns);}
   const right=root.querySelector('.full-start-new__right');
   const details=right.querySelector('.full-start-new__details'),rates=right.querySelector('.full-start-new__rate-line');
-  const counts=root.querySelectorAll('.minimal-detail-fact-counts .minimal-episode-counts strong');
-  assert.deepEqual(Array.from(counts,node=>node.textContent),['2','20']);
+  const counts=root.querySelectorAll('.minimal-detail-fact-counts .minimal-episode-counts>span');
+  assert.deepEqual(Array.from(counts,node=>node.textContent),['2 сезона','20 серий']);
   assert.ok(rates && !right.contains(counts[0]));
   assert.doesNotMatch(details.textContent,/\b20\b/);
   const container=root.querySelector('.buttons--container'),online=w.document.createElement('div');online.className='full-start__button selector';online.setAttribute('data-subtitle','Lampac v1.8.0');online.innerHTML='<svg></svg><span>Онлайн</span>';const shots=w.document.createElement('div');shots.className='full-start__button shots-view-button view--online';shots.innerHTML='<span>Shots</span>';shots.addEventListener('hover:enter',()=>assert.fail('Watch must not select Shots'));container.appendChild(shots);container.appendChild(online);let nativeCalls=0,jqueryCalls=0,trailerCalls=0;online.addEventListener('hover:enter',()=>nativeCalls++);w.jQuery(online).on('hover:enter',()=>jqueryCalls++);

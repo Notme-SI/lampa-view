@@ -1,5 +1,5 @@
 import {text as lampaViewText,locale} from './i18n.js';
-import {completedSeason,episodeCaption,watchClock,watchedCheckIcon} from './series-status.js';
+import {completedSeason,detailEpisodeCaption,episodeCaption,watchClock,watchedCheckIcon} from './series-status.js';
 import {WATCHED_PERCENT} from './watch-threshold.js';
 import watchHistory,{latestEpisode} from './watch-history.js';
 import {broadcastEpisode} from './anime-index.js';
@@ -11,15 +11,16 @@ export function watchSummary(L,card,online,entry){
  const progress=series?latestEpisode(card,online,entry):online?.reader?.(card)(0,0);
  const episode=series && progress && broadcastEpisode(card,Number(progress.season),Number(progress.episode));
  const number=episode && Number(episode.episode)>0?episodeCaption(episode.season,episode.episode):'';
+ const coordinates=episode && Number(episode.episode)>0?detailEpisodeCaption(episode.season,episode.episode):'';
  const time=progress?.time>0?watchClock(progress.time):'';
  if(!series && (marks?.viewed || progress?.percent>=WATCHED_PERCENT))return {label:lampaViewText('Фильм просмотрен'),number,time,complete:'movie'};
- if(series && completedSeason(L,card,online,progress))return {label:lampaViewText('Сезон {0} просмотрен',[episode.season]),number,time,complete:'season'};
- if(progress?.percent>=WATCHED_PERCENT && number)return {label:lampaViewText('Просмотрено · {0}',[number]),number,time,complete:'episode'};
+ if(series && completedSeason(L,card,online,progress))return {label:lampaViewText('Сезон {0} просмотрен',[episode.season]),number,coordinates,time,percent:progress.percent,complete:'season'};
+ if(progress?.percent>=WATCHED_PERCENT && number)return {label:lampaViewText('Просмотрено · {0}',[number]),number,coordinates,time,percent:progress.percent,complete:'episode'};
  if(progress && (number || time) && (progress.percent>0 || time)){
   const shown=online?.displayProgress?.(card,progress) || progress;
-  return {label:[number,time].filter(Boolean).join(' · '),number,time,resume:true,duration:progress.duration,percent:shown.percent};
+  return {label:[number,time].filter(Boolean).join(' · '),number,coordinates,time,resume:true,duration:progress.duration,percent:shown.percent};
  }
- return {label:entry || watchHistory(L).contains(card)?number || lampaViewText('Есть в истории'):'',number,time};
+ return {label:entry || watchHistory(L).contains(card)?number || lampaViewText('Есть в истории'):'',number,coordinates,time};
 }
 
 export function showWatchState(L,card){
@@ -92,7 +93,7 @@ export function watchActions(L,root,card,link,episodeSummary){
  if(episodeSummary){
   const icon=document.createElement('span'),title=document.createElement('strong');
   icon.className='minimal-episode-summary__icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=watchedCheckIcon;
-  title.className='minimal-detail-watch-heading';title.textContent=lampaViewText('Последняя просмотренная серия');
+  title.className='minimal-detail-watch-heading';title.textContent=lampaViewText('Последний просмотр');
   copy.className='minimal-episode-summary__copy';copy.appendChild(title);
   chip.appendChild(icon);chip.appendChild(copy);
  }
@@ -111,9 +112,10 @@ export function watchActions(L,root,card,link,episodeSummary){
   play.title=title;play.setAttribute('aria-label',title);
   if(label && label.textContent!==title)label.textContent=title;
   const percent=summary.resume && summary.percent>0?Math.round(summary.percent):0;
-  const value=episodeSummary?summary.number:summary.resume?(summary.number || lampaViewText('Просмотр')):summary.label;
-  const detail=percent?[percent+'%',summary.time].filter(Boolean).join(' · '):
-   episodeSummary && summary.complete==='season'?summary.label:'';
+  const value=episodeSummary?summary.coordinates || summary.label:summary.resume?(summary.number || lampaViewText('Просмотр')):summary.label;
+  const displayPercent=episodeSummary && summary.percent>0?Math.round(summary.percent):percent;
+  const detail=episodeSummary?[summary.time,displayPercent?displayPercent+'%':''].filter(Boolean).join(' · '):
+   percent?[percent+'%',summary.time].filter(Boolean).join(' · '):'';
   const signature=JSON.stringify([value,detail]);
   if(signature===rendered)return;
   rendered=signature;

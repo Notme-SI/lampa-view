@@ -4,7 +4,7 @@ const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/quality.j
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const bucket='minimal_history_quality_v1';
 
-function fixture(saved=[],parse,metadata,cub){
+function fixture(saved=[],parse,metadata,cub,feed){
  const dom=new JSDOM('<body></body>',{url:'https://lampa.example.invalid',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
  const storage={favorite:{book:[{id:51}],history:[{id:51}]}},requests=[];
  if(parse)storage.jackett_url='https://parser.example.invalid';
@@ -14,9 +14,10 @@ function fixture(saved=[],parse,metadata,cub){
   Reguest:function(){this.timeout=()=>{};this.silent=(url,ok)=>{
    const title=new URL(url).searchParams.get('title');requests.push(title);ok({Results:parse?.(title) || []});
   };}};
- if(cub){L.TMDB={key:()=> 'fixture'};L.Api={sources:{cub:{list:({url},ok)=>ok(cub(url))}}};}
+ if(cub){L.TMDB={key:()=> 'fixture'};L.Api={sources:{cub:{list:({url},ok)=>ok(cub(url)),...(feed?{main(){}}:{})}}};}
+ if(feed)storage.source='tmdb';
  if(metadata)w.alc_auto_api={metadataQuality:(card,ok)=>{ok({data:{quality:metadata(card)}});return ()=>{};}};
- w.eval(code);w.Quality.default(L);
+ w.eval(code);const detail=w.Quality.default(L);
  function row(cards,url='',source='cub'){
   const items=cards.map(data=>{
    const node=w.document.createElement('div');node.className='card';node.innerHTML='<div class="card__view"></div><div class="card__title"></div>';
@@ -26,7 +27,7 @@ function fixture(saved=[],parse,metadata,cub){
   line({type:'append',data:{url,source,results:cards},items});
   return ()=>items.map(item=>item.render().querySelector('.pt-quality')?.textContent || '');
  }
- return {row,requests,storage,close:()=>w.close()};
+ return {row,detail,requests,storage,close:()=>w.close()};
 }
 
 const film={id:51,media_type:'movie',source:'cub',title:'Quiet Film',release_date:'2025-01-01',genre_ids:[18]};
@@ -111,5 +112,66 @@ test('a cold saved card queries CUB by type and ID and displays only the matchin
   await wait(240);
   assert.deepEqual(watched(),['WEB-DL','','','','']);
   assert.deepEqual(calls,['3/tv/87','3/tv/88','3/tv/89','3/tv/91']);
+ }finally{f.close();}
+});
+
+test('cold CUB, TMDB and Trakt listings and detail resolve the same exact identities without giving quality to namesakes',async()=>{
+ for(const source of ['cub','tmdb','trakt']){
+  const calls=[],f=fixture([],null,null,url=>{
+   const route=url.split('?')[0];calls.push(route);
+   if(route==='3/movie/51')return {id:51,media_type:'movie',release_quality:'webdl'};
+   if(route==='3/tv/51')return {id:51,media_type:'tv',quality:'4K',release_quality:'webrip'};
+   if(route==='3/movie/52')return {id:51,media_type:'movie',quality:'4K'};
+   return {id:53,media_type:'movie'};
+  });
+  try{
+   const cards=[film,serial,{...film,id:52},{...film,id:53}].map(card=>source==='trakt'?{...card,source:'trakt',tmdb_id:card.id,id:card.id+1000}:{...card,source});
+   const hero=await new Promise(resolve=>{const value=f.detail(cards[0],null,source,false,resolve);if(value)resolve(value);});
+   assert.equal(hero,'WEB-DL');
+   const current=f.row(cards,'trending',source),saved=f.row(cards,history.regular,history.source);
+   await wait(240);
+   assert.deepEqual(current(),['WEB-DL','4K','','']);
+   assert.deepEqual(saved(),['WEB-DL','4K','','']);
+   assert.equal(f.detail(cards[1],null,source,true),'4K');
+   assert.deepEqual(calls.sort(),['3/movie/51','3/movie/52','3/movie/53','3/tv/51']);
+  }finally{f.close();}
+ }
+});
+
+test('a legacy history quality has no authority over a different catalogue view until the exact release is confirmed',async()=>{
+ const date=Date.now(),f=fixture([['tmdb:movie:51',{q:'4K',time:date}]],null,null,()=>({id:51,media_type:'movie',release_quality:'webdl'}));
+ try{
+  const saved=f.row([film],history.regular,history.source);
+  await wait(100);assert.deepEqual(saved(),['4K']);
+  assert.equal(f.detail(film,null,film.source,false),'');
+  const exact=await new Promise(resolve=>f.detail(film,null,film.source,false,resolve));
+  assert.equal(exact,'WEB-DL');
+  await wait(100);assert.deepEqual(saved(),['WEB-DL']);
+ }finally{f.close();}
+});
+
+test('a cold alternate catalogue reads native CUB resolution once and falls back by type and ID',async()=>{
+ const calls=[],f=fixture([],null,null,url=>{
+  calls.push(url.split('?')[0]);
+  if(url==='?sort=now_playing')return {results:[{id:51,first_air_date:'2025-01-01',quality:'4K'},
+   {id:52,release_date:'2025-01-01',first_air_date:'2025-01-01',quality:'1080p'}]};
+  if(url.startsWith('3/movie/51?'))return {id:51,media_type:'movie',release_quality:'webdl'};
+ },true);
+ try{
+  const cards=[film,serial,{...film,id:52}].map(card=>({...card,source:'tmdb'}));
+  const rail=f.row(cards,'trending','tmdb');await wait(170);
+  assert.deepEqual(rail(),['WEB-DL','4K','']);
+  assert.equal(f.detail(cards[1],null,'tmdb',true),'4K');
+  assert.deepEqual(calls,['','3/movie/51','3/movie/52']);
+ }finally{f.close();}
+});
+
+test('a cold detail keeps the known release format and can display a separately confirmed resolution',async()=>{
+ const f=fixture([],null,null,url=>url==='?sort=now_playing'?{results:[{id:51,media_type:'tv',quality:'4K'}]}:null,true);
+ try{
+  const card={...serial,release_quality:'webrip'},seen=[];
+  assert.equal(f.detail(card,null,'cub',true,value=>seen.push(value)),'WEBRip');
+  assert.deepEqual(seen,['4K']);
+  assert.equal(f.detail(card,null,'cub',true),'4K');
  }finally{f.close();}
 });

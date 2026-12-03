@@ -33,6 +33,25 @@ test('gallery deduplicates alternate sizes and rejects portrait artwork with kno
  assert.ok(rows.every(row=>!row.minimal_still_url?.includes('portrait')));
 });
 
+test('gallery preserves separate assets served by one endpoint with different IDs',()=>{
+ const {selectGalleryFrames}=runtime();
+ const rows=[{minimal_still_url:'https://frames.example/1920x1080/scene.jpg?id=1'},
+  {minimal_still_url:'https://frames.example/1280x720/scene.jpg?id=2'}];
+ assert.equal(selectGalleryFrames(rows,'tv:42').length,2);
+});
+
+test('a slight colour grade can match the same frame but similar scenes retain changed regions',()=>{
+ const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/frame-visual.js')],bundle:true,write:false,format:'cjs'}).outputFiles[0].text;
+ const module={exports:{}};
+ new Function('module','exports',code)(module,module.exports);
+ const original=Uint8Array.from({length:16*9*3},(_,i)=>50+(i*19)%120);
+ const graded=Uint8Array.from(original,(value,i)=>value+[6,8,7][i%3]+(i%29===0?11:0));
+ const changed=Uint8Array.from(graded,(value,i)=>i>=93 && i<141?value-26:value);
+ assert.ok(module.exports.sameFrame(original,graded));
+ assert.ok(module.exports.sameFrame(graded,original));
+ assert.equal(module.exports.sameFrame(original,changed),false);
+});
+
 test('the reported movie keeps the current catalogue frames with an obsolete external key present',async()=>{
  const fs=require('node:fs'),requests=[];
  const readCatalogue=async url=>{

@@ -45,6 +45,9 @@ export function requestShikiRelease(L,card,done){
 export function episodeCaption(season,episode){
  return season>0?lampaViewText('{0} серия · {1} сезон',[episode,season]):lampaViewText('Серия {0}',[episode]);
 }
+export function detailEpisodeCaption(season,episode){
+ return [season>0?lampaViewText('Сезон {0}',[season]):'',episode>0?lampaViewText('Серия {0}',[episode]):''].filter(Boolean).join(' · ');
+}
 export function releaseCaption({count,total,season},displaySeason=season){
  const partial=total>count;
  const episodes=count?(partial?lampaViewText('Серия ')+count+'/'+total:lampaViewText('Серий ')+count):'';

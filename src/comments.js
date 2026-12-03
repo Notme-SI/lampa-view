@@ -1,8 +1,11 @@
 import {locale,text as lampaViewText} from './i18n.js';
+import flag from './storage-flag.js';
+export const NATIVE_COMMENTS_SETTING='minimal_show_lampa_comments';
 const installed=new WeakSet();
 const nativeSpoilers=new WeakMap();
 const spoilerCards=new WeakMap();
 const nativeAvatars=new WeakSet();
+const nativeVisibility=new WeakSet();
 const localDay=date=>Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
 
 export function appendCommentDate(footer,date){
@@ -32,6 +35,33 @@ export function prepareNativeComment(data){
  const preview={...data,comment:'',text:''};
  nativeSpoilers.set(preview,secret);
  return preview;
+}
+
+export function nativeCommentsVisibility(L,link,line,node){
+ if(!link || !node || nativeVisibility.has(line))return;
+ nativeVisibility.add(line);
+ const disabled=()=>window.lampa_settings?.disable_features?.discuss || !flag(L,NATIVE_COMMENTS_SETTING,true);
+ const toggle=line.toggle;
+ function skip(){
+  const index=link.items.indexOf(line);
+  if(index<0)return;
+  const previous=link.items.indexOf(L.Controller.enabled()?.controller?.link);
+  const direction=previous>index || index===link.items.length-1?'up':'down';
+  link.active=index;
+  link.emit(direction);
+ }
+ line.toggle=function(){
+  if(disabled())skip();else return toggle.apply(this,arguments);
+ };
+ function update(event){
+  if(event && event.name!==NATIVE_COMMENTS_SETTING)return;
+  const hide=Boolean(disabled());
+  node.classList.toggle('minimal-comments-off',hide);
+  if(hide && L.Controller.own(line))skip();
+ }
+ L.Storage.listener?.follow('change',update);
+ line.use?.({onDestroy:()=>L.Storage.listener?.remove('change',update)});
+ update();
 }
 
 export function spoilerPreview(message){

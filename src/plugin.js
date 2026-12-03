@@ -2,6 +2,7 @@ import externalProgress from './external-progress.js';
 import studioContrast from './studio-contrast.js';
 import {text as lampaViewText} from './i18n.js';
 import detail from './detail.js';
+import {NATIVE_COMMENTS_SETTING} from './comments.js';
 import studioCatalogue from './studio-catalogue.js';
 import installI18n from './i18n.js';
 import {version} from '../package.json';
@@ -86,6 +87,7 @@ if (!ROOT.LampaView) {
   const P = ROOT.LampaView = {version, identity: C.identity, ready: false, bridge: false};
   P.matchCatalogue=matchCatalogue;
   let L, $, lastCard, initialized = false, playlist = [], activeVideo,loadLogo,artwork,back,holidays,pinnedMenu,appearanceTheme,interfaceLayout,menuOrdered=false;
+  let detailQuality;
   const metadata = new Map();
   const inferredPlaybackTypes = new WeakSet();
   const heroes = new WeakSet();
@@ -422,6 +424,7 @@ if (!ROOT.LampaView) {
       const meta=$('<div class="pt-hero__meta">').appendTo(body);
       const studio=$('<img class="pt-hero__studio pt-hidden" decoding="async">').appendTo(meta);
       const metaText=$('<span>').appendTo(meta);
+      const releaseQuality=$('<span class="pt-hero__quality pt-hidden">').attr('aria-label',lampaViewText('Качество доступного релиза')).appendTo(meta);
       const overview=$('<p class="pt-hero__overview">').appendTo(body);
       const buttons=$('<div class="pt-hero__actions">').appendTo(body);
       const details=$('<div class="pt-hero__action selector" role="button" tabindex="0">').html(lampaViewText("{0}<span>Подробнее</span>", [icon('info')])).appendTo(buttons);
@@ -514,6 +517,14 @@ if (!ROOT.LampaView) {
         const rating=card.vote_average?Number(card.vote_average).toFixed(1):'';
         const showMeta=status=>metaText.text([year,type,status?releaseCaption(status):'',rating].filter(Boolean).join('  ·  '));
         const release=card.minimal_shiki_banner_status;
+        function showQuality(value){
+          if(token!==logoToken)return;
+          releaseQuality.text(value).toggleClass('pt-hidden',!value);
+          requestHeroLayout();
+        }
+        releaseQuality.text('').addClass('pt-hidden');
+        const known=detailQuality(item,card,item.source,kind==='tv',showQuality,()=>token===logoToken && element[0].isConnected);
+        if(known)showQuality(known);
         showMeta(release);
         if(card.source==='minimal_shiki' && kind==='tv' && !release?.season){
           requestShikiRelease(L,card,(_json,status)=>{
@@ -722,6 +733,7 @@ if (!ROOT.LampaView) {
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'card_interfice_cover',type:'trigger',default:true},field:{name:lampaViewText('Баннер в карточке'),description:lampaViewText('Изображение за логотипом названия. Выключите, чтобы оставить только логотип.')},onChange:setTheme});
     personalScale(L);
     L.SettingsApi.addParam({component:'lampa_view',param:{name:ANINET_SETTING,type:'trigger',default:false},field:{name:lampaViewText('AniNet'),description:lampaViewText('Популярность озвучек Kodik, порядок сезонов и чтение комментариев AniNet.')}});
+    L.SettingsApi.addParam({component:'lampa_view',param:{name:NATIVE_COMMENTS_SETTING,type:'trigger',default:true},field:{name:lampaViewText('Комментарии Lampa'),description:lampaViewText('Показывает комментарии и кнопку «Написать» в карточке.')}});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:ANINET_HIDE_NATIVE,type:'trigger',default:false},field:{name:lampaViewText('Скрывать блок комментариев Lampa'),description:lampaViewText('Скрывает блок, если доступны комментарии AniNet для выбранного сезона.')}});
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'minimal_banner_quality',type:'select',values:{medium:lampaViewText("Среднее"),high:lampaViewText("Высокое")},default:'high'},field:{name:lampaViewText("Качество баннеров и обложек"),description:lampaViewText("Общее качество баннеров, фонов загрузки и карточек. Высокое подбирает чёткий размер под экран и использует общий кеш обложек.")},onChange:()=>artwork && artwork.choose()});
   }
@@ -759,7 +771,7 @@ if (!ROOT.LampaView) {
     if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name==='source' || event.name==='language')trimSections();if(event.name==='lampa_view_enabled'){setTheme();trimSections();}});
     const menu=document.querySelector('.menu');
     if(menu && ROOT.MutationObserver)new ROOT.MutationObserver(trimSections).observe(menu,{childList:true,subtree:true});
-    const detailQuality=quality(L,$,artwork.prepareCataloguePoster);cacheSettings(L);
+    detailQuality=quality(L,$,artwork.prepareCataloguePoster);cacheSettings(L);
     if(L.Api && L.Api.sources && L.Utils && L.Utils.createInstance && L.Maker){
       installTrakt(L);
       P.kinoCatalogue=kinoCatalogue(L,P.kinoapi);const anime=shikimori(L);shikimoriPosters(L,anime);collections(L,anime,P.kinoapi,P.kinoCatalogue);catalogueBrowser(L,artwork.warmCataloguePosters);projectBrowser(L);
@@ -828,7 +840,7 @@ if (!ROOT.LampaView) {
       const node=body && (body.nodeType?body:body[0]);if(!node || node.querySelector('.minimal-detail-header'))return;
       // Extensions can arrive after the cached full-page response, including
       // on Safari. Replay decoration from native props without refetching it.
-      (link.items || []).forEach((item,index)=>{const row=(link.rows || [])[index],name=Array.isArray(row)?row[0]:row;if(name==='persons' || name==='discuss'){const value=Array.isArray(row)?row[1]:data;detail(L,{type:'build',name,item,data:value,body},loadLogo);fill.track(item,value);}});
+      (link.items || []).forEach((item,index)=>{const row=(link.rows || [])[index],name=Array.isArray(row)?row[0]:row;if(name==='persons' || name==='discuss'){const value=Array.isArray(row)?row[1]:data;detail(L,{type:'build',name,item,data:value,body,link},loadLogo);fill.track(item,value);}});
       detail(L,{type:'complite',object:active,data,body,link},loadLogo,calendarIcon,detailQuality);
     }
     function visibleHero(){

@@ -4,6 +4,14 @@ const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {setup}=require('../fixtures/native-browser.cjs');
 const {shardFor}=require('../../src/frame-catalogue.cjs');
 const {normalize}=require('../../tools/update-frame-catalogue.cjs');
+const artwork=route=>{
+ const image=new URL(route.request().url()).pathname.split('/').at(-1);
+ const number=Number(image.match(/\d+/)?.[0] || 0),seed=(image.startsWith('early-scene')?31:1)+number;
+ const color=`hsl(${seed*137.5%360} 75% ${35+seed%5*10}%)`;
+ const width=image.startsWith('qa-frame')?800:1920,height=width===800?450:1080;
+ return route.fulfill({contentType:'image/svg+xml',headers:{'Access-Control-Allow-Origin':'*'},
+  body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="${color}"/><rect x="${seed%7*230}" y="${seed%3*330}" width="310" height="275" fill="white"/></svg>`});
+};
 
 async function open(page,movie){
  await page.evaluate(movie=>{
@@ -62,7 +70,7 @@ async function open(page,movie){
   assert.equal(await nextEpisode.getAttribute('datetime'),'2099-11-13');
   const dateLabel=await page.evaluate(()=>new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'}).format(new Date(2099,10,13)));
   assert.equal(await nextEpisode.textContent(),dateLabel);
-  assert.equal(await page.locator('.minimal-episode-schedule__meta').textContent(),'6 серия · 2 сезон · '+dateLabel);
+  assert.equal(await page.locator('.minimal-episode-schedule__meta').textContent(),'Сезон 2 · Серия 6 · '+dateLabel);
   const requests=await page.evaluate(()=>frameRequests);
   assert.ok(requests.includes('tv/91/season/1/episode/1/images?include_image_language=null'));
   assert.ok(requests.includes('tv/91/season/2/episode/1/images?include_image_language=null'));
@@ -90,15 +98,14 @@ async function open(page,movie){
       const fixture=normalize({media:'movie',tmdb:91,title:'Gallery Film',year:2025,source:'test',priority:1,origin:'https://frames.example/',
        frames:Array.from({length:25},(_,i)=>({url:'https://film-grab.com/wp-content/uploads/photo-gallery/real-frame-'+i+'.jpg'}))});
       const archive=normalize({media:'movie',title:'QA Archive Film',year:2025,source:'bluscreens',priority:40,origin:'https://www.bluscreens.net/',
-       frames:Array.from({length:14},(_,i)=>({url:'https://www.bluscreens.net/uploads/qa-frame-'+i+'.jpg'}))});
+       frames:[...Array.from({length:14},(_,i)=>({url:'https://www.bluscreens.net/uploads/qa-frame-'+i+'.jpg'})),
+        {url:'https://www.bluscreens.net/uploads/qa-frame-0-copy.jpg'}]});
       for(const entry of [fixture,archive])for(const key of entry.keys)if(shardFor(key)+'.json'===name){data.entries[key]=[entry.id];data.records[entry.id]=entry;}
       return route.fulfill({json:data,headers:{'Access-Control-Allow-Origin':'*'}});
      });
-     await page.route('https://film-grab.com/wp-content/uploads/photo-gallery/**',route=>route.fulfill({
-      contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"></svg>'
-     }));
+     await page.route('https://film-grab.com/wp-content/uploads/photo-gallery/**',artwork);
      let delayedImage,selectedPaths;
-     await page.route('https://frames.example/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"></svg>'}));
+     await page.route('https://frames.example/**',artwork);
      const row=await open(page,mobile);
      const watchButton=page.locator('.activity--active .button--play');
      const watchStatus=page.locator('.activity--active .minimal-detail-watch-status');
@@ -115,7 +122,7 @@ async function open(page,movie){
        const card=detailFixture.movie;
        Lampa.Timeline.update({hash:'torrserver-fixture',card:'tv_'+card.id,season:2,episode:1,time:1850,duration:0,percent:0});
       });
-      await page.waitForFunction(()=>document.querySelector('.activity--active .minimal-detail-watch-state')?.textContent==='88% · 30:50');
+      await page.waitForFunction(()=>document.querySelector('.activity--active .minimal-detail-watch-state')?.textContent==='30:50 · 88%');
       assert.equal(await watchStatus.locator('.full-start__rate').evaluate(node=>getComputedStyle(node).getPropertyValue('--pt-watch-percent')),'88%');
       await page.evaluate(()=>Lampa.Timeline.update({hash:'torrserver-fixture',card:'tv_91',season:2,episode:1,time:0,duration:0,percent:0}));
      }
@@ -132,8 +139,8 @@ async function open(page,movie){
       const episode=getComputedStyle(node.querySelector('.minimal-detail-watch-episode')),status=getComputedStyle(node.querySelector('.minimal-detail-watch-state'));
       return episode.fontSize===status.fontSize && episode.fontWeight===status.fontWeight && episode.color===status.color;
      });
-     assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),mobile?'Просмотр':'1 серия · 2 сезон');
-     assert.equal(await watchLabel.textContent(),'50% · 30:30');
+     assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),mobile?'Просмотр':'Сезон 2 · Серия 1');
+     assert.equal(await watchLabel.textContent(),mobile?'50% · 30:30':'30:30 · 50%');
      assert.ok(await matchesEpisodeStyle(),'Progress uses the same typography as the episode');
      if(mobile)assert.ok(await chip.evaluate(node=>{
       const bounds=node.getBoundingClientRect();
@@ -143,9 +150,10 @@ async function open(page,movie){
       });
      }),'The progress label fits inside the chip on mobile');
      assert.equal(await chip.evaluate(node=>getComputedStyle(node).getPropertyValue('--pt-watch-percent')),'50%');
-     assert.ok(await watchStatus.evaluate(node=>node.matches('.minimal-detail-header .minimal-detail-schedule>.minimal-detail-watch-status') &&
-      node.parentElement.parentElement.matches('.minimal-detail-summary,.minimal-detail-identity') &&
-      (!node.previousElementSibling || node.previousElementSibling.matches('.minimal-episode-schedule,.minimal-episode-counts,.minimal-episode-summary__head'))));
+     assert.ok(await watchStatus.evaluate((node,mobile)=>mobile ? node.previousElementSibling.matches('.minimal-detail-summary') :
+      node.matches('.minimal-detail-identity>.minimal-detail-schedule>.minimal-detail-watch-status') &&
+      node.parentElement.previousElementSibling.matches('.full-start-new__buttons') &&
+      node.previousElementSibling.matches('.minimal-episode-summary__head'),mobile));
      assert.deepEqual(await actionRows(),layout,'Adding a saved position must leave every action in its original row');
      if(tv)await chip.evaluate(node=>window.jQuery(node).trigger('hover:enter'));
      else await chip.click();
@@ -159,11 +167,11 @@ async function open(page,movie){
       Lampa.Timeline.update({hash:Lampa.Utils.hash(movie?title:'21'+title),percent:100,time:3660,duration:3660});
      },mobile);
      assert.equal(await watchButton.getAttribute('aria-label'),'Продолжить');
-     const completed=mobile?'Фильм просмотрен':'1 серия · 2 сезон';
+     const completed=mobile?'Фильм просмотрен':'Сезон 2 · Серия 1';
      assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),completed);
-     if(!mobile)assert.equal(await chip.locator('.minimal-detail-watch-heading').textContent(),'Последняя просмотренная серия');
-     assert.equal(await watchLabel.isVisible(),false);
-     assert.equal(await chip.getAttribute('aria-label'),'История просмотра · '+completed);
+     if(!mobile)assert.equal(await chip.locator('.minimal-detail-watch-heading').textContent(),'Последний просмотр');
+     assert.equal(await watchLabel.isVisible(),!mobile);
+     assert.equal(await chip.getAttribute('aria-label'),'История просмотра · '+completed+(mobile?'':' · 1:01:00 · 100%'));
      assert.deepEqual(await actionRows(),layout,'Completing the episode must leave every action in its original row');
      if(tv){
       selectedPaths=await page.evaluate(()=>{
@@ -323,9 +331,7 @@ async function open(page,movie){
       assert.equal(await active.getByText('Суперсезон',{exact:true}).count(),0);
       assert.equal(await active.locator('time.minimal-detail-next-episode').getAttribute('datetime'),'2099-11-13');
 
-      await page.route('https://www.bluscreens.net/uploads/**',route=>route.fulfill({
-       contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"></svg>'
-      }));
+      await page.route('https://www.bluscreens.net/uploads/**',artwork);
       await page.evaluate(()=>{
        window.openArchiveFilm=year=>{
         const movie={id:year,source:'tmdb',title:'Архивный фильм '+year,original_title:'QA Archive Film',release_date:year+'-02-14',

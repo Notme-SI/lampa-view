@@ -16,3 +16,28 @@ test('comment rows keep native lazy loading and focus without arrows',async()=>{
   row.items[3].render(true).dispatchEvent(new w.Event('hover:focus',{bubbles:true}));assert.equal(row.active,3);assert.ok(scroll.position()<-320,'native remote focus still scrolls comments');assert.deepEqual(r.errors,[]);
  }finally{r.close();}
 });
+
+test('native comment visibility survives delayed data, repeated opens and switching cards',async()=>{
+ const r=await native(),{L,w}=r;
+ const tick=()=>new Promise(resolve=>setTimeout(resolve,150));
+ try{
+  const pending=new Map(),setting='minimal_show_lampa_comments';
+  L.Api.full=(params,ok)=>pending.set(params.id,()=>ok({movie:{id:params.id,title:'Названия '+params.id,original_title:'Fixture',source:'tmdb',media_type:'movie',
+   production_countries:[],production_companies:[],spoken_languages:[],genres:[],release_date:'2026-01-01'},persons:{cast:[],crew:[]},
+   discuss:{result:[{id:params.id,email:'Автор',comment:'Комментарий '+params.id,liked:0}]},videos:{results:[]}}));
+  const open=id=>L.Activity.push({component:'full',id,method:'movie',source:'tmdb',card:{id,title:'Названия '+id,source:'tmdb'}});
+  const state=()=>{
+   const root=L.Activity.active().activity.render(true),line=root.querySelector('.minimal-comments-native');
+   return {line,hidden:w.getComputedStyle(line).display==='none',write:line.querySelector('.minimal-comment-write')};
+  };
+  open(610);await tick();
+  L.Storage.set(setting,false);
+  pending.get(610)();await tick();
+  const disabled=state();assert.equal(disabled.hidden,true);assert.ok(disabled.write);
+  L.Storage.set(setting,true);assert.equal(state().hidden,false);assert.equal(state().write,disabled.write);
+  L.Storage.set(setting,false);assert.equal(state().hidden,true);
+  open(611);await tick();pending.get(611)();await tick();assert.equal(state().hidden,true);
+  L.Activity.backward();await tick();assert.equal(state().line,disabled.line);assert.equal(state().hidden,true);
+  L.Storage.set(setting,true);assert.equal(state().hidden,false);assert.deepEqual(r.errors,[]);
+ }finally{r.close();}
+});

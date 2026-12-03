@@ -62,9 +62,11 @@ const path=require('node:path'),fixture=path.join(__dirname,'../fixtures/lampa-r
    const cast=n.querySelector('.minimal-cast-native').getBoundingClientRect(),facts=n.querySelector('.minimal-detail-facts').getBoundingClientRect();
    const [label,title]=n.querySelector('.minimal-original-title').children;
    const labelBox=label.getBoundingClientRect(),titleBox=title.getBoundingClientRect();
-   return {width:innerWidth,classes:document.body.className,columns:getComputedStyle(n).gridTemplateColumns,display:getComputedStyle(n).display,castTop:cast.top,castBottom:cast.bottom,factsTop:facts.top,factsBottom:facts.bottom,labelTop:labelBox.top,titleTop:titleBox.top,labelRight:labelBox.right,titleLeft:titleBox.left,labelLines:labelBox.height/parseFloat(getComputedStyle(label).lineHeight)};
+   return {width:innerWidth,wide:matchMedia('(min-width: 901px)').matches,side:n.classList.contains('minimal-detail-side-panels'),classes:document.body.className,columns:getComputedStyle(n).gridTemplateColumns,display:getComputedStyle(n).display,castTop:cast.top,castBottom:cast.bottom,factsTop:facts.top,factsBottom:facts.bottom,labelTop:labelBox.top,titleTop:titleBox.top,labelRight:labelBox.right,titleLeft:titleBox.left,labelLines:labelBox.height/parseFloat(getComputedStyle(label).lineHeight)};
   });
-  if(mode!=='mobile'){assert.ok(Math.abs(geometry.castTop-geometry.factsTop)<1,JSON.stringify(geometry));assert.ok(Math.abs(geometry.castBottom-geometry.factsBottom)<1,JSON.stringify(geometry));}
+  const side=!mobile && geometry.wide;
+  assert.equal(geometry.side,side,JSON.stringify(geometry));
+  if(side){assert.ok(Math.abs(geometry.castTop-geometry.factsTop)<1,JSON.stringify(geometry));assert.ok(Math.abs(geometry.castBottom-geometry.factsBottom)<1,JSON.stringify(geometry));}
   else assert.ok(geometry.castBottom<=geometry.factsTop,JSON.stringify(geometry));
   assert.ok(Math.abs(geometry.labelTop-geometry.titleTop)<1 && geometry.labelRight<=geometry.titleLeft,JSON.stringify(geometry));
   assert.ok(Math.abs(geometry.labelLines-2)<.1,JSON.stringify(geometry));
