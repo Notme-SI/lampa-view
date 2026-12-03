@@ -116,6 +116,71 @@ test('mpv preserves encoded proxy URLs and encodes raw URL characters in one pas
  assert.equal(context(args).entries[0].url,items[5].url);
 });
 
+function chapterFixture(contentType='application/vnd.apple.mpegurl', body='#EXTM3U\n#EXT-X-VERSION:3\n', options={}){
+ const f=fixture({microtasks:true,...options});
+ let probes=0;
+ Object.assign(f.root,{AbortController,setTimeout,clearTimeout,fetch:async(url,settings)=>{
+  probes++;
+  assert.equal(settings.credentials,'omit');
+  assert.equal(settings.headers.Range,'bytes=0-63');
+  return new Response(body,{headers:{'content-type':contentType}});
+ }});
+ return {f, probes:()=>probes};
+}
+
+const sampleSegments={skip:[{start:0,end:118},{start:1560,end:1668}]};
+
+test('mpv+ gives only the selected HLS episode validated chapters and retains queue order',async()=>{
+ const {f,probes}=chapterFixture();
+ const items=[5,6,7].map(episode=>({season:1,episode,url:`https://host/${episode}.m3u8?sign=a%2Fb`,segments:sampleSegments}));
+ assert.equal(f.play({...items[1],playlist:items}),true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(probes(),1);
+ const args=f.calls[0][1];
+ const chapter=args.find(arg=>arg.startsWith('--chapters-file=hex://'));
+ const content=Buffer.from(chapter.split('://')[1],'hex').toString('ascii');
+ assert.deepEqual(args.slice(-6),[items[0].url,'--{',chapter,items[1].url,'--}',items[2].url]);
+ assert.ok(args.includes('--playlist-start=1'));
+ assert.deepEqual([...content.matchAll(/START=(\d+)\nEND=\d+\ntitle=(\w+)/g)].map(([,start,title])=>[Number(start),title]),
+  [[0,'Opening'],[118000,'Episode'],[1560000,'Credits'],[1668000,'Episode']]);
+});
+
+test('unknown, mislabeled and already chaptered media keep the ordinary launch',async()=>{
+ const cases=[
+  {mime:'video/mp4',url:'https://host/episode.m3u8',probed:true},
+  {body:'unrelated data',url:'https://host/episode.m3u8',probed:true},
+  {url:'https://host/episode.mp4'},
+  {url:'https://host/episode.mkv'},
+  {url:'https://host/episode.m3u8',chapters:[{time:0,title:'Original'}]},
+  {url:'https://host/episode.m3u8',segments:{skip:[{start:'0\ntitle=x',end:118},{start:1560,end:1668}]}},
+  {url:'https://host/episode.m3u8',segments:{skip:sampleSegments.skip,duration_ms:1700000}},
+  {url:'https://host/episode.m3u8',options:{noPlus:true}}
+ ];
+ for(const {mime,body,probed,options,...video} of cases){
+  const {f,probes}=chapterFixture(mime,body,options);
+  assert.equal(f.play({season:1,episode:6,segments:sampleSegments,...video}),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(probes(),probed?1:0);
+  assert.equal(f.calls[0][1].at(-1),video.url);
+  assert.ok(!f.calls[0][1].some(arg=>arg.includes('chapters-file')));
+ }
+});
+
+test('a stalled HLS check is cancelled and leaves ordinary playback available',async()=>{
+ const {f}=chapterFixture();
+ let signal,expire;
+ f.root.setTimeout=callback=>{expire=callback;};
+ f.root.fetch=(url,options)=>{signal=options.signal;return new Promise(()=>{});};
+ const video={season:1,episode:6,url:'https://host/episode.m3u8',segments:sampleSegments};
+ assert.equal(f.play(video),true);
+ await new Promise(resolve=>setImmediate(resolve));
+ expire();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(signal.aborted,true);
+ assert.equal(f.calls[0][1].at(-1),video.url);
+ assert.ok(!f.calls[0][1].some(arg=>arg.includes('chapters-file')));
+});
+
 test('the Windows argument budget uses the same encoding as the signed proxy URLs it launches',()=>{
  const f=fixture(),items=Array.from({length:12},(_,i)=>({url:'https://host/proxy?token='+'%2F'.repeat(650)+'&episode='+(i+1),season:1,episode:i+1}));
  f.play({...items[5],playlist:items});f.tick();

@@ -9,6 +9,60 @@ function encodeMediaURL(url) {
   return encodeURI(url).replace(/%25([0-9a-f]{2})/gi, '%$1');
 }
 
+function chapterOption(item) {
+  // mpv replaces embedded chapters when given this option. Limit it to HLS
+  // playlists, whose demuxer does not expose chapters from their media segments.
+  if (!/^[^?#]+\.m3u8(?:[?#]|$)/i.test(item.url) || item.chapters?.length) return '';
+  const {skip, duration_ms: duration} = item.segments || {};
+  if (!Array.isArray(skip) || skip.length !== 2) return '';
+  const [opening, credits] = skip;
+  if (!opening || !credits) return '';
+  const {start: introStart, end: introEnd} = opening;
+  const {start: creditsStart, end: creditsEnd} = credits;
+  if (![introStart, introEnd, creditsStart, creditsEnd].every(Number.isFinite)) return '';
+  if (introStart < 0 || introStart > 180 || introEnd - introStart < 15 || introEnd - introStart > 300 ||
+      creditsStart <= introEnd || creditsStart < creditsEnd * .7 || creditsEnd > 18000 ||
+      creditsEnd - creditsStart < 10 || creditsEnd - creditsStart > 300 ||
+      (Number.isFinite(duration) && Math.abs(creditsEnd * 1000 - duration) > 2000)) return '';
+  const boundaries = [
+    ...(introStart > 0 ? [[0, 'Episode']] : []),
+    [introStart, 'Opening'], [introEnd, 'Episode'], [creditsStart, 'Credits'], [creditsEnd, 'Episode']
+  ];
+  const chapters = boundaries.map(([seconds, title], index) => {
+    const start = Math.round(seconds * 1000);
+    const end = boundaries[index + 1] ? Math.round(boundaries[index + 1][0] * 1000) : start + 1;
+    return `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${start}\nEND=${end}\ntitle=${title}\n`;
+  });
+  // Fixed labels and validated numbers keep provider text out of FFmetadata.
+  // mpv's hex stream keeps it in memory for the lifetime of the playlist.
+  return '--chapters-file=hex://' + Array.from(';FFMETADATA1\n' + chapters.join(''), char => char.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+}
+
+function manifestProbe(root, url) {
+  if (typeof root.fetch !== 'function' || typeof root.AbortController !== 'function') return null;
+  const controller = new root.AbortController();
+  const result = new Promise(resolve => {
+    const timer = root.setTimeout(() => { resolve(false); controller.abort(); }, 2300);
+    const finish = hls => { root.clearTimeout?.(timer); resolve(hls); };
+    controller.signal.addEventListener('abort', () => finish(false), {once:true});
+    Promise.resolve().then(() => root.fetch(url, {
+      headers: {Range:'bytes=0-63'}, credentials:'omit', signal:controller.signal
+    })).then(async response => {
+      const reader = response.body?.getReader?.();
+      if (!reader) return false;
+      try {
+        if (!response.ok || !/^(?:application\/(?:vnd\.apple\.mpegurl|x-mpegurl)|audio\/mpegurl)\b/i.test(response.headers.get('content-type') || '')) return false;
+        const {value} = await reader.read();
+        if (!value) return false;
+        return /^(?:\xef\xbb\xbf)?#EXTM3U\r?\n/.test(String.fromCharCode(...value.subarray(0, 12)));
+      } finally {
+        reader.cancel().catch(() => {});
+      }
+    }).then(finish, () => finish(false));
+  });
+  return {result, abort: () => controller.abort()};
+}
+
 // The native Desktop preload already supports child_process.spawn. Pass a small
 // opaque script option through it; no app patch, server or altered video URL.
 function option(context, encode, trim = true) {
@@ -73,7 +127,7 @@ function install(L, root, cardFor, enabled, text = value => value) {
       if (pending?.key === key) notice('Открываем видео…');
       return;
     }
-    if (pending) { pending.cancelled = true; pending.cancel?.(); pending = null; }
+    if (pending) { pending.cancelled = true; pending.cancel?.(); pending.probe?.abort(); pending = null; }
     const card = cardFor(video);
 
     let spawn;
@@ -85,18 +139,21 @@ function install(L, root, cardFor, enabled, text = value => value) {
     }
     // Let other synchronous create listeners finish correcting season/episode.
     // A playlist supplied immediately after Player.play is included too.
+    const chapter = plus && !video.torrent_hash && card && C.identity(card, video).kind === 'tv' && C.mediaURL(url)
+      ? chapterOption({...video, url}) : '';
     pending = {
       video,
       path,
       key,
       spawn,
       card,
+      probe: chapter ? manifestProbe(root, url) : null,
       items: Array.isArray(video.playlist) ? video.playlist : []
     };
     event.abort();
     notice('Открываем видео…');
     const launch = pending;
-    const launchPending = (resolved) => {
+    const launchResolved = (resolved, verifiedHls) => {
       if (launch.cancelled) return;
       pending = null;
       let started = false,
@@ -176,14 +233,16 @@ function install(L, root, cardFor, enabled, text = value => value) {
         }
         const urls=queue.map(item=>encodeMediaURL(item.url));
         let metadata=encodeContext?option(encodeContext,encode,false):'',spawnOptions;
-        const commandLength=path.length+metadata.length+urls.reduce((size,url)=>size+url.length+3,0)+600;
-        if(payload && (!metadata || commandLength>26000)){
+        const commandLength=path.length+urls.reduce((size,url)=>size+url.length+3,0)+600;
+        const sendChapter = verifiedHls && selected.url === url && commandLength + chapter.length + 12 <= 28000;
+        if(payload && (!metadata || commandLength+metadata.length+(sendChapter ? chapter.length+12 : 0)>26000)){
           if(encode(payload).length>30000)throw Error('External playlist context exceeds the player transport limit');
           metadata='';spawnOptions={env:{...(root.process?.env || {}),MPV_PLUS_LAMPA_CONTEXT:payload}};
         }
-        if(path.length+urls.reduce((size,url)=>size+url.length+3,0)+600>28000)throw Error('External playlist exceeds the native command-line limit');
+        if(commandLength>28000)throw Error('External playlist exceeds the native command-line limit');
         const progress = progressChannel(L, root, video.torrent_hash ? [selected, ...playlist] : queue, enabled);
         const args = [...(metadata ? [metadata] : []), '--force-window=immediate', ...progress.args, ...(start ? ['--playlist-start=' + start] : [])];
+        if (sendChapter) urls.splice(start, 1, '--{', chapter, urls[start], '--}');
         if (!plus) {
           if (L.Storage.field('player_external_fullscreen') !== false) args.push('--fullscreen');
           const timeline = video.timeline;
@@ -214,6 +273,10 @@ function install(L, root, cardFor, enabled, text = value => value) {
       } catch (error) {
         if (!started) notice('Не удалось открыть видео');
       }
+    };
+    const launchPending = resolved => {
+      if (launch.probe) launch.probe.result.then(verifiedHls => launchResolved(resolved, verifiedHls));
+      else launchResolved(resolved, false);
     };
     // The host supplies its playlist in the same call stack. A microtask keeps
     // it available without waiting behind rendering/timers after preloading.
