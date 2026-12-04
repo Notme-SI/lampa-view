@@ -127,7 +127,7 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
   }
   const material=channels.map(channel=>Math.round(30+(Math.min(120,channel*.55)-30)*amount));
   style.setProperty('--pt-material-rgb',material.join(','));
-  style.setProperty('--pt-material-light-rgb',material.map(channel=>channel+22).join(','));
+  style.setProperty('--pt-material-light-rgb',material.map(channel=>channel+40).join(','));
  }
 
  function refresh() {

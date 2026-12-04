@@ -240,7 +240,7 @@ async function run(engine, browser, mode) {
       filters:[header,facts,play].map(css=>css.backdropFilter || css.webkitBackdropFilter),text:facts.color,outer:style('.head').backgroundColor};
     });
     const darkRGBA=material.header.color.match(/[\d.]+/g).map(Number);
-    const lightRGBA=darkRGBA.map((value,index)=>index<3?value+22:value);
+    const lightRGBA=darkRGBA.map((value,index)=>index<3?value+40:value);
     assert.deepEqual(light.fills,Array(3).fill(`rgba(${lightRGBA.join(', ')})`));
     assert.deepEqual(light.filters,Array(3).fill(material.header.filter));
     assert.equal(light.text,darkText);
