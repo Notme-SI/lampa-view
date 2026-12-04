@@ -672,6 +672,7 @@ body.lampa_view .minimal-detail-facts>div>span {min-width:0;overflow-wrap:anywhe
 body.lampa_view .minimal-detail-facts>div>span:first-child {overflow-wrap:normal;word-break:normal}
 body.lampa_view.pt-tv .minimal-cast-native .full-person {width:var(--minimal-person-width,7em);flex-basis:var(--minimal-person-width,7em)}
 body.lampa_view.pt-tv .minimal-cast-native .full-person:last-child {margin-right:0}
+body.lampa_view.pt-tv .minimal-cast-native .scroll--horizontal>.scroll__content>.scroll__body::after {content:"";flex:0 0 2px}
 body.lampa_view.pt-mobile .minimal-detail-header>.minimal-detail-columns {grid-template-columns:minmax(0,1fr)}
 body.lampa_view.pt-mobile .minimal-detail-columns>.minimal-detail-cast,body.lampa_view.pt-mobile .minimal-detail-columns>.minimal-detail-facts {grid-column:1;grid-row:auto}
 @media(max-width:900px){

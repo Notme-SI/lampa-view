@@ -455,14 +455,30 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
  // Give the studio an explicit path from the action column. Spatial
  // navigation otherwise prefers a nearer bookmark/reaction button.
  const headerItem=event.link && event.link.items && event.link.items[0];
- const wiredStudioControllers=new WeakSet();
- const wireStudioController=controller=>{
-  if(wiredStudioControllers.has(controller))return;wiredStudioControllers.add(controller);
+ const castRail=start?.querySelector('.minimal-cast-native');
+ const castRow=castRail && event.link?.items?.find(item=>item.render(true)===castRail);
+ const wiredHeaderControllers=new WeakSet();
+ const wireHeaderController=controller=>{
+  if(wiredHeaderControllers.has(controller))return;wiredHeaderControllers.add(controller);
   const rightMove=controller.right,leftMove=controller.left;
   controller.right=function(){const focused=start && start.querySelector('.focus'),studio=metaHead && metaHead.querySelector('.minimal-detail-studio.selector:not([hidden])');if(studio && focused && focused.classList.contains('button--play')){headerItem.last=studio;L.Controller.collectionFocus(window.jQuery(studio),window.jQuery(start));}else if(rightMove)rightMove.apply(this,arguments);};
   controller.left=function(){const focused=start && start.querySelector('.focus'),watch=start && start.querySelector('.button--play');if(focused && focused.classList.contains('minimal-detail-studio') && watch){headerItem.last=watch;L.Controller.collectionFocus(window.jQuery(watch),window.jQuery(start));}else if(leftMove)leftMove.apply(this,arguments);};
+  if(castRow && controller.down){
+   const downMove=controller.down;
+   controller.down=function(){
+    if(!document.body.classList.contains('pt-tv'))return downMove.apply(this,arguments);
+    const previous=castRow.last;
+    downMove.apply(this,arguments);
+    // The cast is visually inside the header. Transfer control to the row
+    // when the header's spatial navigation enters one of its people.
+    if(L.Controller.enabled()?.controller!==controller || !castRail.querySelector('.full-person.focus'))return;
+    castRow.last=previous || castRow.items[0]?.render(true);
+    event.link.active=event.link.items.indexOf(castRow);
+    castRow.toggle();
+   };
+  }
  };
- if(headerItem && headerItem.use){headerItem.use({onController:wireStudioController});const enabled=L.Controller.enabled && L.Controller.enabled();if(enabled && enabled.controller && enabled.controller.link===headerItem)wireStudioController(enabled.controller);}
+ if(headerItem && headerItem.use){headerItem.use({onController:wireHeaderController});const enabled=L.Controller.enabled && L.Controller.enabled();if(enabled && enabled.controller && enabled.controller.link===headerItem)wireHeaderController(enabled.controller);}
  const directStudio=pickStudio(card,movie.media_type);showStudio(directStudio);
  function showLogo(path,studio,language){
   showStudio(studio);

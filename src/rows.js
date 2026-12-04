@@ -83,7 +83,16 @@ export default function fillRows(L,enabled){
           const padding=window.getComputedStyle(content),style=window.getComputedStyle(card),second=root.querySelectorAll('.full-person')[1];
           const gap=second?(parseFloat(window.getComputedStyle(second).marginLeft)||0):0;
           const available=viewport.getBoundingClientRect().width-(parseFloat(padding.paddingLeft)||0)-(parseFloat(padding.paddingRight)||0),base=(parseFloat(style.fontSize)||14)*7;
-          if(available>0){const count=Math.max(1,Math.floor((available+gap)/(base+gap))),width=(available-(count-1)*gap)/count;root.style.setProperty('--minimal-person-width',width.toFixed(3)+'px');}
+          if(available>0){
+            const count=Math.max(1,Math.floor((available+gap)/(base+gap))),width=((available-(count-1)*gap)/count).toFixed(3)+'px';
+            if(root.style.getPropertyValue('--minimal-person-width')!==width){
+              root.style.setProperty('--minimal-person-width',width);
+              const focused=L.Controller.own(line) && root.querySelector('.full-person.focus');
+              // The TV refits deferred rows after key repeats. Align the
+              // selected person against the new geometry, not the old offset.
+              if(focused)line.scroll.immediate(focused,false);
+            }
+          }
         }
       }
       const fit=fitRail(line,root,card,state,enabled,layout);
