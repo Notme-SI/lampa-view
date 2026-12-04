@@ -22,7 +22,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   if(mode==='desktop'){assert.equal(head.height,46);assert.ok(headerIcons.every(icon=>Math.abs(icon.width-24)<.1));}
   assert.ok(Math.abs(head.left+head.right-geometry.vw)<1,'The compact header is centered');
   assert.ok(head.width<geometry.vw*.65 && geometry.search.width>100,'Search stays usable inside the compact header');
-  for(const control of geometry.controls){assert.equal(control.focused,true);assert.equal(control.outline,'0px');if(theme==='glass'){assert.match(control.fill,/^rgba\(/,'Glass focus keeps a translucent fill');assert.match(control.border,/^rgba\(/);}else{assert.match(control.fill,/^rgb\(/,'Dark focus stays opaque');assert.equal(control.border,'rgb(216, 195, 154)');}}
+  for(const control of geometry.controls){assert.equal(control.focused,true);if(theme==='glass'){assert.equal(control.outline,'0px');assert.match(control.fill,/^rgba\(/,'Glass focus keeps a translucent fill');assert.match(control.border,/^rgba\(/);}else{assert.equal(control.outline,'2px');assert.match(control.fill,/^rgb\(/,'Dark focus stays opaque');}}
   assert.equal(new Set(geometry.controls.map(n=>n.fill)).size,1,'Header controls share focus fill');assert.equal(new Set(geometry.controls.map(n=>n.shadow)).size,1,'Header controls share focus edge');await page.locator('.head__menu-icon').click();
   const menuPanel=await page.locator('.wrap__left').evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width};});
   assert.ok(menuPanel.left>=8 && menuPanel.left+menuPanel.width<=head.left,'Menu stays to the left of the controls');

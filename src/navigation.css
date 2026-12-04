@@ -683,9 +683,6 @@ html.pt-ios-standalone body.lampa_view.pt-mobile.pt-theme-glass[data-lampa-theme
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
 
-body.lampa_view[data-lampa-theme="minimal"] .head .head__body :is(.head__menu-icon,.head__backward,.open--home,.open--search,.open--settings):is(:hover,.hover,.focus,:focus-visible,:active) {
- background:#242424!important;
-}
 /* A parked pointer or browser focus must not leave a second arrow selection. */
 body.lampa_view.pt-arrow-navigation[data-lampa-theme] .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings):not(.focus) {
  background:var(--pt-shell-surface)!important;border-color:var(--pt-shell-border)!important;

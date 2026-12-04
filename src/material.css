@@ -9,6 +9,11 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {
  --pt-glass-border:#ffffff1f;--pt-glass-edge:inset 0 1px 0 #ffffff0d;--pt-glass-sheen:linear-gradient(165deg,#ffffff0b,transparent 55%);
  --pt-matte-alpha:.52;
  --pt-navigation-panel:rgba(var(--pt-glass-rgb),var(--pt-matte-alpha));
+ --pt-overlay-panel-alpha:.88;
+ --pt-overlay-panel:rgba(var(--pt-glass-rgb),var(--pt-overlay-panel-alpha));
+ --pt-overlay-page:rgba(var(--pt-glass-rgb),.97);
+ --pt-overlay-control:rgba(var(--pt-glass-rgb),.78);
+ --pt-overlay-filter:blur(12px) saturate(.85);
  --pt-header-glass:rgba(var(--pt-glass-header-rgb),.27);
  --pt-glass-button:rgba(var(--pt-glass-rgb),.31);--pt-glass-blur:24px;
  --pt-glass-control-hover:rgba(46,46,46,.48);--pt-glass-control-focus:rgba(59,59,59,.62);
@@ -20,6 +25,8 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-pt-glass-tint="lig
  --pt-glass-rgb:var(--pt-material-light-rgb,88,88,88);--pt-glass-header-rgb:var(--pt-material-light-rgb,84,84,84);
  --pt-glass-solid:#535353;
 }
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].glass--style-opacity--easy {--pt-overlay-panel-alpha:.84}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].glass--style-opacity--blacked {--pt-overlay-panel-alpha:.93}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  /* Keep the same material during navigation and at rest. Live backdrop
     sampling on TV can flicker as the scroll surface passes the fixed header. */
@@ -27,6 +34,8 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  /* Reading panels need a dense tint when TV backdrop sampling is disabled.
     Keep the header and poster badges on their independent material. */
  --pt-navigation-panel:rgba(var(--pt-glass-rgb),.96);
+ --pt-overlay-panel:var(--pt-navigation-panel);
+ --pt-overlay-filter:none;
  --pt-glass-filter:none;
  --pt-poster-glass:var(--pt-poster-badge);
  --pt-poster-glass-filter:none;
@@ -37,11 +46,17 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv[data-pt-glass-tin
 }
 /* Clear inherited filters first. Explicit groups below own the glass layer. */
 body.lampa_view[data-lampa-theme] *,body.lampa_view[data-lampa-theme] *:before,body.lampa_view[data-lampa-theme] *:after {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.modal__content,.extensions,.main-search .search,.settings-input--free,.pt-unified-input) {
- background:var(--pt-navigation-panel)!important;border-color:var(--pt-glass-border)!important;box-shadow:var(--pt-glass-edge),0 8px 30px #00000047!important;
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content,.extensions,.main-search .search) {
+ border-color:var(--pt-glass-border)!important;box-shadow:var(--pt-glass-edge),0 8px 30px #00000047!important;
 }
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal__content,.extensions,.main-search .search,.settings-input--free,.pt-unified-input,.navigation-bar__body),
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left,
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content) {background:var(--pt-overlay-panel)!important}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions,.main-search .search,.search-box) {background:var(--pt-overlay-page)!important}
+/* Sample the backdrop only within compact desktop panels. Full-screen surfaces
+   and input controls use the same pigment without sampling the page again. */
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal:not(.modal--large,.modal--full,.modal--overlay,.minimal-frame-modal)>.modal__content,.navigation-bar__body),
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left {
+ backdrop-filter:var(--pt-overlay-filter)!important;-webkit-backdrop-filter:var(--pt-overlay-filter)!important;
+}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.head .head__body,.minimal-anime-tabs .minimal-anime-tab) {
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
@@ -49,10 +64,16 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-catalogue-filt
  background:var(--pt-glass-sheen),rgba(var(--pt-glass-rgb),.94)!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings,.selectbox,.modal,.settings-input) :is(.scroll,.scroll__content,.scroll__body,.settings__body,.selectbox__body) {background:transparent!important}
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings-input--free,.pt-unified-input) .settings-input__content {background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions__item,.extensions__block-add,.extensions__item-icon,.extensions__item-status,.settings-input__input,.settings-input__links) {background:var(--pt-glass-button)!important;border-color:var(--pt-glass-border)!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings-folder,.settings-param,.selectbox-item):not(.focus):not(.hover) {background:transparent!important}
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings-folder,.settings-param,.selectbox-item,.extensions__item,.extensions__block-add):is(.focus,.hover) {background:var(--pt-row-focus)!important;color:#fff!important;border-color:var(--pt-row-edge)!important;box-shadow:none!important}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings,.selectbox,.extensions,.main-search,.search-box,.settings-input,.modal:not(.minimal-frame-modal)) {
+ --pt-overlay-ink:var(--pt-text);--pt-overlay-muted:#dedde2;--pt-overlay-edge:var(--pt-glass-border);
+ --pt-shell-surface:var(--pt-overlay-control);--pt-shell-border:var(--pt-overlay-edge);
+ color:var(--pt-overlay-ink);
+}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings-folder,.settings-param,.selectbox-item):is(.focus,.hover,:focus-visible) {
+ background:var(--pt-row-focus)!important;color:var(--pt-text)!important;border-color:var(--pt-row-edge)!important;
+ box-shadow:inset 0 0 0 1px var(--pt-row-edge)!important;
+}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .head .head__body {
  background:var(--pt-header-glass)!important;border-radius:999px;
  box-shadow:inset 0 0 0 1px #ffffff0a!important;
@@ -153,8 +174,7 @@ body.lampa_view[data-lampa-theme="minimal"] {
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(.app,.wrap) {background:var(--pt-bg)!important;box-shadow:none!important}
 body.lampa_view[data-lampa-theme="minimal"]:not([data-pt-scene])[data-pt-dark-tint] .wrap {background-image:radial-gradient(ellipse at 68% 16%,var(--pt-dark-halo),var(--pt-bg) 73%)!important}
-body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.settings-input--free,.pt-unified-input,.modal__content,.extensions,.main-search .search,.navigation-bar__body,.player-panel,.player-info) {background:var(--pt-panel)!important;box-shadow:none!important}
-body.lampa_view[data-lampa-theme="minimal"] :is(.settings-folder,.settings-param,.selectbox-item,.extensions__item,.extensions__block-add,.simple-keyboard-input,.settings-input__input):not(.focus):not(.hover) {background:var(--pt-panel)!important}
+body.lampa_view[data-lampa-theme="minimal"] :is(.player-panel,.player-info) {background:var(--pt-panel)!important;box-shadow:none!important}
 body.lampa_view.pt-theme-glass .settings-param:is([data-name="lampa_view_dark_background"],[data-name="lampa_view_dark_surface"]),
 body.lampa_view[data-lampa-theme="minimal"] .settings-param[data-name="lampa_view_glass_tone"] {display:none!important}
 body.lampa_view .pt-dark-color-swatch {display:block;width:1.55em;height:1.55em;border-radius:.45em;background:var(--pt-swatch);border:1px solid #ffffff73;box-sizing:border-box}
@@ -241,9 +261,10 @@ body.lampa_view[data-lampa-theme][data-pt-card-motion="off"] :is(.card .card__vi
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
  body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {
   --pt-matte-alpha:1!important;--pt-header-glass:var(--pt-glass-solid);--pt-glass-button:var(--pt-glass-solid);--pt-panel:var(--pt-glass-solid);--pt-glass-control-hover:#303030;--pt-glass-control-focus:#404040;
+  --pt-overlay-panel:var(--pt-glass-solid)!important;--pt-overlay-page:var(--pt-glass-solid);--pt-overlay-control:var(--pt-glass-solid);
  }
 }
-@media(prefers-reduced-transparency:reduce){body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {--pt-matte-alpha:1!important;--pt-header-glass:var(--pt-glass-solid);--pt-glass-filter:none!important;--pt-glass-button:var(--pt-glass-solid);--pt-panel:var(--pt-glass-solid);--pt-glass-control-hover:#303030;--pt-glass-control-focus:#404040}}
+@media(prefers-reduced-transparency:reduce){body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {--pt-matte-alpha:1!important;--pt-header-glass:var(--pt-glass-solid);--pt-glass-filter:none!important;--pt-glass-button:var(--pt-glass-solid);--pt-panel:var(--pt-glass-solid);--pt-glass-control-hover:#303030;--pt-glass-control-focus:#404040;--pt-overlay-panel:var(--pt-glass-solid)!important;--pt-overlay-page:var(--pt-glass-solid);--pt-overlay-control:var(--pt-glass-solid);--pt-overlay-filter:none!important}}
 body.lampa_view.pt-tv .pt-hero {clip-path:none;-webkit-clip-path:none}
 /* Glass belongs to controls and overlays, not three transparent fullscreen
    roots that make the compositor blend the whole scrolling catalogue. */
@@ -368,12 +389,73 @@ body.lampa_view[data-lampa-theme="minimal"] :is(
  border-color:var(--pt-accent)!important;border-bottom-color:var(--pt-reading-ink)!important;
  box-shadow:inset 0 -2px var(--pt-reading-ink)!important;
 }
-body.lampa_view[data-lampa-theme="minimal"] :is(.head,.main-search) {
+body.lampa_view[data-lampa-theme="minimal"] .head {
  --pt-shell-surface:var(--pt-reading-material);--pt-shell-border:var(--pt-reading-edge);
  --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);
 }
-body.lampa_view[data-lampa-theme="minimal"] .main-search .search {--pt-panel:var(--pt-reading-material);color:var(--pt-reading-ink)}
-body.lampa_view[data-lampa-theme="minimal"] .head .head__body :is(.head__menu-icon,.head__backward,.open--home,.open--search,.open--settings):is(:hover,.hover,.focus,:focus-visible,:active) {
- background:var(--pt-reading-material)!important;border-color:var(--pt-accent)!important;
- box-shadow:inset 0 0 0 1px var(--pt-reading-ink)!important;
+body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings):is(.focus,:focus-visible,:active),
+body.lampa_view[data-lampa-theme="minimal"]:not(.pt-arrow-navigation) .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings):is(:hover,.hover),
+body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .minimal-detail-header .full-start__button:is(.focus,.hover,:focus-visible,:hover) {
+ background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+ outline:2px solid var(--pt-reading-ink)!important;outline-offset:1px;
+ box-shadow:0 0 0 1px var(--pt-accent)!important;
 }
+
+/* Apply the selected surface at the shell boundary so nested host widgets
+   inherit matching inks without repainting scrims, images or plain rows. */
+body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings,.selectbox,.modal:not(.minimal-frame-modal),.extensions,.main-search,.search-box,.settings-input,.navigation-bar__body) {
+ --pt-overlay-panel:var(--pt-reading-material);--pt-overlay-control:var(--pt-reading-material);
+ --pt-overlay-ink:var(--pt-reading-ink);--pt-overlay-muted:var(--pt-reading-ink);--pt-overlay-edge:var(--pt-reading-edge);
+ --pt-panel:var(--pt-overlay-panel);--pt-shell-surface:var(--pt-overlay-control);--pt-shell-border:var(--pt-overlay-edge);
+ --pt-text:var(--pt-overlay-ink);--pt-muted:var(--pt-overlay-muted);--pt-line:var(--pt-overlay-edge);
+ color:var(--pt-overlay-ink);
+}
+body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content,.extensions,.main-search .search,.search-box,.navigation-bar__body) {
+ background:var(--pt-overlay-panel)!important;border-color:var(--pt-overlay-edge)!important;box-shadow:none!important;
+}
+body.lampa_view[data-lampa-theme] .settings-input:is(.settings-input--free,.pt-unified-input) {background:#0009!important}
+body.lampa_view[data-lampa-theme] :is(.settings,.selectbox,.extensions,.main-search,.search-box,.settings-input) :is(
+ .settings-param__descr,.settings-param__value,.selectbox-item__subtitle,.extensions__item-author,.extensions__item-descr,.search-looking__text
+ ) {color:var(--pt-overlay-muted)!important;opacity:1}
+body.lampa_view[data-lampa-theme] .extensions :is(.extensions__item-name,.extensions__item-footer,.extensions__block-title) {color:var(--pt-overlay-ink)}
+body.lampa_view[data-lampa-theme] :is(.extensions,.main-search,.search-box,.settings-input,.modal:not(.minimal-frame-modal)) :is(
+ .extensions__item,.extensions__block-add,.extensions__item-icon,.extensions__item-status,
+ .settings-input__input,.settings-input__links,.simple-keyboard-input,.search__input,.search-box__input,.hg-button,
+ .simple-keyboard-buttons__cancel,.modal__button
+ ) {
+ background:var(--pt-overlay-control)!important;border-color:var(--pt-overlay-edge)!important;color:var(--pt-overlay-ink)!important;
+}
+body.lampa_view[data-lampa-theme] :is(.main-search,.search-box,.settings-input) :is(.search__input,.simple-keyboard-input)::placeholder {
+ color:var(--pt-overlay-muted);opacity:1;
+}
+body.lampa_view[data-lampa-theme] :is(.search__input,.settings-input__input).filled::after {border-color:currentColor}
+body.lampa_view[data-lampa-theme] :is(.main-search,.search-box,.settings-input) .simple-keyboard .hg-button {box-shadow:inset 0 0 0 1px var(--pt-overlay-edge)}
+body.lampa_view[data-lampa-theme="minimal"] :is(.menu__ico,.settings-folder__icon,.selectbox-item__icon) svg :is([fill="#fff" i],[fill="#ffffff" i],[fill="white" i]) {fill:currentColor}
+body.lampa_view[data-lampa-theme="minimal"] :is(.menu__ico,.settings-folder__icon,.selectbox-item__icon) svg :is([stroke="#fff" i],[stroke="#ffffff" i],[stroke="white" i]) {stroke:currentColor}
+body.lampa_view[data-lampa-theme="glass"] :is(.extensions,.main-search,.search-box,.settings-input) :is(
+ .extensions__item,.extensions__block-add,.settings-input__input,.search-source,.search-history-key,.hg-button,.simple-keyboard-buttons__cancel
+ ):is(.focus,.hover,:focus-visible,.hg-activeButton) {box-shadow:inset 0 0 0 2px var(--pt-row-edge)!important}
+body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings,.selectbox,.extensions,.main-search,.search-box,.settings-input,.modal) :is(
+ .menu__item,.settings-folder,.settings-param,.selectbox-item,.extensions__item,.extensions__block-add,
+ .settings-input__input,.simple-keyboard-input,.search__input,.search-box__input,.hg-button,.search-source:not(.active),.search-history-key,
+ .head-backward__button,.simple-keyboard-mic:not(.record),.simple-keyboard-buttons__cancel,.modal__button
+ ):is(.focus,.hover,:focus-visible,.traverse,.hg-activeButton) {
+ background:var(--pt-overlay-panel,var(--pt-reading-material))!important;color:var(--pt-reading-ink)!important;
+ border-color:var(--pt-accent)!important;box-shadow:inset 0 0 0 1px var(--pt-accent),inset 0 0 0 2px var(--pt-reading-ink)!important;
+}
+body.lampa_view[data-lampa-theme] .main-search .search-source.active,
+body.lampa_view[data-lampa-theme] .settings-input .simple-keyboard-buttons__enter {
+ background:var(--pt-accent)!important;color:var(--pt-accent-ink)!important;border-color:var(--pt-accent)!important;
+}
+body.lampa_view[data-lampa-theme] .main-search .search-source.active :is(.search-source__tab,.search-source__name,.search-source__count) {color:inherit!important}
+body.lampa_view[data-lampa-theme] .main-search .search-source.active .search-source__count {background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+body.lampa_view[data-lampa-theme] :is(.main-search .search-source.active,.settings-input .simple-keyboard-buttons__enter):is(.focus,.hover,:focus-visible) {
+ box-shadow:inset 0 0 0 2px var(--pt-accent-ink)!important;
+}
+body.lampa_view[data-lampa-theme="minimal"] .selectbox-item:is(.selected:not(.nomark),.picked,.selectbox-item--checked) {
+ color:var(--pt-reading-ink);box-shadow:inset 0 -2px var(--pt-reading-ink);
+}
+body.lampa_view.pt-tv[data-lampa-theme] :is(.extensions__item,.extensions__block-add,.settings-param,.settings-folder,.selectbox-item,.search-source,.search-history-key,.simple-keyboard .hg-button) {
+ will-change:auto;transition:none!important;-webkit-transition:none!important;
+}
+body.lampa_view.pt-tv[data-lampa-theme] :is(.search__input,.settings-input__input).filled::after {animation:none!important;-webkit-animation:none!important}

@@ -126,7 +126,7 @@ async function desktop(browser, engine, theme) {
       const layout = await panel.evaluate(overlay => {
         const properties = {
           overlay: [overlay, 'backgroundColor', 'backdropFilter'],
-          panel: [overlay.querySelector('.settings-input__content'), 'backgroundColor', 'borderColor', 'borderRadius', 'color', 'boxShadow'],
+          panel: [overlay.querySelector('.settings-input__content'), 'backgroundColor', 'backdropFilter', 'borderColor', 'borderRadius', 'color', 'boxShadow'],
           title: [overlay.querySelector('.settings-input__title'), 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight'],
           input: [overlay.querySelector('input'), 'backgroundColor', 'borderColor', 'borderRadius', 'borderTopWidth', 'color', 'fontFamily', 'fontSize', 'boxShadow'],
           confirm: [overlay.querySelector('.simple-keyboard-buttons__enter'), 'backgroundColor', 'borderRadius', 'color', 'fontSize'],
@@ -140,7 +140,7 @@ async function desktop(browser, engine, theme) {
         const token = (property, name) => {
           const probe = document.createElement('span');
           probe.style.setProperty(property, 'var(' + name + ')');
-          document.body.appendChild(probe);
+          overlay.appendChild(probe);
           const result = getComputedStyle(probe).getPropertyValue(property);
           probe.remove();
           return result;
@@ -148,25 +148,26 @@ async function desktop(browser, engine, theme) {
         const theme = document.body.dataset.lampaTheme;
         return {theme, x, y, width, height, styles, viewport: [innerWidth, innerHeight],
           confirmOffset: properties.confirm[0].getBoundingClientRect().x - properties.input[0].getBoundingClientRect().x,
-          tokens: {overlay: token('background-color', '--pt-navigation-panel'), cancel: token('color', '--pt-muted')}};
+          tokens: {panel: token('background-color', '--pt-overlay-panel'), control: token('background-color', '--pt-overlay-control'),
+            ink: token('color', '--pt-overlay-ink'), accent: token('background-color', '--pt-accent'), accentInk: token('color', '--pt-accent-ink')}};
       });
       assert.equal(layout.theme, theme);
       if (nativePaste) assert.deepEqual(layout.viewport, [1440, 900]);
       assert.ok(layout.height < 250 && layout.width < 720);
       assert.ok(Math.abs(layout.x + layout.width / 2 - layout.viewport[0] / 2) < 1);
       assert.ok(Math.abs(layout.y + layout.height / 2 - layout.viewport[1] / 2) < 1);
-      const fieldBackground = theme === 'glass' ? 'rgba(0, 0, 0, 0)' : 'rgb(0, 0, 0)';
-      assert.equal(layout.styles.panel.backgroundColor, fieldBackground);
-      assert.equal(layout.styles.input.backgroundColor, 'rgba(0, 0, 0, 0)');
+      assert.equal(layout.styles.panel.backgroundColor, layout.tokens.panel);
+      assert.equal(layout.styles.input.backgroundColor, layout.tokens.control);
       assert.equal(layout.styles.input.borderTopWidth, '0px');
-      assert.equal(layout.styles.confirm.backgroundColor, 'rgba(255, 255, 255, 0.12)');
-      assert.equal(layout.styles.cancel.color, layout.tokens.cancel);
-      assert.equal(layout.styles.cancel.backgroundColor, 'rgba(0, 0, 0, 0)');
+      assert.equal(layout.styles.confirm.backgroundColor, layout.tokens.accent);
+      assert.equal(layout.styles.confirm.color, layout.tokens.accentInk);
+      assert.equal(layout.styles.cancel.color, layout.tokens.ink);
+      assert.equal(layout.styles.cancel.backgroundColor, layout.tokens.control);
       assert.ok(Math.abs(layout.confirmOffset) < 1, 'The action buttons start on the left as in the native free input');
-      if (theme === 'glass') {
-        assert.equal(layout.styles.overlay.backgroundColor, layout.tokens.overlay);
-        assert.match(layout.styles.overlay.backdropFilter, /^blur\(/);
-      } else assert.equal(layout.styles.overlay.backgroundColor, 'rgb(0, 0, 0)');
+      assert.equal(layout.styles.overlay.backgroundColor, 'rgba(0, 0, 0, 0.6)');
+      assert.equal(layout.styles.overlay.backdropFilter, 'none');
+      if (theme === 'glass') assert.match(layout.styles.panel.backdropFilter, /^blur\(/);
+      else assert.equal(layout.styles.panel.backdropFilter, 'none');
       const signature = {viewport: layout.viewport, width: layout.width, ...layout.styles};
       if (!styles) styles = signature;
       else assert.deepEqual(signature, styles, 'Every entry uses the same themed material and controls');
