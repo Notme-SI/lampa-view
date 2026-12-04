@@ -131,7 +131,7 @@ function detailCountries(L,card){
  return names;
 }
 function displayDetailQuality(right,quality){
- if(!quality || releaseTypeLabel(quality))return;
+ if(!quality)return;
  const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)');
  if(!ratings)return;
  let badge=ratings.querySelector('.minimal-detail-quality');

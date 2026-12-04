@@ -175,3 +175,19 @@ test('a cold detail keeps the known release format and can display a separately 
   assert.equal(f.detail(card,null,'cub',true),'4K');
  }finally{f.close();}
 });
+
+test('a detail missing CUB resolution can use enabled online metadata for the exact title',()=>{
+ const offered=[],f=fixture([],null,card=>{offered.push(card.id);return '1080p';},()=>({id:51,media_type:'tv',release_quality:'webrip'}));
+ try{
+  const updates=[],card={...serial,source:'tmdb',release_quality:'webrip'};
+  f.storage.minimal_quality_fallback=false;
+  assert.equal(f.detail(card,null,'tmdb',true,value=>updates.push(value)),'WEBRip');
+  assert.deepEqual(offered,[]);
+  f.storage.minimal_quality_fallback=true;
+  assert.equal(f.detail(card,null,'tmdb',true,value=>updates.push(value)),'WEBRip');
+  assert.deepEqual(updates,['1080p']);
+  assert.deepEqual(offered,[51]);
+  f.detail({...card,id:52},null,'tmdb',true,value=>updates.push(value),()=>false);
+  assert.deepEqual(offered,[51]);
+ }finally{f.close();}
+});

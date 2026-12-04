@@ -147,7 +147,32 @@ body.lampa_view[data-lampa-theme="minimal"][data-pt-dark-tint] .head {background
 body.lampa_view[data-lampa-theme="minimal"]:not([data-pt-scene])[data-pt-dark-tint] .wrap {background-image:radial-gradient(ellipse at 68% 16%,var(--pt-dark-halo),var(--pt-bg) 73%)!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.settings-input--free,.pt-unified-input,.modal__content,.extensions,.main-search .search,.navigation-bar__body,.player-panel,.player-info) {background:var(--pt-panel)!important;box-shadow:none!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.settings-folder,.settings-param,.selectbox-item,.extensions__item,.extensions__block-add,.simple-keyboard-input,.settings-input__input):not(.focus):not(.hover) {background:var(--pt-panel)!important}
-body.lampa_view[data-lampa-theme="minimal"] :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native) {background-color:var(--pt-panel)}
+body.lampa_view.pt-full[data-lampa-theme="minimal"] {
+ --pt-detail-surface:rgba(30,30,30,.78);
+ --pt-detail-edge:#ffffff24;
+}
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .head {
+ --pt-shell-surface:var(--pt-detail-surface);
+ --pt-shell-border:var(--pt-detail-edge);
+}
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .head {--pt-shell-surface:var(--pt-detail-surface);--pt-shell-border:var(--pt-detail-edge)}
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .activity--active :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native),
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .minimal-detail-header :is(.full-start__button,.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-quality,.full-start-new__reactions .reaction),
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .head :is(.head__menu-icon,.head__backward,.head__action:is(.open--home,.open--search,.open--settings)) {
+ background-color:var(--pt-detail-surface)!important;
+ background-image:none!important;
+ border-color:var(--pt-detail-edge)!important;
+ color:var(--pt-text)!important;
+}
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .minimal-detail-header :is(.full-start__button,.reaction):is(.focus,.hover,:focus-visible,[aria-pressed="true"],.reaction--voted),
+body.lampa_view.pt-full[data-lampa-theme="minimal"] .head :is(.head__menu-icon,.head__backward,.head__action:is(.open--home,.open--search,.open--settings)):is(.focus,.hover,:focus-visible) {
+ --pt-shell-surface:linear-gradient(#ffffff25,#ffffff25),var(--pt-detail-surface);
+ --pt-shell-border:#ffffff75;
+ background-color:var(--pt-detail-surface)!important;
+ background-image:linear-gradient(#ffffff25,#ffffff25)!important;
+ border-color:#ffffff75!important;
+ color:#fff!important;
+}
 body.lampa_view.pt-theme-glass .settings-param[data-name="lampa_view_dark_background"] {display:none!important}
 body.lampa_view .pt-dark-color-swatch {display:block;width:1.55em;height:1.55em;border-radius:.45em;background:var(--pt-swatch);border:1px solid #ffffff73;box-sizing:border-box}
 /* Lift the artwork and fade the halo over 220ms. Keep the native

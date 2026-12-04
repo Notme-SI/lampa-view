@@ -426,17 +426,27 @@ export default function quality(L,$,preparePoster){
   window.addEventListener('resize',revisit);
   document.addEventListener('minimal:interface-size',revisit);
   cacheControl(L).register('quality',()=>{generation++;clearTimeout(saveTimer);pending.forEach(job=>{if(job.cancel)job.cancel();if(job.request && job.request.clear)job.request.clear();});cache.clear();grades.clear();painted=new WeakMap();pending.clear();queue.length=0;overflow.clear();retries.clear();running=0;if(L.Storage && L.Storage.set)writeCache(L,storage,[]);for(const [node] of tracked){node.querySelectorAll('.pt-quality').forEach(b=>b.remove());node.classList.remove('pt-has-quality');}revisit();});
-  // Hero and detail share the ID-checked CUB request and cache with posters.
+  // Detail shares the ID-checked CUB request and cache with posters.
   function detailQuality(card,entry,source,tv,update,active){
-    const identity=historyQualityKey({...card,source:card.source || source},tv);
+    const title={...card,source:card.source || source};
+    const identity=historyQualityKey(title,tv);
     if(!identity)return '';
     const key=entry && historyQualityKey({...entry,source:entry.source || source},tv);
     const poster=entry && painted.get(entry);
     const exact=grades.getExact(identity);
     const qualities=[metadataQuality(card),key===identity?metadataQuality(entry):'',exact?.q,poster?.identity===identity?poster.q:''].filter(Boolean);
     const known=qualities.find(q=>!releaseTypeLabel(q)) || qualities[0] || '';
-    if(update && !exact && (!known || ['WEB-DL','WEBRip','BDRip'].includes(known))){
-      grades.resolve({...card,source:card.source || source},tv,result=>{if(result && (!known || !releaseTypeLabel(result)))update(result);},active);
+    const stronger=value=>value && !releaseTypeLabel(value);
+    if(update && (!known || ['WEB-DL','WEBRip','BDRip'].includes(known))){
+      const receive=result=>{
+        if(active && !active())return;
+        if(result && (!known || stronger(result)))update(result);
+        if(!stronger(result) && /^tmdb:(tv|movie):/.test(identity) && flag(L,'minimal_quality_fallback')){
+          onlineQuality(title,value=>{if((!active || active()) && value && (!result && !known || stronger(value)))update(value);});
+        }
+      };
+      if(exact)receive(exact.q);
+      else grades.resolve(title,tv,receive,active);
     }
     return known;
   }

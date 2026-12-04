@@ -65,7 +65,10 @@ const titleFor=card=>t(isAnime(card || {})?'Кадры из аниме':
  card?.media_type==='tv' || (card?.media_type!=='movie' && (card?.name || card?.first_air_date))?'Кадры из сериала':'Кадры из фильма');
 const imagePath=path=>/^\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(path || '');
 function frameUrls(L,path,size){
- if(imagePath(path))return [L.TMDB.image('/t/p/'+size+path,{preserveSize:true})];
+ if(imagePath(path)){
+  const file='/t/p/'+size+path;
+  return [L.TMDB.image(file,{preserveSize:true}),'https://image.tmdb.org'+file];
+ }
  if(/^https:\/\/static\.wikia\.nocookie\.net\/marvelcinematicuniverse\/images\//.test(path || '')){
   // The original Wiki host can return a challenge page for image requests.
   return [path.replace('static.wikia.nocookie.net','images.wikia.com'),path];
@@ -75,18 +78,23 @@ function frameUrls(L,path,size){
 
 function loadFrameImage(image,urls,loaded,failed){
  const remaining=[...new Set(urls.filter(Boolean))];
+ let timeout;
  image.referrerPolicy='no-referrer';
+ function next(){
+  clearTimeout(timeout);
+  const url=remaining.shift();
+  if(!url){image.onload=image.onerror=null;image.removeAttribute('src');failed();return;}
+  image.src=url;
+  timeout=setTimeout(()=>{if(image.onerror===next)next();},4500);
+ }
  image.onload=()=>{
+  clearTimeout(timeout);
   const ratio=image.naturalWidth/image.naturalHeight;
-  if(ratio<1.3 || ratio>2.8)image.onerror();
-  else loaded();
+  if(ratio<1.3 || ratio>2.8)next();
+  else{image.onload=image.onerror=null;loaded();}
  };
- image.onerror=()=>{
-  const next=remaining.shift();
-  if(next)image.src=next;
-  else{image.onerror=null;image.removeAttribute('src');failed();}
- };
- image.src=remaining.shift();
+ image.onerror=next;
+ next();
 }
 export function prepareScreenshotRow(event){
  const {data,link}=event;
@@ -245,7 +253,7 @@ export function styleScreenshots(L,event){
    if(requested)return;
    requested=true;
    const thumbnails=frameUrls(L,imagePath(path)?path:item.data.img,'w780');
-   loadFrameImage(image,[...thumbnails,...frameUrls(L,path,'w1280')],()=>{
+   loadFrameImage(image,[...thumbnails,...frameUrls(L,path,'w1280'),...(imagePath(path)?frameUrls(L,path,'original'):[])],()=>{
     node.classList.add('full-episode--loaded');
    },()=>{
     node.hidden=true;node.classList.remove('selector');node.tabIndex=-1;

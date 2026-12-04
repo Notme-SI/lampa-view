@@ -424,7 +424,6 @@ if (!ROOT.LampaView) {
       const meta=$('<div class="pt-hero__meta">').appendTo(body);
       const studio=$('<img class="pt-hero__studio pt-hidden" decoding="async">').appendTo(meta);
       const metaText=$('<span>').appendTo(meta);
-      const releaseQuality=$('<span class="pt-hero__quality pt-hidden">').attr('aria-label',lampaViewText('Качество доступного релиза')).appendTo(meta);
       const overview=$('<p class="pt-hero__overview">').appendTo(body);
       const buttons=$('<div class="pt-hero__actions">').appendTo(body);
       const details=$('<div class="pt-hero__action selector" role="button" tabindex="0">').html(lampaViewText("{0}<span>Подробнее</span>", [icon('info')])).appendTo(buttons);
@@ -517,14 +516,6 @@ if (!ROOT.LampaView) {
         const rating=card.vote_average?Number(card.vote_average).toFixed(1):'';
         const showMeta=status=>metaText.text([year,type,status?releaseCaption(status):'',rating].filter(Boolean).join('  ·  '));
         const release=card.minimal_shiki_banner_status;
-        function showQuality(value){
-          if(token!==logoToken)return;
-          releaseQuality.text(value).toggleClass('pt-hidden',!value);
-          requestHeroLayout();
-        }
-        releaseQuality.text('').addClass('pt-hidden');
-        const known=detailQuality(item,card,item.source,kind==='tv',showQuality,()=>token===logoToken && element[0].isConnected);
-        if(known)showQuality(known);
         showMeta(release);
         if(card.source==='minimal_shiki' && kind==='tv' && !release?.season){
           requestShikiRelease(L,card,(_json,status)=>{

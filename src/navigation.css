@@ -532,6 +532,13 @@ body.lampa_view:not(.pt-mobile) .head .head__actions>.head__action.open--home {m
 body.lampa_view:not(.pt-mobile) .head .head__action:is(.open--home,.open--settings) svg {width:var(--pt-shell-icon);height:var(--pt-shell-icon)}
 body.lampa_view.pt-tv .wrap__left .menu__item {min-height:var(--pt-menu-row)}
 body.lampa_view.pt-tv.pt-menu-pinned .wrap__left .menu__item,body.lampa_view.pt-tv.pt-menu-pinned:is(.menu--open,.pt-menu-hover) .wrap__left .menu__item,body.lampa_view.pt-tv.pt-menu-pinned:not(.menu--open):not(.pt-menu-hover) .wrap__left .menu__item {height:var(--pt-menu-row);min-height:var(--pt-menu-row);padding:.25em .4em!important}
+body.lampa_view.pt-tv {--pt-tv-list-font:max(.88em,14px);--pt-tv-list-height:44px}
+body.lampa_view.pt-tv .settings :is(.settings-folder,.settings-param),
+body.lampa_view.pt-tv :is(.wrap__left,.menu-modal) .menu__item {font-size:var(--pt-tv-list-font);line-height:1.35}
+body.lampa_view.pt-tv:not(.pt-menu-pinned) .wrap__left .menu__item,
+body.lampa_view.pt-tv.pt-menu-pinned:is(.menu--open,.pt-menu-hover) .wrap__left .menu__item,
+body.lampa_view.pt-tv .menu-modal .menu__item {height:auto;min-height:var(--pt-tv-list-height);padding:.8em 1em!important}
+body.lampa_view.pt-tv.pt-menu-pinned:is(.menu--open,.pt-menu-hover) .wrap__left .menu__item {padding-inline:.4em!important}
 body.lampa_view.pt-tv.pt-menu-pinned .wrap__left {padding:.2em!important;border-radius:.9em!important}
 body.lampa_view.pt-tv .card .pt-kind,body.lampa_view.pt-tv .card .pt-quality,body.lampa_view.pt-tv .card .card__quality {top:.5em;font-size:.62em;max-width:45%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.lampa_view.pt-tv .card .pt-kind {left:.4em}

@@ -997,6 +997,39 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   var note_sig = '';
   var busy = false;
   var cardListVersion = 0;
+  var episodeSeats = new WeakMap();
+  var playingEpisode = null;
+
+  function episodeSeat(){
+    var owner=componentNow();
+    if(!serial || !owner || !ui.list || !ui.list.length)return null;
+    var key=currentSourceKey()+':'+seasonNumber(),seats=episodeSeats.get(owner);
+    if(!seats){seats=new Map();episodeSeats.set(owner,seats);}
+    var seat=seats.get(key);
+    if(!seat){seat={key:key};seats.set(key,seat);if(seats.size>25)seats.delete(seats.keys().next().value);}
+    return seat;
+  }
+
+  function rememberEpisodeList(){
+    var seat=episodeSeat();if(!seat || ui.list.attr('data-nova-seat')!==seat.key)return;
+    seat.shift=wideDragNow(ui.list,'x');
+    var item=items[keyIndex(ui_focus)];
+    if(item && !item.soon && !item.folder && !item.unassigned)seat.number=item.num;
+  }
+
+  function markEpisodeCurrent(node){
+    if(!serial || !node?.classList.contains('nova-card') || !ui.list?.[0]?.contains(node))return;
+    var before=ui.list[0].querySelector('.nova-card[aria-current]');
+    if(before===node)return;
+    before?.removeAttribute('aria-current');
+    node.setAttribute('aria-current','true');
+  }
+
+  function seatEpisode(seat){
+    var candidates=wideAnimeFilter(items).filter(function(item){return !item.soon && !item.folder && !item.unassigned;});
+    var later=seat.finished!=null && candidates.filter(function(item){return item.num>seat.finished;}).sort(function(a,b){return a.num-b.num;})[0];
+    return later || candidates.find(function(item){return item.num===seat.number;});
+  }
 
   var pending = null;
   var switch_observer = null;
@@ -1487,6 +1520,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         lockRelease();
       }
       ui_focus = key;
+      markEpisodeCurrent(e.target);
     }).on('hover:hover', function (e) {
       if (focusing) return;
       handMark();
@@ -3438,6 +3472,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function play(item, explicit) {
     if (!item) return;
+    if(explicit && serial && !item.soon && !item.folder && !item.unassigned && item.card?.length){
+      last=item.card[0];ui_focus=focusKey(item);markEpisodeCurrent(last);rememberEpisodeList();
+    }
     function launch(row, selected) {
       var sync = window.LampaView && window.LampaView.sync;
       if (selected && sync && sync.selectEpisode && serial && !row.folder && !row.soon && !row.unassigned && row.num>0) {
@@ -4791,6 +4828,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (gentle) gentleMark();
     last = node;
     ui_focus = node.getAttribute ? (node.getAttribute('data-nova-focus') || '') : '';
+    markEpisodeCurrent(node);
     scrollTo(node, gentle || chipSeat(node));
     focusing = true;
     try { Lampa.Controller.collectionFocus(node, host); } catch (e) {}
@@ -5455,6 +5493,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     serial = !!(movie.name || movie.number_of_seasons) && !nav;
 
     var previousItems=items;
+    if(previousItems.length)rememberEpisodeList();
     items = list;
     wideAnimePrepare(list);
     var currentComp=componentNow(),continuations=currentComp && currentComp.lampaViewContinuations;
@@ -5561,6 +5600,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var displayList = !serial && !nav ? list.filter(function (item) { return item.folder; }) : wideOrderList(list);
     if (ui.strip) ui.strip.toggle(displayList.length > 0);
     list.forEach(function (item) { item.card = null; });
+    var seat=episodeSeat(),seated=seat && seatEpisode(seat);
+    if(seat)ui.list.attr('data-nova-seat',seat.key);
+    else ui.list.removeAttr('data-nova-seat');
+    if(seated && (!ui_focus || keyIndex(ui_focus)>=0))ui_focus=focusKey(seated);
     var version=++cardListVersion;
     var button = buildHero();
     var readEpisodeBook = wideEpisodeReader();
@@ -5596,6 +5639,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if(keep<16 && resumeIndex<16)firstBatch=16;
     }
     mountCards(firstBatch);
+    if(seat && typeof seat.shift==='number' && ui.list.hasClass('nova__list--row'))wideRowShift(ui.list,wideDragClamp(ui.list,'x',seat.shift));
     if(index<displayList.length)setTimeout(mountMoreCards,16);
     listFree();
     buildRows();
@@ -5639,7 +5683,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function redraw() {
     signature = '';
     note_sig = '';
-    if (ui.list) ui.list.empty();
     draw();
   }
 
@@ -5816,11 +5859,27 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function hookPlayer() {
     try {
       if (Lampa.Player && Lampa.Player.listener) {
+        Lampa.Player.listener.follow('start', function(video){
+          var seat=episodeSeat(),number=Number(video && video.episode);
+          if(!number && seat && video?.timeline?.hash){
+            var raw=String(video.timeline.hash),item=items.find(function(row){return row.hash && String(row.hash)===raw;});
+            if(item)number=item.num;
+          }
+          playingEpisode=seat && inSkin() && video && !video.torrent_hash && number>0 &&
+            (!video.card?.id || String(video.card.id)===String(movie?.id)) &&
+            (!video.season || Number(video.season)===Number(seasonNumber()))?{seat:seat,number:number}:null;
+          rememberEpisodeList();
+        });
+        Lampa.PlayerVideo?.listener?.follow('ended',function(){
+          if(playingEpisode)playingEpisode.seat.finished=playingEpisode.number;
+        });
         Lampa.Player.listener.follow('destroy', function () {
+          playingEpisode=null;
           outside = false;
           refreshBurst();
         });
         Lampa.Player.listener.follow('external', function () {
+          if(inSkin())rememberEpisodeList();
           outside = true;
         });
       }
@@ -6080,6 +6139,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           switchDone();
         }
         return scheduleNow();
+      }
+      var seat=episodeSeat();
+      if(seat && seat.finished!=null && inSkin()){
+        var upcoming=seatEpisode(seat);
+        delete seat.finished;
+        if(upcoming?.card?.length)focusNode(upcoming.card,true);
       }
       schedule();
     });
@@ -7160,6 +7225,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   var wide_refit_timers = [];
   var wide_refit_bound = false;
   var wide_refit_frame = null;
+  var wide_refit_viewport = '';
 
   function wideRefitSoon() {
     if (wide_refit_frame !== null) return;
@@ -7186,8 +7252,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     } catch (e) {}
   }
 
-  function wideRefitRun() {
+  function wideRefitRun(orienting) {
     try {
+      var viewport=window.innerWidth+':'+window.innerHeight;
+      var resized=orienting || wide_refit_viewport && wide_refit_viewport!==viewport;
+      wide_refit_viewport=viewport;
       if (ui_open !== 'source') wideFit();
       else if (ui.list && ui.list.length) {
         var strip = ui.list.parent();
@@ -7204,6 +7273,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var position = wideDragNow(ui.list, 'x');
         var clamped = wideDragClamp(ui.list, 'x', position);
         if (position !== clamped) wideRowShift(ui.list, clamped);
+      }
+      if(resized && serial && !ui_open && inSkin()){
+        var focus=ui.list?.[0]?.querySelector('.nova-card[aria-current="true"]');
+        if(focus && !wideFollowEpisode(focus) && Lampa.Controller.enabled()?.name==='content')scrollTo(focus,true);
       }
     } catch (e) {}
   }
@@ -7234,9 +7307,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if (ui.rows && !ui.rows.attr('data-nova-source-height')) ui.rows.css({ height: '', minHeight: '' });
         if (ui.rows && ui.rows[0]) ui.rows[0].getBoundingClientRect();
       } catch (e) {}
-      wideRefitRun();
+      wideRefitRun(true);
       [90, 260, 620].forEach(function (delay) {
-        try { wide_refit_timers.push(setTimeout(wideRefitRun, delay)); } catch (e) {}
+        try { wide_refit_timers.push(setTimeout(function(){wideRefitRun(true);}, delay)); } catch (e) {}
       });
     };
     try { $(window).on('resize', wideRefitSoon).on('orientationchange', orientationRefit); } catch (e) {}
@@ -8031,6 +8104,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     try {
       if (node && ui.rows && ui.rows[0] && $.contains(ui.rows[0], node)) return wideSeen(node);
     } catch (e) {}
+    return wideFollowEpisode(node);
+  }
+
+  function wideFollowEpisode(node) {
     if (!wideRowOn()) return false;
     if (!ui.list || !ui.list.hasClass('nova__list--row')) return false;
     if (!node || !ui.list[0] || !$.contains(ui.list[0], node)) return false;
@@ -8039,11 +8116,17 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var frame = (strip.length ? strip[0] : ui.list[0]).getBoundingClientRect();
       var box = node.getBoundingClientRect();
       var shift = parseFloat(ui.list.attr('data-nova-x')) || 0;
+      // Rectangles reflect the current animation frame. Calculate visibility at
+      // the requested transform so repeated refits cannot add the same offset.
+      var transform=getComputedStyle(ui.list[0]).transform;
+      var matrix=/^matrix(3d)?\(([^)]+)\)$/.exec(transform);
+      var applied=matrix?Number(matrix[2].split(',')[matrix[1]?12:4]):transform==='none'?0:shift;
+      var left=box.left+shift-applied,right=box.right+shift-applied;
       var pad = Math.round(frame.width * 0.08) + 20;
       var limit = Math.min(0, frame.width - ui.list[0].scrollWidth);
       var next = shift;
-      if (box.left - pad < frame.left) next = shift + (frame.left - box.left) + pad;
-      else if (box.right + pad > frame.right) next = shift - (box.right - frame.right) - pad;
+      if (left - pad < frame.left) next += frame.left-left+pad;
+      else if (right + pad > frame.right) next -= right-frame.right+pad;
       next = Math.round(Math.max(limit, Math.min(0, next)));
       if (next === shift) return true;
       wideRowShift(ui.list, next);
