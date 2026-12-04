@@ -5696,6 +5696,20 @@
   "pl": "Kolor akcentu ciemnego motywu",
   "es": "Color de acento del tema oscuro"
  },
+ "Цвет кнопок и выделения в тёмной теме. Введите HEX.": {
+  "en": "Button and highlight color in the dark theme. Enter a HEX code.",
+  "uk": "Колір кнопок і виділення в темній темі. Введіть код HEX.",
+  "be": "Колер кнопак і вылучэння ў цёмнай тэме. Увядзіце код HEX.",
+  "zh": "深色主题中的按钮和高亮颜色。请输入 HEX 颜色代码。",
+  "pt": "Cor dos botões e do realce no tema escuro. Introduza um código HEX.",
+  "bg": "Цвят на бутоните и открояването в тъмната тема. Въведете HEX код.",
+  "he": "צבע הכפתורים וההדגשה בערכת הנושא הכהה. יש להזין קוד HEX.",
+  "cs": "Barva tlačítek a zvýraznění v tmavém motivu. Zadejte kód HEX.",
+  "ro": "Culoarea butoanelor și a evidențierii în tema întunecată. Introduceți un cod HEX.",
+  "fr": "Couleur des boutons et de la mise en évidence dans le thème sombre. Saisissez un code HEX.",
+  "pl": "Kolor przycisków i wyróżnienia w ciemnym motywie. Wpisz kod HEX.",
+  "es": "Color de los botones y del resaltado en el tema oscuro. Introduce un código HEX."
+ },
  "Код HEX. Пустое поле возвращает {0}.": {
   "en": "HEX code. Leave blank to restore {0}.",
   "uk": "Код HEX. Порожнє поле відновлює {0}.",

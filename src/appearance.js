@@ -39,13 +39,14 @@ function applyDarkAccent(L){
 
 export function darkAccentSetting(L){
  const label='Цвет выделения';
+ const displayAccent=()=>darkAccent(L).toUpperCase();
  L.SettingsApi.addParam({
   component:'lampa_view',param:{name:accentKey,type:'button',default:defaultAccent},
-  field:{name:t(label),description:t('Код HEX. Пустое поле возвращает {0}.',[defaultAccent])},
-  onRender:colorSettingValue(L,accentKey,()=>{const hex=darkAccent(L);return [hex,hex];}),
+  field:{name:t(label),description:t('Цвет кнопок и выделения в тёмной теме. Введите HEX.')},
+  onRender:colorSettingValue(L,accentKey,()=>{const hex=displayAccent();return [hex,hex];}),
   onChange:()=>{
    if(themeValue(L.Storage.get('lampa_view_theme','minimal'))!=='minimal')return;
-   L.Input.edit({name:accentKey,title:t(label),value:darkAccent(L),free:true,nosave:true,nomic:true},value=>{
+   L.Input.edit({name:accentKey,title:t(label),value:displayAccent(),free:true,nosave:true,nomic:true},value=>{
     const raw=String(value ?? '').trim(),color=normalizeAccent(raw);
     if(raw && !color){L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));return;}
     L.Storage.set(accentKey,color || defaultAccent);

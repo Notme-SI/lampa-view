@@ -152,7 +152,11 @@ async function run(browser,engine,mode){
   const black=await measure(page);
   assert.equal(black.theme,'minimal');assert.equal(black.mode,mode);assert.equal(black.body,'rgb(0, 0, 0)');assert.equal(black.panel.bg,'rgb(0, 0, 0)');
   await preview(page,setting,'Чёрный','rgb(0, 0, 0)');
-  await preview(page,accent,'#d8c39a','rgb(216, 195, 154)');
+  await preview(page,accent,'#D8C39A','rgb(216, 195, 154)');
+  const accentDescription='Цвет кнопок и выделения в тёмной теме. Введите HEX.';
+  assert.equal(await page.locator(accent+' .settings-param__descr').textContent(),accentDescription);
+  assert.equal(await page.evaluate(text=>LampaView.text(text,undefined,'en'),accentDescription),
+   'Button and highlight color in the dark theme. Enter a HEX code.');
   await shot(page,engine+'-'+mode+'-black');
   await openOptions(page);
   assert.deepEqual(await page.locator('.selectbox--open .selectbox-item__title').allTextContents(),labels);
@@ -195,8 +199,8 @@ async function run(browser,engine,mode){
   assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous);
   await preview(page,setting,'Бордовый','rgb(62, 34, 42)');
   await openOptions(page);await choose(page,'Свой цвет');
-  const hex=mode==='tv'?'#101722':'#FF00D0';
-  await submitHex(page,mode,hex);
+  const hex=mode==='tv'?'#1A2B3C':'#FF00D0';
+  await submitHex(page,mode,mode==='tv'?hex:'#fF00d0');
   await shot(page,engine+'-'+mode+'-hex-editor');
   assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous,'Unconfirmed custom input must not apply');
   if(mode==='tv'){
@@ -209,7 +213,7 @@ async function run(browser,engine,mode){
   await page.locator('.settings-input').waitFor({state:'detached'});
   const custom=await measure(page);
   assert.equal(custom.tint,'custom');assert.notEqual(custom.body,blue.body);assert.ok(Math.max(...custom.body.match(/\d+/g).map(Number))<=24);
-  const customSample=mode==='tv'?'rgb(16, 23, 34)':'rgb(255, 0, 208)';
+  const customSample=mode==='tv'?'rgb(26, 43, 60)':'rgb(255, 0, 208)';
   await preview(page,setting,'Свой цвет · '+hex,customSample);
   const storedState=await context.storageState();
   const last=await page.evaluate(({tint,color})=>[Lampa.Storage.get(tint),Lampa.Storage.get(color)],{tint,color});
@@ -243,6 +247,9 @@ async function run(browser,engine,mode){
    assert.equal(state.tint,'custom');assert.equal(state.body,custom.body);
    await openSettings(reopened.page);
    await preview(reopened.page,setting,'Свой цвет · '+hex,customSample);
+   await openOptions(reopened.page);await choose(reopened.page,'Свой цвет');
+   if(mode==='tv')assert.equal((await reopened.page.locator('.settings-input__input').textContent()).trim(),hex);
+   else assert.equal(await reopened.page.locator('.settings-input .simple-keyboard-input').inputValue(),hex);
    assert.deepEqual(reopened.errors,[]);
   }
   finally{await reopened.context.close();}

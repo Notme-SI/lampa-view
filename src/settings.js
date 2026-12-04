@@ -18,7 +18,6 @@ const LABELS={
  alc_auto_studios_btn:['Названия студий озвучки','Объединение разных написаний одной студии у онлайн-источников.'],
  kino_suggest_status:['Подсказки поиска','Предлагать названия фильмов и сериалов при вводе запроса.'],
  kino_suggest_min_chars:['Длина запроса для подсказок','Количество введённых символов, после которого появляются подсказки.'],
- lampa_view_dark_accent:['Цвет выделения','Цвет кнопок и выделения в тёмной теме. Введите HEX, например #d8c39a.'],
  minimal_banner_quality:['Качество изображений','Баннеры, постеры и фоны загрузки. Высокое качество чётче на большом экране и требует больше трафика.']
 };
 export function cleanText(text){return typeof text==='string'?text.replace(/[\u2013\u2014]/g,'-').replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi,'').replace(/https?:\/\/(?:t\.me|telegram\.(?:me|org))\/[^\s<]*/gi,'').replace(/Lampa Minimal|Закус[ььи](?: TV)?|Alcopa|ALC Auto|Автопилот|Lampa View|mpv.plus/gi,'').replace(/\s{2,}/g,' ').trim():text;}
