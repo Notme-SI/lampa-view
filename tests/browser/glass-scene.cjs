@@ -225,6 +225,30 @@ async function run(engine, browser, mode) {
     });
     const [[r,g,b]]=await samplePixels(page,[point]);
     assert.ok(g>Math.max(r,b)+18,'The backdrop is visible through the search area: '+[r,g,b]);
+    const searchFocus=()=>page.locator('.head .open--search').evaluate(node=>{
+     const focused=node.classList.contains('focus');node.classList.add('focus');
+     const css=getComputedStyle(node),state=[css.backgroundColor,css.borderColor,css.boxShadow,css.color];
+     node.classList.toggle('focus',focused);return state;
+    });
+    const darkFocus=await searchFocus();
+    const darkText=await page.locator('.activity--active .minimal-detail-facts').evaluate(node=>getComputedStyle(node).color);
+    await page.evaluate(()=>Lampa.Storage.set('lampa_view_glass_tone','light'));
+    const light=await page.evaluate(()=>{
+     const style=selector=>getComputedStyle(document.querySelector(selector));
+     const header=style('.head .head__body'),facts=style('.activity--active .minimal-detail-facts'),play=style('.activity--active .button--play');
+     return {fills:[header.backgroundColor,facts.backgroundColor,play.backgroundColor],
+      filters:[header,facts,play].map(css=>css.backdropFilter || css.webkitBackdropFilter),text:facts.color,outer:style('.head').backgroundColor};
+    });
+    const darkRGBA=material.header.color.match(/[\d.]+/g).map(Number);
+    const lightRGBA=darkRGBA.map((value,index)=>index<3?value+22:value);
+    assert.deepEqual(light.fills,Array(3).fill(`rgba(${lightRGBA.join(', ')})`));
+    assert.deepEqual(light.filters,Array(3).fill(material.header.filter));
+    assert.equal(light.text,darkText);
+    assert.equal(light.outer,'rgba(0, 0, 0, 0)');
+    const [[lightR,lightG,lightB]]=await samplePixels(page,[point]);
+    assert.ok(lightG>Math.max(lightR,lightB)+18,'Light glass still shows the green artwork: '+[lightR,lightG,lightB]);
+    assert.deepEqual(await searchFocus(),darkFocus);
+    await page.evaluate(()=>Lampa.Storage.set('lampa_view_glass_tone','dark'));
    }
    await page.locator('.head .open--settings').click();
    await page.waitForSelector('body.settings--open');

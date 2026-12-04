@@ -121,8 +121,13 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
  function tint(color){
   const amount=enabled()?strength():0;
   const channels=String(color || '').split(',').map(Number);
-  if(channels.length!==3 || channels.some(value=>!Number.isFinite(value)) || !amount){document.body.style.removeProperty('--pt-material-rgb');return;}
-  document.body.style.setProperty('--pt-material-rgb',channels.map(channel=>Math.round(30+(Math.min(120,channel*.55)-30)*amount)).join(','));
+  const style=document.body.style;
+  if(channels.length!==3 || channels.some(value=>!Number.isFinite(value)) || !amount){
+   style.removeProperty('--pt-material-rgb');style.removeProperty('--pt-material-light-rgb');return;
+  }
+  const material=channels.map(channel=>Math.round(30+(Math.min(120,channel*.55)-30)*amount));
+  style.setProperty('--pt-material-rgb',material.join(','));
+  style.setProperty('--pt-material-light-rgb',material.map(channel=>channel+22).join(','));
  }
 
  function refresh() {
