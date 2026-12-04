@@ -29,6 +29,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  --pt-navigation-panel:rgba(var(--pt-glass-rgb),.68);
  --pt-overlay-page:rgba(var(--pt-glass-rgb),.73);
  --pt-tv-glass-filter:blur(14px) saturate(.78) brightness(.94);
+ --pt-tv-menu-filter:blur(8px) saturate(.78) brightness(.94);
  --pt-glass-filter:none;
  --pt-poster-glass:var(--pt-poster-badge);
  --pt-poster-glass-filter:none;
@@ -89,11 +90,13 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header 
 /* TV filters only the visible reading panels and the active overlay region.
    Keep search and extension canvases, scroll masks and individual controls out. */
 body.lampa_view.pt-tv[data-lampa-theme="glass"] :is(.head .head__body,.activity--active :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native)),
-body.lampa_view.pt-tv[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left,
 body.lampa_view.pt-tv[data-lampa-theme="glass"].settings--open:not(.selectbox--open,.keyboard-input--visible) .settings__content,
 body.lampa_view.pt-tv[data-lampa-theme="glass"] :is(.settings-input__content,.modal:not(.modal--large,.modal--full,.modal--overlay,.minimal-frame-modal)>.modal__content,.main-search .search__keypad,.extensions__block:has(.focus) .extensions__block-body),
 body.lampa_view.pt-theme-glass.pt-tv[data-lampa-theme="glass"].selectbox--open .selectbox__content {
  backdrop-filter:var(--pt-tv-glass-filter)!important;-webkit-backdrop-filter:var(--pt-tv-glass-filter)!important;
+}
+body.lampa_view.pt-tv[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left {
+ backdrop-filter:var(--pt-tv-menu-filter)!important;-webkit-backdrop-filter:var(--pt-tv-menu-filter)!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.minimal-detail-watch-chip,.full-start-new__reactions .reaction):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)):is(.focus,.hover,:hover,:focus-visible) {
  background:linear-gradient(#ffffff18,#ffffff18),var(--pt-header-glass)!important;
@@ -264,10 +267,10 @@ body.lampa_view[data-lampa-theme][data-pt-card-motion="off"] :is(.card .card__vi
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
  body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {
   --pt-matte-alpha:1!important;--pt-header-glass:var(--pt-glass-solid)!important;--pt-glass-button:var(--pt-glass-solid);--pt-panel:var(--pt-glass-solid);--pt-glass-control-hover:#303030;--pt-glass-control-focus:#404040;
-  --pt-overlay-panel:var(--pt-glass-solid)!important;--pt-overlay-page:var(--pt-glass-solid);--pt-overlay-control:var(--pt-glass-solid);--pt-tv-glass-filter:none!important;
+  --pt-overlay-panel:var(--pt-glass-solid)!important;--pt-overlay-page:var(--pt-glass-solid);--pt-overlay-control:var(--pt-glass-solid);--pt-tv-glass-filter:none!important;--pt-tv-menu-filter:none!important;
  }
 }
-@media(prefers-reduced-transparency:reduce){body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {--pt-matte-alpha:1!important;--pt-header-glass:var(--pt-glass-solid)!important;--pt-glass-filter:none!important;--pt-glass-button:var(--pt-glass-solid);--pt-panel:var(--pt-glass-solid);--pt-glass-control-hover:#303030;--pt-glass-control-focus:#404040;--pt-overlay-panel:var(--pt-glass-solid)!important;--pt-overlay-page:var(--pt-glass-solid);--pt-overlay-control:var(--pt-glass-solid);--pt-overlay-filter:none!important;--pt-tv-glass-filter:none!important}}
+@media(prefers-reduced-transparency:reduce){body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {--pt-matte-alpha:1!important;--pt-header-glass:var(--pt-glass-solid)!important;--pt-glass-filter:none!important;--pt-glass-button:var(--pt-glass-solid);--pt-panel:var(--pt-glass-solid);--pt-glass-control-hover:#303030;--pt-glass-control-focus:#404040;--pt-overlay-panel:var(--pt-glass-solid)!important;--pt-overlay-page:var(--pt-glass-solid);--pt-overlay-control:var(--pt-glass-solid);--pt-overlay-filter:none!important;--pt-tv-glass-filter:none!important;--pt-tv-menu-filter:none!important}}
 body.lampa_view.pt-tv .pt-hero {clip-path:none;-webkit-clip-path:none}
 /* Glass belongs to controls and overlays, not three transparent fullscreen
    roots that make the compositor blend the whole scrolling catalogue. */
@@ -400,6 +403,7 @@ body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .head .head__body 
 body.lampa_view[data-lampa-theme="minimal"]:not(.pt-arrow-navigation) .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings):is(:hover,.hover),
 body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .minimal-detail-header .full-start__button:is(.focus,.hover,:focus-visible,:hover) {
  background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+ border-color:var(--pt-reading-edge)!important;
  outline:2px solid var(--pt-reading-ink)!important;outline-offset:1px;
  box-shadow:0 0 0 1px var(--pt-accent)!important;
 }

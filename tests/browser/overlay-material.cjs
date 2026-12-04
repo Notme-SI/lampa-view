@@ -60,7 +60,7 @@ async function style(locator) {
   const css = getComputedStyle(node);
   const icon = node.querySelector('svg');
   return {bg:css.backgroundColor,image:css.backgroundImage,ink:css.color,filter:css.backdropFilter||css.webkitBackdropFilter||'none',
-   outline:css.outlineWidth,outlineColor:css.outlineColor,shadow:css.boxShadow,willChange:css.willChange,
+   border:css.borderColor,outline:css.outlineWidth,outlineColor:css.outlineColor,shadow:css.boxShadow,willChange:css.willChange,
    icon:icon&&getComputedStyle(icon).color,focus:node.classList.contains('focus')};
  });
 }
@@ -157,6 +157,7 @@ async function run(browser,engine,mode,movie) {
    if(!process.env.QA_BASE){
     assert.equal(focused.bg,plain.bg,name+' gear background');
     assert.equal(focused.icon,plain.icon,name+' gear icon');
+    assert.equal(focused.border,plain.border,name+' only the external focus contour changes');
     assert.equal(focused.outline,'2px',name+' gear external focus');
     assert.ok(contrast(focused.icon,focused.bg)>=4.5,name+' gear contrast');
     assert.equal(focusedPlay.bg,plainPlay.bg,name+' play background');
@@ -179,6 +180,19 @@ async function run(browser,engine,mode,movie) {
    await page.evaluate(()=>Lampa.Controller.toggle('menu'));
    await page.waitForFunction(()=>document.body.matches('.menu--open,.pt-menu-hover'));
    results.menu=await capture('.wrap__left',tag,'menu');
+   if(process.env.QA_FILTER_PROBE && glass.includes(tag)){
+    const menu=page.locator('.wrap__left');
+    await menu.evaluate(node=>{
+     node.style.setProperty('backdrop-filter','none','important');
+     node.style.setProperty('-webkit-backdrop-filter','none','important');
+    });
+    await page.waitForTimeout(100);
+    await grab('menu-filter-off',tag);
+    await menu.evaluate(node=>{
+     node.style.removeProperty('backdrop-filter');
+     node.style.removeProperty('-webkit-backdrop-filter');
+    });
+   }
    if(mode==='tv' && glass.includes(tag)){
     const focusedItem=()=>page.locator('.wrap__left .menu__item.focus').getAttribute('data-action');
     const before=await focusedItem();
@@ -248,7 +262,8 @@ async function run(browser,engine,mode,movie) {
     assert.equal(results.focusedCount.ink,results.tabCount.ink,'the active counter keeps its readable ink during focus');
     if(glass.includes(tag)){
      const filter=mode==='tv'?/blur\(14px\)/:/blur\(24px\)/;
-     for(const key of ['menu','settings','select','reading','header','editor'])assert.match(results[key].filter,filter,tag+' '+key);
+     for(const key of ['settings','select','reading','header','editor'])assert.match(results[key].filter,filter,tag+' '+key);
+     assert.match(results.menu.filter,mode==='tv'?/blur\(8px\)/:filter,tag+' menu');
      if(mode==='tv'){
       assert.match(results.keypad.filter,filter,'only the keyboard region samples the search backdrop');
       assert.match(results.extensionRow.filter,filter,'only the active extension row samples the backdrop');
