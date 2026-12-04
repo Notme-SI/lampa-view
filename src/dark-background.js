@@ -38,15 +38,15 @@ export function applyDarkBackground(L,active){
 }
 
 export function darkBackgroundSetting(L){
- const rowSelector='[data-name="'+tintKey+'"] .settings-param__value';
- const summary=()=>{const {tint,custom}=stored(L);return t(choices[tint][0])+(tint==='custom'?' · '+custom.toUpperCase():'');};
- const updateLabel=()=>document.querySelectorAll(rowSelector).forEach(node=>{node.textContent=summary();});
+ const renderValue=colorSettingValue(L,tintKey,()=>{
+  const {tint,custom}=stored(L),[label,hex]=choices[tint];
+  return tint==='custom'?[t(label)+' · '+custom.toUpperCase(),custom]:[t(label),hex];
+ },[tintKey,colorKey]);
  const swatch=hex=>hex?'<span class="pt-dark-color-swatch" aria-hidden="true" style="--pt-swatch:'+hex+'"></span>':
   '<span class="pt-dark-color-swatch pt-dark-color-swatch--custom" aria-hidden="true"></span>';
  function save(tint,custom){
   if(custom)L.Storage.set(colorKey,custom);
   L.Storage.set(tintKey,tint);
-  updateLabel();
  }
  function openColor(back){
   const {custom}=stored(L);
@@ -63,10 +63,7 @@ export function darkBackgroundSetting(L){
  L.SettingsApi.addParam({
   component:'lampa_view',param:{name:tintKey,type:'button',default:'black'},
   field:{name:title(),description:t('Цвет фона и панелей в тёмной теме.')},
-  onRender:item=>{
-   const value=document.createElement('div');value.className='settings-param__value';value.textContent=summary();
-   item.find('.settings-param__name').after(value);
-  },
+  onRender:renderValue,
   onChange:()=>{
    if(document.body.dataset.lampaTheme!=='minimal')return;
    const {tint}=stored(L);
@@ -78,7 +75,24 @@ export function darkBackgroundSetting(L){
    }))});
   },
  });
- L.Storage.listener?.follow('change',event=>{if([tintKey,colorKey].includes(event.name))updateLabel();});
+}
+
+export function colorSettingValue(L,key,read,keys=[key]){
+ const selector='[data-name="'+key+'"] .pt-color-value';
+ function update(node){
+  const [label,hex]=read();
+  node.textContent=label;
+  node.style.setProperty('--pt-swatch',hex);
+ }
+ L.Storage.listener?.follow('change',event=>{
+  if(keys.includes(event.name))document.querySelectorAll(selector).forEach(update);
+ });
+ return item=>{
+  const value=document.createElement('div');
+  value.className='settings-param__value pt-color-value';
+  update(value);
+  item.find('.settings-param__name').after(value);
+ };
 }
 
 export function installDarkBackground(L){

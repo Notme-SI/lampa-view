@@ -6,6 +6,7 @@ const {setup}=require('../fixtures/native-browser.cjs');
 
 const tint='lampa_view_dark_background',color=tint+'_color';
 const setting='[data-name="'+tint+'"]';
+const accent='[data-name="lampa_view_dark_accent"]';
 const output=process.env.SCREENSHOT_DIR;
 const labels=['Чёрный','Тёмно-синий','Графитовый','Тёмно-зелёный','Фиолетовый','Бордовый','Свой цвет'];
 const viewport={width:960,height:540};
@@ -79,6 +80,24 @@ async function openSettings(page){
  await page.locator(setting).waitFor();
 }
 
+async function preview(page,selector,label,background){
+ const value=page.locator(selector+' .settings-param__value');
+ assert.equal(await value.isVisible(),true);
+ const sample=await value.evaluate(node=>{
+  const style=getComputedStyle(node,'::after');
+  return {label:node.textContent,background:style.backgroundColor,image:style.backgroundImage,
+   border:style.borderTopColor,width:parseFloat(style.width),height:parseFloat(style.height)};
+ });
+ assert.equal(sample.label,label);
+ assert.equal(sample.background,background);
+ assert.equal(sample.image,'none');
+ assert.ok(sample.width>=10 && sample.width===sample.height);
+ if(background==='rgb(0, 0, 0)'){
+  const [r,g,b,a]=sample.border.match(/[\d.]+/g).map(Number);
+  assert.ok(contrast(`rgb(${r*a}, ${g*a}, ${b*a})`,background)>=3,'The border distinguishes black from the panel');
+ }
+}
+
 async function openOptions(page){
  await page.locator(setting).evaluate(node=>window.jQuery(node).trigger('hover:enter'));
  await page.locator('.selectbox--open .selectbox__title').getByText('Оттенок фона',{exact:true}).waitFor();
@@ -132,6 +151,8 @@ async function run(browser,engine,mode){
   await openSettings(page);
   const black=await measure(page);
   assert.equal(black.theme,'minimal');assert.equal(black.mode,mode);assert.equal(black.body,'rgb(0, 0, 0)');assert.equal(black.panel.bg,'rgb(0, 0, 0)');
+  await preview(page,setting,'Чёрный','rgb(0, 0, 0)');
+  await preview(page,accent,'#d8c39a','rgb(216, 195, 154)');
   await shot(page,engine+'-'+mode+'-black');
   await openOptions(page);
   assert.deepEqual(await page.locator('.selectbox--open .selectbox-item__title').allTextContents(),labels);
@@ -151,6 +172,7 @@ async function run(browser,engine,mode){
   const blue=await measure(page);
   assert.equal(blue.tint,'blue');assert.equal(blue.canvas.bg,blue.body);assert.notEqual(blue.body,black.body);
   assert.ok(contrast('rgb(238, 239, 242)',blue.panel.bg)>7);
+  await preview(page,setting,'Тёмно-синий','rgb(20, 45, 75)');
   await shot(page,engine+'-'+mode+'-blue');
   const palette=[];
   for(const key of ['graphite','green','purple','burgundy']){
@@ -171,6 +193,7 @@ async function run(browser,engine,mode){
   await page.locator('.settings-input .simple-keyboard-buttons__cancel').click();
   await page.locator('.settings-input').waitFor({state:'detached'});
   assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous);
+  await preview(page,setting,'Бордовый','rgb(62, 34, 42)');
   await openOptions(page);await choose(page,'Свой цвет');
   const hex=mode==='tv'?'#101722':'#FF00D0';
   await submitHex(page,mode,hex);
@@ -186,7 +209,8 @@ async function run(browser,engine,mode){
   await page.locator('.settings-input').waitFor({state:'detached'});
   const custom=await measure(page);
   assert.equal(custom.tint,'custom');assert.notEqual(custom.body,blue.body);assert.ok(Math.max(...custom.body.match(/\d+/g).map(Number))<=24);
-  assert.ok(await page.locator(setting).textContent().then(text=>text.includes(hex)));
+  const customSample=mode==='tv'?'rgb(16, 23, 34)':'rgb(255, 0, 208)';
+  await preview(page,setting,'Свой цвет · '+hex,customSample);
   const storedState=await context.storageState();
   const last=await page.evaluate(({tint,color})=>[Lampa.Storage.get(tint),Lampa.Storage.get(color)],{tint,color});
   assert.deepEqual(last,['custom',hex.toLowerCase()]);
@@ -214,7 +238,13 @@ async function run(browser,engine,mode){
   assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),'black');
   assert.deepEqual(errors,[]);
   const reopened=await setup(browser,{...device,storageState:storedState},{beforePlugin:seed});
-  try{const state=await measure(reopened.page);assert.equal(state.tint,'custom');assert.equal(state.body,custom.body);assert.deepEqual(reopened.errors,[]);}
+  try{
+   const state=await measure(reopened.page);
+   assert.equal(state.tint,'custom');assert.equal(state.body,custom.body);
+   await openSettings(reopened.page);
+   await preview(reopened.page,setting,'Свой цвет · '+hex,customSample);
+   assert.deepEqual(reopened.errors,[]);
+  }
   finally{await reopened.context.close();}
   console.log(JSON.stringify({engine,mode,black,blue,custom,glass,materials}));
  }finally{await context.close();}

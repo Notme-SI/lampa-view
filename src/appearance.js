@@ -1,7 +1,7 @@
 import GLASS from './glass.css';
 import MATERIAL from './material.css';
 import iosChrome from './ios-chrome.js';
-import {installDarkBackground} from './dark-background.js';
+import {colorSettingValue,installDarkBackground} from './dark-background.js';
 import {text as t} from './i18n.js';
 const accentKey='lampa_view_dark_accent',defaultAccent='#d8c39a';
 const cardMotionKey='lampa_view_card_motion';
@@ -42,14 +42,13 @@ export function darkAccentSetting(L){
  L.SettingsApi.addParam({
   component:'lampa_view',param:{name:accentKey,type:'button',default:defaultAccent},
   field:{name:t(label),description:t('Код HEX. Пустое поле возвращает {0}.',[defaultAccent])},
-  onRender:item=>item.find('.settings-param__name').after('<div class="settings-param__value">'+darkAccent(L)+'</div>'),
+  onRender:colorSettingValue(L,accentKey,()=>{const hex=darkAccent(L);return [hex,hex];}),
   onChange:()=>{
    if(themeValue(L.Storage.get('lampa_view_theme','minimal'))!=='minimal')return;
    L.Input.edit({name:accentKey,title:t(label),value:darkAccent(L),free:true,nosave:true,nomic:true},value=>{
     const raw=String(value ?? '').trim(),color=normalizeAccent(raw);
     if(raw && !color){L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));return;}
     L.Storage.set(accentKey,color || defaultAccent);
-    document.querySelectorAll('[data-name="'+accentKey+'"] .settings-param__value').forEach(node=>{node.textContent=darkAccent(L);});
    });
   },
  });

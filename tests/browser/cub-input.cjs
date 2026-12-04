@@ -65,6 +65,9 @@ const row = (page, name) => page.locator('.settings__content [data-name="' + nam
 const dialog = page => page.locator('.pt-unified-input[role="dialog"]');
 const enter = page => page.keyboard.press('Enter');
 const focus = locator => locator.evaluate(node => Lampa.Controller.collectionFocus(node, node.parentElement));
+const accentPreview = locator => locator.locator('.settings-param__value').evaluate(node => [
+  node.textContent, getComputedStyle(node, '::after').backgroundColor
+]);
 const hit = locator => locator.evaluate(node => {
   const {x, y, width, height} = node.getBoundingClientRect();
   return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
@@ -279,16 +282,21 @@ async function nativeRows(browser, engine) {
       Lampa.Settings.create('minimal_settings_appearance');
     });
     const accent = row(page, 'lampa_view_dark_accent');
+    assert.deepEqual(await accentPreview(accent), ['#d8c39a', 'rgb(216, 195, 154)']);
     await accent.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     await input.fill('#abcdef');
+    assert.deepEqual(await accentPreview(accent), ['#d8c39a', 'rgb(216, 195, 154)']);
     await enter(page);
     await panel.waitFor({state:'detached'});
     assert.equal(await get(page, 'lampa_view_dark_accent'), '#abcdef');
+    assert.deepEqual(await accentPreview(accent), ['#abcdef', 'rgb(171, 205, 239)']);
     await accent.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     await input.fill('#fedcba');
     await cancel.click();
     await panel.waitFor({state:'detached'});
     assert.equal(await get(page, 'lampa_view_dark_accent'), '#abcdef');
+    await page.evaluate(() => Lampa.Settings.create('minimal_settings_appearance'));
+    assert.deepEqual(await accentPreview(accent), ['#abcdef', 'rgb(171, 205, 239)']);
     assert.deepEqual(errors, []);
     console.log(engine.name(), 'native text settings, masks, confirm and cancel passed', JSON.stringify(tested));
   } finally {
@@ -367,6 +375,29 @@ async function tv(browser, engine) {
     await ok();
     await panel.waitFor({state: 'detached'});
     assert.equal(await get(page, 'lampa_view_kinoapi_key'), '1t');
+
+    await page.evaluate(() => {
+      Lampa.Storage.set('lampa_view_theme', 'minimal');
+      Lampa.Settings.create('minimal_settings_appearance');
+    });
+    const accent = row(page, 'lampa_view_dark_accent');
+    assert.deepEqual(await accentPreview(accent), ['#d8c39a', 'rgb(216, 195, 154)']);
+    await openRow(accent);
+    for (const char of (await display.textContent()).trim()) await pressKeyboardKey('{BKSP}');
+    for (const char of 'ace') await pressKeyboardKey(char);
+    assert.deepEqual(await accentPreview(accent), ['#d8c39a', 'rgb(216, 195, 154)']);
+    await focus(done);
+    await ok();
+    await panel.waitFor({state:'detached'});
+    assert.equal(await get(page, 'lampa_view_dark_accent'), '#aaccee');
+    assert.deepEqual(await accentPreview(accent), ['#aaccee', 'rgb(170, 204, 238)']);
+    await openRow(accent);
+    await pressKeyboardKey('{BKSP}');
+    await focus(cancel);
+    await ok();
+    await panel.waitFor({state:'detached'});
+    await page.evaluate(() => Lampa.Settings.create('minimal_settings_appearance'));
+    assert.deepEqual(await accentPreview(accent), ['#aaccee', 'rgb(170, 204, 238)']);
 
     await showExtensions(page);
     const add = page.locator('.extensions__block-add');
