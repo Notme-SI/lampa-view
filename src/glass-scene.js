@@ -123,11 +123,12 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
   const channels=String(color || '').split(',').map(Number);
   const style=document.body.style;
   if(channels.length!==3 || channels.some(value=>!Number.isFinite(value)) || !amount){
-   style.removeProperty('--pt-material-rgb');style.removeProperty('--pt-material-light-rgb');return;
+   style.removeProperty('--pt-material-rgb');style.removeProperty('--pt-material-light-rgb');style.removeProperty('--pt-material-light-tv-rgb');return;
   }
   const material=channels.map(channel=>Math.round(30+(Math.min(120,channel*.55)-30)*amount));
   style.setProperty('--pt-material-rgb',material.join(','));
-  style.setProperty('--pt-material-light-rgb',material.map(channel=>channel+40).join(','));
+  style.setProperty('--pt-material-light-rgb',material.map(channel=>channel+58).join(','));
+  style.setProperty('--pt-material-light-tv-rgb',material.map(channel=>channel+50).join(','));
  }
 
  function refresh() {

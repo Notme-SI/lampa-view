@@ -17,8 +17,8 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {
  background:var(--pt-bg)!important;background-attachment:scroll!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-pt-glass-tint="light"] {
- --pt-glass-rgb:var(--pt-material-light-rgb,70,70,70);--pt-glass-header-rgb:var(--pt-material-light-rgb,66,66,66);
- --pt-glass-solid:#494949;
+ --pt-glass-rgb:var(--pt-material-light-rgb,88,88,88);--pt-glass-header-rgb:var(--pt-material-light-rgb,84,84,84);
+ --pt-glass-solid:#535353;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  /* Keep the same material during navigation and at rest. Live backdrop
@@ -31,6 +31,9 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  --pt-poster-glass:var(--pt-poster-badge);
  --pt-poster-glass-filter:none;
  --pt-cast-glass-filter:none;
+}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv[data-pt-glass-tint="light"] {
+ --pt-glass-rgb:var(--pt-material-light-tv-rgb,80,80,80);
 }
 /* Clear inherited filters first. Explicit groups below own the glass layer. */
 body.lampa_view[data-lampa-theme] *,body.lampa_view[data-lampa-theme] *:before,body.lampa_view[data-lampa-theme] *:after {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
