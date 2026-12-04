@@ -1,10 +1,10 @@
 {
   "version": 1,
   "shards": 64,
-  "records": 6528,
+  "records": 6529,
   "sources": {
     "filmgrab": 4160,
-    "kinoafisha": 1513,
+    "kinoafisha": 1514,
     "bluscreens": 494,
     "kinomail": 257,
     "ghibli": 26,

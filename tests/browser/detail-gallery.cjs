@@ -282,6 +282,17 @@ async function open(page,movie){
      await viewer.waitFor({state:'hidden'});
      assert.equal(await page.locator('body.pt-frame-open').count(),0,'Closing restores the normal mobile navigation state');
      assert.ok(await first.evaluate(node=>node.classList.contains('focus') || document.activeElement===node));
+     if(!mobile){
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await row.locator('[data-minimal-screenshot].focus').getAttribute('aria-label'),'Кадр 2');
+      await page.keyboard.press('Enter');
+      await viewer.waitFor();
+      assert.equal(await position(),'2 / '+total,'OK after moving opens the new frame instead of the previous DOM focus');
+      await page.keyboard.press('ArrowLeft');
+      await page.evaluate(()=>Lampa.Controller.back());
+      await viewer.waitFor({state:'hidden'});
+      assert.equal(await row.locator('[data-minimal-screenshot].focus').getAttribute('aria-label'),'Кадр 1');
+     }
      if(tv){
       await stills.evaluateAll(nodes=>nodes.forEach((node,index)=>{node.hidden=index>0;}));
       await page.keyboard.press('Enter');await viewer.waitFor();

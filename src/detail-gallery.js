@@ -220,6 +220,14 @@ export function styleScreenshots(L,event){
  const card=event.data.movie,heading=root.querySelector('.items-line__title');
  const candidates=rows.slice(),frames=[],seen=new Set();
 
+ function openFrame(entry){
+  const {node}=entry;
+  if(node.hidden || !node.isConnected || !L.Modal?.open || L.Modal.opened?.())return;
+  line.last=node;
+  const visible=frames.filter(frame=>!frame.node.hidden);
+  showFrames(L,line,visible,visible.indexOf(entry));
+ }
+
  function frame(item,path){
   const node=nodeOf(item);
   if(!node?.classList.contains('full-episode') || !path || seen.has(path) || frames.length>=frameLimit){
@@ -254,21 +262,24 @@ export function styleScreenshots(L,event){
    load();
   },true);
   if(image.getAttribute('src'))load();
-  const open=()=>{
-   if(node.hidden || !node.isConnected || !L.Modal?.open || L.Modal.opened?.())return;
-   line.last=node;
-   const visible=frames.filter(entry=>!entry.node.hidden);
-   showFrames(L,line,visible,visible.indexOf(entry));
-  };
+  const open=()=>openFrame(entry);
   // Native thumbnails normally toggle watched status. The full episode list
   // is still available through Watch; this strip only opens images.
   window.jQuery(node).off('hover:enter').on('hover:enter',open);
   node.addEventListener('hover:enter',open);
   node.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();open();});
   node.addEventListener('keydown',e=>{if(e.key==='Enter' || e.key===' ')e.preventDefault();});
-  // Keypad activates on key release. Opening on keydown would let that same
-  // release activate the new modal's focused button, especially after reopen.
-  node.addEventListener('keyup',e=>{if(e.key==='Enter' || e.key===' '){e.preventDefault();open();}});
+  node.addEventListener('focus',()=>{
+   if(L.Controller.own?.(line) && !node.classList.contains('focus'))L.Controller.collectionFocus(node,root);
+  });
+  // Arrows move Lampa's selection independently of the DOM focus restored
+  // after closing the viewer. Activate the selected frame on key release.
+  node.addEventListener('keyup',e=>{
+   if(e.key!=='Enter' && e.key!==' ')return;
+   e.preventDefault();
+   const selected=L.Controller.own?.(line) && frames.find(frame=>!frame.node.hidden && frame.node.classList.contains('focus'));
+   openFrame(selected || entry);
+  });
  }
  function update(){
   if(!frames.length)return;
