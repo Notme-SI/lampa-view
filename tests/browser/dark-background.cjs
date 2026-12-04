@@ -135,6 +135,14 @@ async function run(browser,engine,mode){
   await shot(page,engine+'-'+mode+'-black');
   await openOptions(page);
   assert.deepEqual(await page.locator('.selectbox--open .selectbox-item__title').allTextContents(),labels);
+  const swatches=await page.locator('.selectbox--open .pt-dark-color-swatch').evaluateAll(nodes=>nodes.map(node=>{
+   const style=getComputedStyle(node);return {background:style.backgroundColor,image:style.backgroundImage,radius:style.borderRadius};
+  }));
+  assert.deepEqual(swatches.slice(0,-1).map(swatch=>swatch.background),['rgb(0, 0, 0)','rgb(20, 45, 75)','rgb(48, 51, 66)','rgb(23, 54, 45)','rgb(50, 37, 71)','rgb(62, 34, 42)']);
+  assert.ok(swatches.slice(0,-1).every(swatch=>swatch.image==='none'));
+  assert.match(swatches.at(-1).image,/^conic-gradient\(/);
+  assert.equal(swatches.at(-1).radius,swatches[0].radius);
+  await shot(page,engine+'-'+mode+'-palette');
   if(mode==='tv'){
    await page.keyboard.press('ArrowDown');
    await page.locator('.selectbox--open .selectbox-item.focus').getByText('Тёмно-синий').waitFor({timeout:4000});

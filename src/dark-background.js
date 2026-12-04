@@ -2,7 +2,6 @@ import {text as t} from './i18n.js';
 import flag from './storage-flag.js';
 
 const tintKey='lampa_view_dark_background',colorKey='lampa_view_dark_background_color';
-const defaultColor='#407abb';
 const choices={
  black:['Чёрный','#000000'],
  blue:['Тёмно-синий','#142d4b'],
@@ -42,7 +41,8 @@ export function darkBackgroundSetting(L){
  const rowSelector='[data-name="'+tintKey+'"] .settings-param__value';
  const summary=()=>{const {tint,custom}=stored(L);return t(choices[tint][0])+(tint==='custom'?' · '+custom.toUpperCase():'');};
  const updateLabel=()=>document.querySelectorAll(rowSelector).forEach(node=>{node.textContent=summary();});
- const swatch=hex=>'<span class="pt-dark-color-swatch" aria-hidden="true" style="--pt-swatch:'+hex+'"></span>';
+ const swatch=hex=>hex?'<span class="pt-dark-color-swatch" aria-hidden="true" style="--pt-swatch:'+hex+'"></span>':
+  '<span class="pt-dark-color-swatch pt-dark-color-swatch--custom" aria-hidden="true"></span>';
  function save(tint,custom){
   if(custom)L.Storage.set(colorKey,custom);
   L.Storage.set(tintKey,tint);
@@ -69,11 +69,11 @@ export function darkBackgroundSetting(L){
   },
   onChange:()=>{
    if(document.body.dataset.lampaTheme!=='minimal')return;
-   const {tint,custom}=stored(L);
+   const {tint}=stored(L);
    const previous=L.Controller.enabled()?.name || 'settings_component';
    const back=()=>L.Controller.toggle(previous);
    L.Select.show({title:title(),onBack:back,items:Object.entries(choices).map(([key,[label,hex]])=>({
-    title:t(label),template:'selectbox_icon',icon:swatch(hex || custom || defaultColor),selected:key===tint,
+    title:t(label),template:'selectbox_icon',icon:swatch(hex),selected:key===tint,
     onSelect:()=>{if(key==='custom')openColor(back);else{save(key);back();}},
    }))});
   },

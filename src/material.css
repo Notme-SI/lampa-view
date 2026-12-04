@@ -68,9 +68,9 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header 
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header .full-start-new__reactions .reaction--voted {
  background:linear-gradient(#ffffff32,#ffffff32),var(--pt-header-glass)!important;
 }
-/* Use one matte surface for the separate title panels. */
+/* Keep the reading panels on the same glass as the title controls. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native) {
- background:rgba(var(--pt-material-rgb,30,30,30),.78)!important;
+ background:var(--pt-header-glass)!important;
  border:1px solid var(--pt-glass-border);box-shadow:var(--pt-glass-edge);
  backdrop-filter:var(--pt-cast-glass-filter,var(--pt-glass-filter))!important;-webkit-backdrop-filter:var(--pt-cast-glass-filter,var(--pt-glass-filter))!important;
 }
@@ -143,7 +143,6 @@ body.lampa_view[data-lampa-theme="minimal"] {
  background:var(--pt-bg)!important;
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(.app,.wrap) {background:var(--pt-bg)!important;box-shadow:none!important}
-body.lampa_view[data-lampa-theme="minimal"][data-pt-dark-tint] .head {background-color:var(--pt-bg)!important}
 body.lampa_view[data-lampa-theme="minimal"]:not([data-pt-scene])[data-pt-dark-tint] .wrap {background-image:radial-gradient(ellipse at 68% 16%,var(--pt-dark-halo),var(--pt-bg) 73%)!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.settings-input--free,.pt-unified-input,.modal__content,.extensions,.main-search .search,.navigation-bar__body,.player-panel,.player-info) {background:var(--pt-panel)!important;box-shadow:none!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.settings-folder,.settings-param,.selectbox-item,.extensions__item,.extensions__block-add,.simple-keyboard-input,.settings-input__input):not(.focus):not(.hover) {background:var(--pt-panel)!important}
@@ -175,6 +174,7 @@ body.lampa_view.pt-full[data-lampa-theme="minimal"] .head :is(.head__menu-icon,.
 }
 body.lampa_view.pt-theme-glass .settings-param[data-name="lampa_view_dark_background"] {display:none!important}
 body.lampa_view .pt-dark-color-swatch {display:block;width:1.55em;height:1.55em;border-radius:.45em;background:var(--pt-swatch);border:1px solid #ffffff73;box-sizing:border-box}
+body.lampa_view .pt-dark-color-swatch--custom {background:conic-gradient(#f06b80,#f2b252,#a6d369,#55c9bb,#6498ef,#a97ae6,#f06b80)}
 /* Lift the artwork and fade the halo over 220ms. Keep the native
    hit box stable and let Lampa own its existing playback/history markers. */
 body.lampa_view[data-lampa-theme] .card .card__view,

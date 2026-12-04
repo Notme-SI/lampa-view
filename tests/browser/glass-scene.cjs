@@ -215,10 +215,10 @@ async function run(engine, browser, mode) {
      const detail=document.querySelector('.activity--active .minimal-detail-header');
      return {
       header:read(document.querySelector('.head .head__body')),
-      buttons:['.button--play','.button--alc-torrent','.minimal-detail-watch-chip','.full-start-new__rate-line:not(.minimal-detail-watch-status) .full-start__rate'].map(selector=>[selector,read(detail.querySelector(selector))])
+      surfaces:['.button--play','.button--alc-torrent','.minimal-detail-watch-chip','.full-start-new__rate-line:not(.minimal-detail-watch-status) .full-start__rate','.minimal-detail-facts'].map(selector=>[selector,read(detail.querySelector(selector))])
      };
     });
-    for(const [selector,surface] of material.buttons)assert.deepEqual(surface,material.header,`${selector} uses the navigation bar material`);
+    for(const [selector,surface] of material.surfaces)assert.deepEqual(surface,material.header,`${selector} uses the navigation bar material`);
     const point=await page.locator('.head .open--search').evaluate(n=>{
      const r=n.getBoundingClientRect();
      return [(r.left+r.width*.62)/innerWidth,(r.top+r.height/2)/innerHeight];
@@ -377,6 +377,53 @@ async function run(engine, browser, mode) {
    await page.evaluate(value=>Lampa.Storage.set('animation',value),nativeAnimation);
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.locator('#qa-native-unwatched').evaluate(node=>node.classList.remove('focus'));
+  }
+  for(const theme of ['minimal','glass']){
+   await page.evaluate(()=>Lampa.Storage.set('lampa_view_dark_background','graphite'));
+   await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
+   await page.waitForFunction(theme=>document.body.dataset.lampaTheme===theme,theme);
+   const checkHeader=async route=>{
+    const header=await page.evaluate(()=>{
+     const head=document.querySelector('.head'),body=head.querySelector('.head__body'),search=head.querySelector('.open--search');
+     const style=getComputedStyle(head),bodyStyle=getComputedStyle(body),controlStyle=getComputedStyle(search);
+     const rect=search.getBoundingClientRect();const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+     return {outer:style.backgroundColor,image:style.backgroundImage,shadow:style.boxShadow,body:bodyStyle.backgroundColor,control:controlStyle.backgroundColor,
+      clickable:hit===search || search.contains(hit),top:Math.round(rect.top),width:Math.round(rect.width)};
+    });
+    assert.equal(header.outer,'rgba(0, 0, 0, 0)',`${mode} ${theme} ${route}`);
+    assert.equal(header.image,'none');assert.equal(header.shadow,'none');assert.ok(header.clickable);
+    assert.ok(header.width>0 && [header.body,header.control].some(value=>value!=='rgba(0, 0, 0, 0)'));
+    return header;
+   };
+   await checkHeader('главная');
+   for(const component of ['category','torrents','alc_auto_view','full']){
+    await page.evaluate(component=>{
+     const L=Lampa,card=sceneMovies[1];
+     L.Activity.push({component,id:card.id,card,movie:card,source:'tmdb',method:'movie',url:component==='category'?'anime':'movie'});
+    },component);
+    await page.waitForFunction(component=>Lampa.Activity.active()?.component===component,component);
+    if(component==='category'){
+     const tabs=page.locator('.activity--active .minimal-anime-tabs');
+     await tabs.waitFor();await checkHeader('Стандартные');
+     await tabs.locator('[data-catalogue=shikimori]').click();await checkHeader('Shikimori');
+    }
+    const before=await checkHeader(component);
+    const scroll=await page.locator('.activity--active .scroll:not(.scroll--horizontal):visible').first().evaluate(view=>{
+     const body=view.Scroll.body(true),probe=document.createElement('div');
+     probe.style.cssText=`display:block;flex:none;min-height:${innerHeight+360}px`;
+     probe.setAttribute('aria-hidden','true');
+     body.append(probe);
+     const initial=probe.getBoundingClientRect().top;
+     view.Scroll.shift(180);
+     return initial-probe.getBoundingClientRect().top;
+    });
+    assert.ok(scroll>25,`${mode} ${theme} ${component} scrolled ${scroll}px`);
+    assert.deepEqual(await checkHeader(component+' после прокрутки'),before);
+    await page.evaluate(()=>Lampa.Activity.backward());
+    await page.waitForFunction(()=>Lampa.Activity.active()?.component==='main');
+    await checkHeader('возврат на главную');
+    console.log(engine,mode,theme,component,'outer header transparent, native scroll',scroll);
+   }
   }
   assert.deepEqual(errors,[]);
   console.log(engine,mode,'scene sources, theme styles and poster focus passed');

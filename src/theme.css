@@ -458,8 +458,8 @@ body.lampa_view .minimal-detail-identity .full-start__button>span {display:none!
 body.lampa_view .minimal-detail-identity .button--alc-auto>span,body.lampa_view .minimal-detail-identity .button--alc-torrent>span {display:inline!important}
 body.lampa_view .minimal-detail-identity .button--alc-torrent {grid-column:span 2}
 body.lampa_view .minimal-detail-identity .minimal-actions--no-bell>.button--alc-torrent {grid-column:1/-1}
-body.lampa_view .minimal-detail-identity .full-start-new__buttons:not(.minimal-actions--auto)>.button--play {grid-column:1/-1}
-body.lampa_view .minimal-detail-identity .full-start-new__buttons:not(.minimal-actions--auto)>.button--play>span {display:inline!important}
+body.lampa_view .minimal-detail-identity .full-start-new__buttons:not(.minimal-actions--auto)>.button--play {grid-column:1/-1;align-items:center;gap:.75em}
+body.lampa_view .minimal-detail-identity .full-start-new__buttons:not(.minimal-actions--auto)>.button--play>span {display:inline!important;margin:0}
 body.lampa_view .minimal-detail-header .minimal-detail-watch-status {margin-bottom:0}
 body.lampa_view .minimal-detail-header .minimal-detail-watch-chip {position:relative;max-width:100%;overflow:hidden;flex-wrap:wrap;text-align:left;font-family:inherit}
 body.lampa_view .minimal-detail-watch-chip::after {content:"";position:absolute;bottom:0;left:0;width:var(--pt-watch-percent,0%);height:2px;background:currentColor;pointer-events:none}
