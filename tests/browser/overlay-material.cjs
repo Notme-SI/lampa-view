@@ -107,7 +107,6 @@ async function run(browser,engine,mode,movie) {
   await page.locator(target).first().waitFor();
   await page.waitForTimeout(200);
   const result=await style(page.locator(target));
-  if(mode==='tv' && !process.env.QA_BASE)assert.equal(result.filter,'none',name);
   await grab(name,tag);
   return result;
  };
@@ -173,8 +172,11 @@ async function run(browser,engine,mode,movie) {
     Lampa.Storage.set('lampa_view_theme',glass?'glass':'minimal');
     if(glass)Lampa.Storage.set('lampa_view_glass_tone',tag);
     else Lampa.Storage.set('lampa_view_dark_surface',hex||'');
-    Lampa.Controller.toggle('menu');
    },{tag,hex:palettes.find(([name])=>name===tag)?.[1]});
+   await page.evaluate(()=>Lampa.Controller.toggle('content'));
+   results.reading=await capture('.activity--active .minimal-detail-facts',tag,'reading');
+   results.header=await style(page.locator('.head .head__body'));
+   await page.evaluate(()=>Lampa.Controller.toggle('menu'));
    await page.waitForFunction(()=>document.body.matches('.menu--open,.pt-menu-hover'));
    results.menu=await capture('.wrap__left',tag,'menu');
    if(mode==='tv' && glass.includes(tag)){
@@ -213,6 +215,7 @@ async function run(browser,engine,mode,movie) {
    await page.locator('.extensions__item--recomend').first().waitFor();
    results.extensions=await capture('.extensions',tag,'extensions');
    for(const [key,selector] of Object.entries({installed:'.extensions__item:not(.extensions__item--recomend)',recommended:'.extensions__item--recomend',add:'.extensions__block-add'}))results[key]=await style(page.locator(selector));
+   results.extensionRow=await style(page.locator('.extensions__block:has(.focus) .extensions__block-body'));
    if(mode==='tv' && glass.includes(tag)){
     const position=()=>page.locator('.extensions__block .scroll--horizontal').first().evaluate(node=>node.Scroll.position());
     const before=await position();
@@ -224,6 +227,7 @@ async function run(browser,engine,mode,movie) {
    await page.evaluate(()=>{Lampa.Controller.back();Lampa.Storage.set('keyboard_type','lampa');openSearch();});
    await page.locator('.main-search .hg-button').first().waitFor();
    results.search=await capture('.main-search .search',tag,'search');
+   results.keypad=await style(page.locator('.main-search .search__keypad'));
    results.field=await style(page.locator('.main-search .search__input'));
    results.key=await style(page.locator('.main-search .hg-button'));
    const source=page.locator('.main-search .search-source.active').first();
@@ -242,8 +246,21 @@ async function run(browser,engine,mode,movie) {
     assert.equal(results.tabCount.bg,'rgba(0, 0, 0, 0)','the counter uses the selected source background');
     assert.equal(results.tabFocused.bg,results.tab.bg,'the active source keeps its accent during focus');
     assert.equal(results.focusedCount.ink,results.tabCount.ink,'the active counter keeps its readable ink during focus');
-    assert.equal(results.search.filter,'none','full screen search never blurs');
-    assert.equal(results.extensions.filter,'none','full screen extensions never blur');
+    if(glass.includes(tag)){
+     const filter=mode==='tv'?/blur\(14px\)/:/blur\(24px\)/;
+     for(const key of ['menu','settings','select','reading','header','editor'])assert.match(results[key].filter,filter,tag+' '+key);
+     if(mode==='tv'){
+      assert.match(results.keypad.filter,filter,'only the keyboard region samples the search backdrop');
+      assert.match(results.extensionRow.filter,filter,'only the active extension row samples the backdrop');
+     }
+    }
+    if(mode==='tv' || !glass.includes(tag)){
+     assert.equal(results.search.filter,'none','TV and solid search canvases skip backdrop filtering');
+     assert.equal(results.extensions.filter,'none','TV and solid extension canvases skip backdrop filtering');
+    }else{
+     assert.match(results.search.filter,/blur\(24px\)/);
+     assert.match(results.extensions.filter,/blur\(24px\)/);
+    }
     if(mode==='tv')assert.equal(results.installed.willChange,'auto');
     for(const key of ['menu','settings','subsection','select','dialog','editor'])assert.equal(results[key].bg,results.settings.bg,tag+' '+key);
     assert.equal(results.scrim.bg,'rgba(0, 0, 0, 0.6)',tag+' independent neutral scrim');

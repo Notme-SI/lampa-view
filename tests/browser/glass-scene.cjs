@@ -127,7 +127,7 @@ async function run(engine, browser, mode) {
     const surfaces=await page.evaluate(()=>['.head .head__body','.activity--active .pt-hero__dots'].map(selector=>{
      const s=getComputedStyle(document.querySelector(selector));return {color:s.backgroundColor,image:s.backgroundImage,filter:s.backdropFilter || s.webkitBackdropFilter,shadow:s.boxShadow};
     }));
-    assert.deepEqual(surfaces[1],surfaces[0],'The carousel switcher uses the same Glass material as the header');
+    assert.deepEqual(surfaces[1],{...surfaces[0],filter:mode==='tv'?'none':surfaces[0].filter},'The carousel switcher uses the same Glass pigment as the header');
     console.log(engine,mode,'matching carousel/header material',JSON.stringify(surfaces[0]));
     if(process.env.LAMPA_QA_OUTPUT)await page.screenshot({path:require('node:path').join(process.env.LAMPA_QA_OUTPUT,engine+'-'+mode+'-home.png')});
    }
@@ -218,7 +218,10 @@ async function run(engine, browser, mode) {
       surfaces:['.button--play','.button--alc-torrent','.minimal-detail-watch-chip','.full-start-new__rate-line:not(.minimal-detail-watch-status) .full-start__rate','.minimal-detail-facts'].map(selector=>[selector,read(detail.querySelector(selector))])
      };
     });
-    for(const [selector,surface] of material.surfaces)assert.deepEqual(surface,material.header,`${selector} uses the navigation bar material`);
+    for(const [selector,surface] of material.surfaces){
+     const filter=mode==='tv' && selector!=='.minimal-detail-facts'?'none':material.header.filter;
+     assert.deepEqual(surface,{...material.header,filter},`${selector} uses the navigation bar pigment`);
+    }
     const point=await page.locator('.head .open--search').evaluate(n=>{
      const r=n.getBoundingClientRect();
      return [(r.left+r.width*.62)/innerWidth,(r.top+r.height/2)/innerHeight];
@@ -243,7 +246,7 @@ async function run(engine, browser, mode) {
     const lightOffset=mode==='tv'?50:58;
     const lightRGBA=darkRGBA.map((value,index)=>index<3?value+lightOffset:value);
     assert.deepEqual(light.fills,Array(3).fill(`rgba(${lightRGBA.join(', ')})`));
-    assert.deepEqual(light.filters,Array(3).fill(material.header.filter));
+    assert.deepEqual(light.filters,[material.header.filter,material.header.filter,mode==='tv'?'none':material.header.filter]);
     assert.equal(light.text,darkText);
     assert.equal(light.outer,'rgba(0, 0, 0, 0)');
     const [[lightR,lightG,lightB]]=await samplePixels(page,[point]);
