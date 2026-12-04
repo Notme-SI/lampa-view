@@ -1,4 +1,47 @@
 const test=require('node:test'),assert=require('node:assert/strict'),native=require('./fixtures/native-lampa.cjs');
+
+test('native MPV Plus launch reads the current Timeline for the selected episode only',async()=>{
+ const launches=[];
+ const f=await native({built:true,prepare(w,L){
+  L.Platform.desktop=()=>true;
+  L.Platform.is=()=>false;
+  L.Storage.set('player','other');L.Storage.set('player_nw_path','C:\\Players\\mpv+.exe');
+  w.require=name=>name==='fs'?{existsSync:()=>true}:{spawn:(...args)=>{launches.push(args);return {on(){}};}};
+ }});
+ try{
+  const {L}=f,card={id:146339,name:'Пощади меня, великий господин!',original_name:'大王饶命',source:'tmdb',media_type:'tv'};
+  const queue=[[1,12],[2,1],[2,2]].map(([season,episode])=>{
+   const hash=L.Utils.hash(''+season+episode+card.original_name);
+   return {card,season,episode,isonline:true,url:`https://fixture.invalid/s${season}e${episode}.mkv`,timeline:L.Timeline.view(hash)};
+  });
+  const [previous,selected,next]=queue;
+  assert.equal(String(selected.timeline.hash),'2108672310');
+  selected.timeline.time=17;
+  L.Timeline.update({hash:selected.timeline.hash,time:41,duration:112,percent:37});
+  L.Timeline.update({hash:previous.timeline.hash,time:65,duration:112,percent:58});
+  const view=L.Timeline.view,reads=[];
+  L.Timeline.view=function(hash){reads.push(hash);return view.apply(this,arguments);};
+  async function play(video){
+   L.Player.play(video);
+   L.Player.playlist(queue);
+   await new Promise(resolve=>setImmediate(resolve));
+   return launches.at(-1);
+  }
+  const [exe,args]=await play(selected);
+  assert.equal(exe,'C:\\Players\\mpv+.exe');
+  assert.ok(args.includes('--playlist-start=1'));
+  assert.deepEqual(Array.from(args.slice(-6)),[previous.url,'--{','--start=41',selected.url,'--}',next.url]);
+  assert.deepEqual(reads,[selected.timeline.hash]);
+  assert.equal(selected.timeline.time,17,'Building command arguments does not edit the launch snapshot');
+  const [,clean]=await play(next);
+  assert.ok(clean.includes('--playlist-start=2'));
+  assert.deepEqual(Array.from(clean.slice(-3)),queue.map(item=>item.url));
+  assert.ok(!clean.some(value=>value.startsWith('--start=')));
+  assert.deepEqual(reads,[selected.timeline.hash,next.timeline.hash]);
+  assert.equal(launches.length,2);
+  assert.deepEqual(f.errors,[]);
+ }finally{f.close();}
+});
 test('real native Lampa launches mpv once through unmodified Desktop APIs and keeps Android untouched',async()=>{
  const launches=[];
  const f=await native({prepare(w,L){

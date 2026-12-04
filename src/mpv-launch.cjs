@@ -242,16 +242,16 @@ function install(L, root, cardFor, enabled, text = value => value, context = C.c
         if(commandLength>28000)throw Error('External playlist exceeds the native command-line limit');
         const progress = progressChannel(L, root, video.torrent_hash ? [selected, ...playlist] : queue, enabled);
         const args = [...(metadata ? [metadata] : []), '--force-window=immediate', ...progress.args, ...(start ? ['--playlist-start=' + start] : [])];
-        if (sendChapter) urls.splice(start, 1, '--{', chapter, urls[start], '--}');
-        if (!plus) {
-          if (L.Storage.field('player_external_fullscreen') !== false) args.push('--fullscreen');
-          const timeline = video.timeline;
-          const fresh = timeline?.hash && L.Timeline?.view?.(timeline.hash, timeline);
-          const seconds = Number((fresh || timeline)?.time);
-          if (Number.isFinite(seconds) && seconds > 0) {
-            if (urls.length === 1) args.push('--start=' + seconds);
-            else urls.splice(start, 1, '--{', '--start=' + seconds, urls[start], '--}');
-          }
+        if (!plus && L.Storage.field('player_external_fullscreen') !== false) args.push('--fullscreen');
+        const timeline = selected.timeline;
+        const fresh = timeline?.hash && L.Timeline?.view?.(timeline.hash, timeline);
+        const seconds = Number((fresh || timeline)?.time);
+        const resume = Number.isFinite(seconds) && seconds > 0 ? '--start=' + seconds : '';
+        const fileOptions = [sendChapter ? chapter : '', resume].filter(Boolean);
+        if (sendChapter || urls.length > 1 && resume) {
+          urls.splice(start, 1, '--{', ...fileOptions, urls[start], '--}');
+        } else if (resume) {
+          args.push(resume);
         }
         args.push(...urls);
         const child = spawn(path, args, spawnOptions);

@@ -132,14 +132,17 @@ const sampleSegments={skip:[{start:0,end:118},{start:1560,end:1668}]};
 
 test('mpv+ gives only the selected HLS episode validated chapters and retains queue order',async()=>{
  const {f,probes}=chapterFixture();
- const items=[5,6,7].map(episode=>({season:1,episode,url:`https://host/${episode}.m3u8?sign=a%2Fb`,segments:sampleSegments}));
+ const items=[5,6,7].map(episode=>({season:1,episode,url:`https://host/${episode}.m3u8?sign=a%2Fb`,segments:sampleSegments,timeline:{hash:'episode-'+episode,time:17}}));
+ const reads=[];
+ f.L.Timeline={view(hash){reads.push(hash);return {time:41};}};
  assert.equal(f.play({...items[1],playlist:items}),true);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(probes(),1);
  const args=f.calls[0][1];
  const chapter=args.find(arg=>arg.startsWith('--chapters-file=hex://'));
  const content=Buffer.from(chapter.split('://')[1],'hex').toString('ascii');
- assert.deepEqual(args.slice(-6),[items[0].url,'--{',chapter,items[1].url,'--}',items[2].url]);
+ assert.deepEqual(args.slice(-7),[items[0].url,'--{',chapter,'--start=41',items[1].url,'--}',items[2].url]);
+ assert.deepEqual(reads,['episode-6']);
  assert.ok(args.includes('--playlist-start=1'));
  assert.deepEqual([...content.matchAll(/START=(\d+)\nEND=\d+\ntitle=(\w+)/g)].map(([,start,title])=>[Number(start),title]),
   [[0,'Opening'],[118000,'Episode'],[1560000,'Credits'],[1668000,'Episode']]);
