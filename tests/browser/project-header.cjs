@@ -6,12 +6,15 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    const url=route.request().url();
    if(url.includes('missing') || url.includes('unreadable') && route.request().headers().origin)return route.abort();
    const fill=url.includes('dark') || url.includes('unreadable')?'#101010':url.includes('white')?'#ffffff':'#d83d39';
-   return route.fulfill({contentType:'image/svg+xml',headers:url.includes('unreadable')?{}:{'access-control-allow-origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect x="10" y="10" width="380" height="180" fill="'+fill+'"/></svg>'});
+   const panel=/embedded|only-original/.test(url)?'<rect width="400" height="200" fill="#ddd"/>':'';
+   const mark=/embedded|same-mark|only-original|another-mark/.test(url)?'<rect x="85" y="55" width="230" height="90" rx="14" fill="'+(url.includes('another-mark')?'#1188dd':fill)+'"/>':'<rect x="10" y="10" width="380" height="180" fill="'+fill+'"/>';
+   return route.fulfill({contentType:'image/svg+xml',headers:url.includes('unreadable')?{}:{'access-control-allow-origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200">'+panel+mark+'</svg>'});
   });
   await page.evaluate(()=>{const L=Lampa;L.Params.init();L.Layer.init();L.DeviceInput.init();L.Controller.observe();L.Keypad.init();L.Keypad.enable();Navigator.follow('focus',e=>L.Controller.focus(e.elem));window.qaRequests=[];L.TMDB.image=path=>'http://project-assets.test'+path;
    L.Api.sources.tmdb.get=(url,p,ok,fail)=>{qaRequests.push(url);const id=Number(url.match(/(?:person|company|network)\/(\d+)/)?.[1] || new URLSearchParams(url.split('?')[1]).get('with_companies') || 213);
     if(/^person\/\d+$/.test(url))return setTimeout(()=>ok({name:'Актёр '+id,profile_path:id===74?'/missing.jpg':'/portrait.jpg'}),0);
-    if(/^(company|network)\/\d+$/.test(url))return setTimeout(()=>ok({name:id===213?'Netflix':id===78?'Очень длинное название студии для проверки переноса имени на небольшом экране':'Студия '+id,logo_path:({74:'/missing.png',75:'/dark.png',76:'/white.png',77:'/unreadable.png'})[id] || '/logo.png'}),0);
+    if(/^(company|network)\/\d+\/images$/.test(url))return setTimeout(()=>ok({id,logos:id===79?[{file_path:'/another-mark.png'},{file_path:'/same-mark.png'}]:[{file_path:'/another-mark.png'}]}),0);
+    if(/^(company|network)\/\d+$/.test(url))return setTimeout(()=>ok({name:id===213?'Netflix':id===78?'Очень длинное название студии для проверки переноса имени на небольшом экране':'Студия '+id,logo_path:({74:'/missing.png',75:'/dark.png',76:'/white.png',77:'/unreadable.png',79:'/embedded.png',80:'/only-original.png'})[id] || '/logo.png'}),0);
     const tv=url.includes('tv_credits') || url.startsWith('discover/tv'),empty=id===71&&!tv || id===72;
     const cards=empty?[]:Array.from({length:20},(_,i)=>({id:i+1,title:'Фильм '+i,name:'Сериал '+i,popularity:20-i,poster_path:'/poster.jpg',release_date:'2025-01-01',first_air_date:'2025-01-01'}));setTimeout(()=>ok(url.includes('_credits')?{cast:cards,crew:[]}:{results:cards,page:p.page || 1,total_pages:9}),0);
    };
@@ -59,8 +62,17 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    const art=await page.locator('.activity--active .minimal-project-art').evaluate(node=>({white:node.classList.contains('pt-studio-white'),filter:getComputedStyle(node).filter,background:getComputedStyle(node).backgroundColor}));
    assert.equal(art.white,id===75,'Only a dark monochrome logo becomes white');
    if(id===75)assert.match(art.filter,/brightness\(0\).*invert\(1\)/);
-   if(id===77)assert.notEqual(art.background,'rgba(0, 0, 0, 0)','Unreadable CORS images keep a light backing');
+   if(id===77)assert.equal(art.background,'rgba(0, 0, 0, 0)','Unavailable CORS never paints a rectangle behind a valid logo');
    assert.ok(await page.locator('.activity--active .minimal-project-header').evaluate(node=>{const r=node.getBoundingClientRect(),title=node.querySelector('.minimal-project-title').getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && title.right<=innerWidth+1;}),'Long names and logos fit the screen');
+  }
+  for(const [id,want] of [[79,'/same-mark.png'],[80,'/only-original.png']]){
+   await page.evaluate(id=>Lampa.Activity.push({component:'company',id,source:'tmdb'}),id);
+   const image=page.locator('.activity--active .minimal-project-art:not([hidden])');
+   await image.waitFor();
+   await page.waitForFunction(id=>qaRequests.includes('company/'+id+'/images'),id);
+   await page.waitForFunction(want=>document.querySelector('.activity--active .minimal-project-art')?.currentSrc.endsWith(want),want);
+   if(id===80){await page.waitForTimeout(100);assert.ok((await image.getAttribute('src')).endsWith(want));}
+   assert.equal(await image.evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)');
   }
   for(const component of ['actor','company']){await page.evaluate(component=>Lampa.Activity.push({component,id:74,source:'tmdb'}),component);await page.waitForSelector('.activity--active .card');await page.waitForFunction(()=>document.querySelector('.activity--active .minimal-project-art')?.complete);assert.equal(await page.locator('.activity--active .minimal-project-title').isVisible(),true);assert.equal(await page.locator('.activity--active .minimal-project-art').isVisible(),false);}
   await page.evaluate(()=>Lampa.Activity.push({component:'actor',id:72,source:'tmdb'}));await page.waitForFunction(()=>Lampa.Activity.active().id===72 && Lampa.Activity.active().minimal_project_type==='tv');await page.waitForSelector('.activity--active .empty');assert.equal(await page.evaluate(()=>qaRequests.filter(url=>/^person\/72\/(movie|tv)_credits$/.test(url)).length),2,'Both empty media types stop after one fallback');

@@ -148,9 +148,6 @@ body.lampa_view[data-lampa-theme="minimal"] :is(.settings-folder,.settings-param
 body.lampa_view[data-lampa-theme="minimal"][data-pt-dark-tint] :is(.minimal-detail-facts,.minimal-detail-side-panels>.minimal-detail-screenshots,.minimal-comments-native) {background-color:var(--pt-panel)}
 body.lampa_view.pt-theme-glass .settings-param[data-name="lampa_view_dark_background"] {display:none!important}
 body.lampa_view .pt-dark-color-swatch {display:block;width:1.55em;height:1.55em;border-radius:.45em;background:var(--pt-swatch);border:1px solid #ffffff73;box-sizing:border-box}
-body.lampa_view .pt-dark-color-picker {display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.6em 0;color:var(--pt-text)}
-body.lampa_view .pt-dark-color-picker input {flex:none;min-width:44px;min-height:44px;border:1px solid var(--pt-shell-border);border-radius:.5em;background:var(--pt-shell-surface);cursor:pointer}
-body.lampa_view .pt-dark-color-picker input:focus-visible {outline:2px solid var(--pt-accent-focus);outline-offset:3px}
 /* Lift the artwork and fade the halo over 220ms. Keep the native
    hit box stable and let Lampa own its existing playback/history markers. */
 body.lampa_view[data-lampa-theme] .card .card__view,

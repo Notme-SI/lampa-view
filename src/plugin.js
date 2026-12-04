@@ -487,7 +487,7 @@ if (!ROOT.LampaView) {
         item={...card,media_type:kind,source:card.source || 'tmdb'};
         title.text(card.title || card.name);
         const token=++logoToken;
-        selectedStudio=null;studio.off('load error').addClass('pt-hidden').removeClass('selector').removeAttr('src alt title role tabindex aria-label');
+        selectedStudio=null;studio.off('load error').addClass('pt-hidden').removeClass('selector').removeAttr('src alt title role tabindex aria-label data-pt-studio-variant');
         logo.off('load error').addClass('pt-hidden').removeClass('pt-hero__logo--translated').removeAttr('src');title.removeClass('pt-hidden pt-hero__title--translation');
         let brandingStarted=false;
         function branding(){
@@ -505,7 +505,7 @@ if (!ROOT.LampaView) {
          const renderStudio=value=>{
           if(token!==logoToken || !value)return;
           selectedStudio=value;studioLink();
-          studio.attr({alt:value.name,title:value.name}).on('load',()=>{if(token===logoToken){studio.removeClass('pt-hidden');studioContrast(studio[0]);}})
+          studio.attr({alt:value.name,title:value.name}).on('load',()=>{if(token===logoToken){studio.removeClass('pt-hidden');studioContrast(studio[0],L,value);}})
             .on('error',()=>{if(token===logoToken)studio.addClass('pt-hidden');}).attr('src',value.url);
           if(prepared)studio.removeClass('pt-hidden');
         };

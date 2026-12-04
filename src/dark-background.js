@@ -12,7 +12,6 @@ const choices={
  burgundy:['Бордовый','#3e222a'],
  custom:['Свой цвет',''],
 };
-const remoteColors=['#407abb','#35a6b0','#25986b','#78a530','#d5a348','#d06447','#ab4772','#8c68ca'];
 const fields=['canvas','halo','surface','raised'];
 const title=()=>t('Оттенок фона');
 const color=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value.trim())?value.trim().toLowerCase():'';
@@ -51,21 +50,15 @@ export function darkBackgroundSetting(L){
  }
  function openColor(back){
   const {custom}=stored(L);
-  const value=custom || defaultColor;
-  if(document.body.classList.contains('pt-tv')){
-   L.Select.show({title:t('Свой цвет'),onBack:back,items:remoteColors.map(hex=>({
-    title:hex.toUpperCase(),template:'selectbox_icon',icon:swatch(hex),selected:hex===value,
-    onSelect:()=>{save('custom',hex);back();},
-   }))});
-   return;
-  }
-  const label=document.createElement('label'),name=document.createElement('span'),input=document.createElement('input');
-  label.className='pt-dark-color-picker';name.textContent=t('Выбрать цвет');
-  input.type='color';input.value=value;input.setAttribute('aria-label',name.textContent);
-  label.appendChild(name);label.appendChild(input);
-  const close=()=>{L.Modal.close();back();};
-  L.Modal.open({title:t('Свой цвет'),size:'medium',html:window.jQuery(label),onBack:close,
-   buttons:[{name:t('Сохранить'),onSelect:()=>{const hex=color(input.value);if(hex)save('custom',hex);close();}}]});
+  const tv=document.body.classList.contains('pt-tv');
+  const layout=tv?{default:['# 0 1 2 3 4 5 6 7 8 9','A B C D E F {BKSP} {ENTER}']}:undefined;
+  L.Input.edit({name:colorKey,title:t('Свой цвет')+' · #RRGGBB',value:(custom || defaultColor).toUpperCase(),
+   keyboard:tv?'lampa':'simple',layout,free:true,nosave:true,nomic:true,onCancel:back},value=>{
+   const hex=color(value);
+   if(hex)save('custom',hex);
+   else L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));
+   back();
+  });
  }
  L.SettingsApi.addParam({
   component:'lampa_view',param:{name:tintKey,type:'button',default:'black'},

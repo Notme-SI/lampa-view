@@ -72,6 +72,7 @@ function episodeCounts(card){
   counts.textContent='';
   for(const [forms,count] of [[['%s сезон','%s сезона','%s сезонов'],seasonCount],[['%s серия','%s серии','%s серий'],episodes]]){
    if(!count)continue;
+   if(counts.childElementCount)counts.append(' · ');
    const cell=document.createElement('span');cell.textContent=pluralSource(forms,count);counts.appendChild(cell);
   }
  };
@@ -448,7 +449,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   const existing=metaHead.querySelector('.minimal-detail-studio');if(existing){linkStudio(existing);return;}
   const icon=document.createElement('img');icon.className='minimal-detail-studio';icon.alt=studio.name || '';icon.title=studio.name || '';icon.decoding='async';icon.hidden=true;
   linkStudio(icon);
-  icon.onload=()=>{if(icon.isConnected){icon.hidden=false;studioContrast(icon);metaHead.classList.remove('hide');if(icon.dataset.studioId && L.Controller && L.Controller.enabled().name==='full_start')L.Controller.collectionAppend(window.jQuery(icon));}};
+  icon.onload=()=>{if(icon.isConnected){icon.hidden=false;studioContrast(icon,L,studio);metaHead.classList.remove('hide');if(icon.dataset.studioId && L.Controller && L.Controller.enabled().name==='full_start')L.Controller.collectionAppend(window.jQuery(icon));}};
   icon.onerror=()=>icon.remove();metaHead.prepend(icon);icon.src=L.TMDB.image('/t/p/w300'+studio.path,{preserveSize:true});
  }
  // Give the studio an explicit path from the action column. Spatial

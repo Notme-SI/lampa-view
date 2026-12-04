@@ -14,6 +14,30 @@ async function seed(page){
  await page.evaluate(()=>{
   const L=Lampa;
   L.Params.init();L.Layer.init();L.DeviceInput.init();L.Controller.observe();L.Keypad.init();L.Keypad.enable();
+  window.tintNotices=[];
+  const notify=L.Noty.show;
+  L.Noty.show=function(message){window.tintNotices.push(message);return notify.apply(this,arguments);};
+  if(document.body.classList.contains('pt-tv') || L.Storage.get('lampa_view_layout')==='tv'){
+   // The isolated native host fixtures omit the SimpleKeyboard renderer. Keep
+   // Lampa's own focus and key events and supply only the renderer interface.
+   window.SimpleKeyboard={default:function(options){
+    const root=document.querySelector('.settings-input .simple-keyboard');let value='';
+    for(const line of options.layout.default){
+     const row=document.createElement('div');row.className='hg-row';root.appendChild(row);
+     for(const key of line.split(' ')){
+      const element=document.createElement('div');element.className='hg-button';element.dataset.skbtn=key;element.textContent=key;row.appendChild(element);
+     }
+    }
+    this.setInput=text=>{value=text || '';};this.getInput=()=>value;
+    this.destroy=()=>{};this.setOptions=()=>{};
+    this.handleButtonClicked=key=>{
+     options.onKeyPress(key);
+     if(key==='{ENTER}')return;
+     value=key==='{BKSP}'?value.slice(0,-1):value+key;
+     options.onChange(value);
+    };
+   }};
+  }
   Navigator.follow('focus',event=>L.Controller.focus(event.elem));
   L.Storage.set('lampa_view_hero',false);L.Storage.set('lampa_view_artwork_tint','0');
   L.Api.main=(params,ok)=>ok([{title:'Сейчас смотрят',url:'qa/0',results:Array.from({length:8},(_,index)=>({
@@ -65,6 +89,26 @@ async function choose(page,label){
  await item.evaluate(node=>window.jQuery(node).trigger('hover:enter'));
 }
 
+async function setTvHex(page,hex){
+ const keyboard=page.locator('.settings-input .simple-keyboard');
+ const keys=keyboard.locator('.hg-button');
+ assert.deepEqual(await keys.evaluateAll(nodes=>nodes.map(node=>node.dataset.skbtn)),[...`#0123456789ABCDEF`,'{BKSP}','{ENTER}']);
+ async function press(key){
+  await keyboard.locator(`[data-skbtn="${key}"]`).evaluate(node=>Lampa.Controller.collectionFocus(jQuery(node),jQuery(node.closest('.simple-keyboard'))));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(110);
+ }
+ const initial=(await page.locator('.settings-input__input').textContent()).trim();
+ for(const char of initial)await press('{BKSP}');
+ for(const char of hex)await press(char);
+ assert.equal((await page.locator('.settings-input__input').textContent()).trim(),hex);
+}
+
+async function submitHex(page,mode,value){
+ if(mode==='tv')await setTvHex(page,value);
+ else await page.locator('.settings-input .simple-keyboard-input').fill(value);
+}
+
 async function detail(page){
  await page.evaluate(()=>{
   const L=Lampa,movie={id:41,source:'tmdb',media_type:'tv',name:'Вечерний сеанс',original_name:'Evening Show',
@@ -106,27 +150,38 @@ async function run(browser,engine,mode){
    palette.push((await measure(page)).body);
   }
   assert.equal(new Set(palette).size,4);
+  const previous=await page.evaluate(tint=>Lampa.Storage.get(tint),tint);
   await openOptions(page);await choose(page,'Свой цвет');
+  await page.locator('.settings-input__title').getByText(/Свой цвет.*#RRGGBB/).waitFor();
+  await submitHex(page,mode,mode==='tv'?'#123':'#Z99999');
+  assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous);
+  await page.locator('.settings-input .simple-keyboard-buttons__enter').click();
+  await page.locator('.settings-input').waitFor({state:'detached'});
+  assert.ok(await page.evaluate(()=>window.tintNotices.includes('Введите цвет в формате #RRGGBB.')),'Invalid HEX must produce a format notice');
+  assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous);
+  await openOptions(page);await choose(page,'Свой цвет');
+  await page.locator('.settings-input .simple-keyboard-buttons__cancel').click();
+  await page.locator('.settings-input').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous);
+  await openOptions(page);await choose(page,'Свой цвет');
+  const hex=mode==='tv'?'#101722':'#FF00D0';
+  await submitHex(page,mode,hex);
+  await shot(page,engine+'-'+mode+'-hex-editor');
+  assert.equal(await page.evaluate(tint=>Lampa.Storage.get(tint),tint),previous,'Unconfirmed custom input must not apply');
   if(mode==='tv'){
-   await page.locator('.selectbox--open .selectbox__title').getByText('Свой цвет').waitFor();
-   assert.equal(await page.locator('.selectbox--open .pt-dark-color-swatch').count(),8);
-   assert.equal(await page.locator('.pt-dark-color-picker').count(),0);
-   await page.keyboard.press('ArrowDown');
-   await page.locator('.selectbox--open .selectbox-item.focus').getByText('#35A6B0').waitFor({timeout:4000});
+   await page.locator('.settings-input .simple-keyboard-buttons__enter').evaluate(node=>Lampa.Controller.collectionFocus(jQuery(node),jQuery(node.closest('.settings-input'))));
    await page.keyboard.press('Enter');
   }else{
-   const picker=page.getByLabel('Выбрать цвет');
-   await picker.waitFor({timeout:5000}).catch(async error=>{console.error(await page.evaluate(()=>({body:document.body.className,error:document.querySelector('.modal__content')?.textContent,dialog:document.querySelector('.pt-dark-color-picker')?.outerHTML})));throw error;});
-   assert.equal(await picker.getAttribute('type'),'color');
-   await picker.fill('#ff00d0');
-   await page.locator('.modal .modal__button').getByText('Сохранить').evaluate(node=>window.jQuery(node.closest('.modal__button')).trigger('hover:enter'));
+   assert.equal(await page.locator('.settings-input .simple-keyboard-input').getAttribute('type'),'text');
+   await page.locator('.settings-input .simple-keyboard-buttons__enter').click();
   }
+  await page.locator('.settings-input').waitFor({state:'detached'});
   const custom=await measure(page);
   assert.equal(custom.tint,'custom');assert.notEqual(custom.body,blue.body);assert.ok(Math.max(...custom.body.match(/\d+/g).map(Number))<=24);
-  assert.ok(await page.locator(setting).textContent().then(text=>text.includes(mode==='tv'?'#35A6B0':'#FF00D0')));
+  assert.ok(await page.locator(setting).textContent().then(text=>text.includes(hex)));
   const storedState=await context.storageState();
   const last=await page.evaluate(({tint,color})=>[Lampa.Storage.get(tint),Lampa.Storage.get(color)],{tint,color});
-  assert.deepEqual(last,['custom',mode==='tv'?'#35a6b0':'#ff00d0']);
+  assert.deepEqual(last,['custom',hex.toLowerCase()]);
   await shot(page,engine+'-'+mode+'-custom');
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','glass'));
   const glass=await measure(page);

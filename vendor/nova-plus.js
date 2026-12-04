@@ -4395,6 +4395,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function chip(key, value, extra) {
     var box = $('<div class="nova-chip selector"></div>');
     box.attr('data-nova-focus', key);
+    if (/^(?:anime-)?season:\d+$/.test(key)) box.attr({role:'button','aria-pressed':String(!!(extra && extra.active))});
     var glyph=extra && extra.icon || (key==='source'?ICON.source:key==='voice' || key==='movievoice'?ICON.voice:'');
     if(glyph)box.append($(glyph).addClass('nova-chip__glyph'));
     if (key !== 'source' && extra && extra.badge) box.append($('<span class="nova-chip__badge"></span>').text(extra.badge));
@@ -6785,6 +6786,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if (!box.length) return;
         box.toggleClass('nova-chip--active', !!item.selected);
         if (name === 'season') {
+          box.attr('aria-pressed',String(!!item.selected));
           var number = sourceSeason(item);
           box.find('.nova-chip__sub').text(wideSeasonCaption(number,box) || '\u00a0');
         } else {

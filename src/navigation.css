@@ -133,6 +133,19 @@ body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-ani
 body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab:is(.focus,:focus-visible) {
  outline:2px solid var(--pt-text)!important;outline-offset:2px;
 }
+body.lampa_view.pt-anime-home[data-lampa-theme="minimal"]:not(.pt-mobile) .activity--active .minimal-anime-controls:has(+ .pt-hero:not(.pt-hidden)) {
+ top:calc(var(--pt-header-space) + .55em);
+}
+body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab {
+ color:var(--pt-text)!important;
+}
+body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab[aria-selected="true"] {
+ color:var(--pt-accent-focus,var(--pt-text))!important;
+}
+body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab:is(.focus,:focus-visible) {
+ color:var(--pt-text)!important;
+ background:var(--pt-dark-raised,var(--pt-panel))!important;
+}
 body.lampa_view.pt-full[data-lampa-theme] .head,
 body.lampa_view.pt-home:has(.activity--active .pt-hero:not(.pt-hidden)) .head {background:transparent!important}
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > .scroll > .scroll__content,

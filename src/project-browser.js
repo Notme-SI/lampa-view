@@ -44,14 +44,15 @@ export default function projectBrowser(L){
    heading.textContent=object.minimal_studio && object.minimal_studio.name || object.minimal_project_name || object.title || t('Проекты');identity.appendChild(image);identity.appendChild(heading);controls.bar.before(header);header.appendChild(identity);header.appendChild(controls.bar);
    const update=item.scroll.update;
    item.scroll.update=function(element,center){const target=element && (element.nodeType?element:element[0]),card=target && target.closest('.card'),first=item.items[0] && item.items[0].render(true);if(target===controls.bar || card && first && card.offsetTop===first.offsetTop)return update.call(this,header,false);return update.apply(this,arguments);};
-   image.onload=()=>{if(object.minimal_projects_cancelled)return;image.hidden=false;if(!person)studioContrast(image);if(item.last)item.scroll.update(item.last);};
+   let logoPath;
+   image.onload=()=>{if(object.minimal_projects_cancelled)return;image.hidden=false;if(!person)studioContrast(image,L,{...project,path:logoPath,size:'w500'});if(item.last)item.scroll.update(item.last);};
    image.onerror=()=>{image.hidden=true;};
    const show=profile=>{
     if(object.minimal_projects_cancelled)return;
     if(profile.name){heading.textContent=profile.name;object.minimal_project_name=profile.name;}
     const path=person?profile.profile_path:profile.logo_path || profile.path;
     if(!/^\/[^\s?#]+\.(png|webp|svg|jpe?g)$/i.test(path || ''))return;
-    image.alt='';image.src=L.TMDB.image('/t/p/w500'+path,{preserveSize:true});
+    logoPath=path;image.alt='';image.src=L.TMDB.image('/t/p/w500'+path,{preserveSize:true});
    };
    const key=locale()+':'+project.kind+':'+project.id,known=object.minimal_project_profile || profiles.get(key) || object.minimal_studio || {};
    show(known);

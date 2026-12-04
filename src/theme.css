@@ -1192,10 +1192,8 @@ body.lampa_view.pt-detail-poster .minimal-detail-identity .minimal-detail-logo,b
 body.lampa_view.card--no-cover .minimal-detail-shade {display:none}
 body.lampa_view.card--no-cover .minimal-detail-header>.full-start__background {display:none!important}
 body.lampa_view .pt-studio-white {--pt-studio-tone:brightness(0) invert(1);filter:var(--pt-studio-tone)}
-/* A proxy without CORS cannot be classified safely; retain its colours. */
-body.lampa_view .pt-studio-unreadable {background:rgba(255,255,255,.7);border-radius:.15em}
-/* The detail header already outlines the logo against light and dark art. */
-body.lampa_view .minimal-detail-studio.pt-studio-unreadable {background:transparent}
+/* A proxy without CORS cannot be classified safely; keep the actual artwork. */
+body.lampa_view .pt-studio-unreadable {background:transparent}
 body.lampa_view .nova-initial-loading .nova__hero {display:none!important}
 body.lampa_view .nova-initial-loading>.nova__rows,body.lampa_view .nova-initial-loading>.nova-plus__strip,body.lampa_view .nova-initial-loading>.nova__list {display:none!important}
 body.lampa_view .nova-plus-root.nova-initial-loading {display:block!important;min-height:0!important;padding-bottom:0}
@@ -1320,7 +1318,6 @@ body.lampa_view .minimal-detail-episode-summary {
 body.lampa_view .minimal-episode-summary__head {margin-bottom:.15em}
 body.lampa_view .minimal-episode-summary__head h3 {margin:0;font-size:1.16em}
 body.lampa_view .minimal-detail-identity>.minimal-detail-episode-summary {width:100%;margin-top:.65em}
-body.lampa_view .minimal-episode-counts>span+span::before {content:' · '}
 body.lampa_view .minimal-episode-schedule,
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
  display:grid;grid-template-columns:1em minmax(0,1fr);align-items:start;gap:.4em;
