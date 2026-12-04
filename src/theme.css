@@ -661,6 +661,8 @@ body.lampa_view .pt-hero__studio.selector {cursor:pointer;border-radius:.2em}
 /* A native cast rail stays inside its grid cell at every scroll position. */
 body.lampa_view .minimal-detail-columns>.minimal-detail-cast {grid-column:1;grid-row:1;position:relative;display:flex;flex-direction:column;flex:1;min-width:0;max-width:100%;width:100%;box-sizing:border-box;overflow:hidden}
 body.lampa_view .minimal-detail-cast .items-line__body,body.lampa_view .minimal-detail-cast .scroll--horizontal {min-width:0;max-width:100%;box-sizing:border-box}
+body.lampa_view .minimal-detail-cast>.minimal-cast-native .items-line__body {-webkit-mask-image:none;mask-image:none}
+body.lampa_view .minimal-detail-cast .full-person :is(.full-person__name,.full-person__role) {min-width:0;max-width:100%;overflow-wrap:anywhere}
 body.lampa_view .minimal-detail-facts>div>span {min-width:0;overflow-wrap:anywhere}
 body.lampa_view .minimal-detail-facts>div>span:first-child {overflow-wrap:normal;word-break:normal}
 body.lampa_view.pt-tv .minimal-cast-native .full-person {width:var(--minimal-person-width,7em);flex-basis:var(--minimal-person-width,7em)}

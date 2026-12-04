@@ -76,6 +76,28 @@ async function run(engine, browser, mode) {
    materials.push(await page.evaluate(()=>({scene:document.body.getAttribute('data-pt-scene'),rgb:document.body.style.getPropertyValue('--pt-material-rgb'),strength:Number(document.body.style.getPropertyValue('--pt-scene-strength'))})));
   }
   assert.equal(materials[0].scene,null);assert.equal(materials[0].rgb,'');assert.ok(materials[2].strength>materials[1].strength);assert.notEqual(materials[2].rgb,materials[1].rgb);await expectColor(0);
+  await page.evaluate(()=>{
+   Lampa.Storage.set('lampa_view_theme','minimal');
+   Lampa.Storage.set('lampa_view_dark_background_color','#FF00D0');
+   Lampa.Storage.set('lampa_view_dark_background','custom');
+   Lampa.Storage.set('lampa_view_artwork_tint','0');
+  });
+  await page.waitForFunction(()=>!document.body.hasAttribute('data-pt-scene') && document.body.dataset.ptDarkTint==='custom');
+  const seam = await page.locator('.activity--active .pt-hero').evaluate(hero=>{
+   const {right,bottom,width}=hero.getBoundingClientRect();
+   const x=(right-width*.1)/innerWidth;
+   return [[x,(bottom-2)/innerHeight],[x,(bottom+2)/innerHeight]];
+  });
+  const [neutralAbove,neutralBelow]=await samplePixels(page,seam);
+  assert.ok(neutralAbove.every((value,index)=>Math.abs(value-neutralBelow[index])<=2),'The neutral hero blends into the chosen dark canvas: '+JSON.stringify({neutralAbove,neutralBelow}));
+  await page.evaluate(()=>Lampa.Storage.set('lampa_view_artwork_tint','25'));
+  await expectColor(0);
+  await page.evaluate(()=>{
+   Lampa.Storage.set('lampa_view_dark_background','black');
+   Lampa.Storage.set('lampa_view_theme','glass');
+   Lampa.Storage.set('lampa_view_artwork_tint','50');
+  });
+  await expectColor(0);
   const proxy='http://proxy.example.invalid/t/p/original/tint-test.jpg';
   const thumbnail='https://image.tmdb.org/t/p/w300/tint-test.jpg';
   const sample={contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="blue"/></svg>'};
