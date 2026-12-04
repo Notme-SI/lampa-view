@@ -1,14 +1,23 @@
 import {text as lampaViewText} from './i18n.js';
 import flag from './storage-flag.js';
-const GROUPS=[['appearance','Оформление','Тема, цвет, баннеры и масштаб интерфейса.'],['catalogue','Каталог и поиск','Подборки главной, подсказки поиска и фильтры каталогов.'],['playback','Воспроизведение','Онлайн-источники, качество видео и экран серий.'],['languages','Языки и субтитры','Приоритет языков, озвучки и автоматические субтитры.'],['parser','Торренты и поиск релизов','Поиск названий и определение качества раздач.'],['services','Источники данных','Дополнительные каталоги, сведения о сериях и кадры.'],['server','Подключение','Адрес сервера онлайн-источников.'],['cache','Хранилище','Очистка поисковых запросов и кеша без удаления просмотров.']];
+const PAGES=[
+ ['look','Оформление',[['colors','Тема и цвета'],['interface','Интерфейс'],['scale','Масштаб']]],
+ ['library','Главная, карточки и поиск',[['artwork','Главная и карточки'],['catalogue','Каталог и поиск']]],
+ ['watch','Воспроизведение',[['playback','Онлайн-просмотр'],['languages','Языки и субтитры']]],
+ ['connections','Источники и торренты',[['connections','Подключение и данные'],['parser','Торренты и поиск релизов']]],
+ ['cache','Хранилище',[['cache']]],
+];
+const COLOR_SETTINGS=['lampa_view_theme','lampa_view_glass_tone','lampa_view_dark_background','lampa_view_dark_surface','lampa_view_dark_accent','lampa_view_artwork_tint'];
+const ARTWORK_SETTINGS=['lampa_view_card_motion','lampa_view_hero','lampa_view_detail_art','card_interfice_cover','minimal_banner_quality'];
 const ORDER={
- appearance:['lampa_view_theme','lampa_view_dark_background','lampa_view_dark_accent','lampa_view_artwork_tint','lampa_view_card_motion','lampa_view_layout','menu_always','lampa_view_hero','lampa_view_detail_art','card_interfice_cover','minimal_banner_quality'],
+ appearance:[...COLOR_SETTINGS,'lampa_view_layout','menu_always',...ARTWORK_SETTINGS],
  catalogue:['minimal_rows','minimal_anime_catalogue','kino_suggest_status','kino_suggest_min_chars','minimal_catalogue_filters_reset'],
  playback:['minimal_online_sources','nova_plus_enabled','nova_plus_quality','nova_plus_auto_switch','nova_plus_probe','nova_plus_meta','nova_plus_source_pos','minimal_aninet_experiment','minimal_aninet_hide_native_comments'],
  languages:['alc_auto_langs','alc_auto_visible_languages','alc_auto_fav_btn','alc_auto_studios_btn','alc_auto_autosubs'],
  parser:['mpv_plus_anime_search','minimal_quality_fallback'],
  services:['minimal_kinoapi','minimal_trakt_client_id'],
- server:['alc_auto_server'],cache:['minimal_clear_search_history','minimal_clear_ratings','minimal_clear_quality']
+ server:['alc_auto_server'],cache:['minimal_clear_search_history','minimal_clear_ratings','minimal_clear_quality'],
+ scale:['lampa_view_text_scale','lampa_view_cards_scale','lampa_view_controls_scale','lampa_view_scale_reset'],
 };
 const LABELS={
  nova_plus_enabled:['Экран онлайн-просмотра','Показывать единый экран выбора источника, сезона и озвучки. При выключении используется экран самого источника.'],
@@ -39,13 +48,30 @@ function groupOf(d){
  if(/^mpv_plus_/.test(n))return 'parser';
  return 'playback';
 }
+function sectionOf(d){
+ const name=d.param.name,group=groupOf(d);
+ if(group==='appearance'){
+  if(COLOR_SETTINGS.includes(name))return 'colors';
+  if(ARTWORK_SETTINGS.includes(name))return 'artwork';
+  if(ORDER.scale.includes(name))return 'scale';
+  return 'interface';
+ }
+ if(group==='server' || group==='services')return 'connections';
+ return group;
+}
+const prefix='minimal_settings_',scaleId=prefix+'scale';
+const pageRoutes=new Map(PAGES.map(page=>[prefix+page[0],page]));
+const ids=new Set([...Object.keys(ORDER).map(id=>prefix+id),...pageRoutes.keys()]);
+const owner={appearance:'look',scale:'look',catalogue:'library',playback:'watch',languages:'watch',parser:'connections',server:'connections',services:'connections'};
+
 export default function unifiedSettings(api,L,version=''){
  if(!api || !api.getParam || !api.allComponents)return;
  const get=api.getParam,all=api.allComponents;
- const prefix='minimal_settings_',scaleId=prefix+'scale',ids=GROUPS.map(g=>prefix+g[0]).concat(scaleId);
- const isScale=d=>/^lampa_view_(text_scale|cards_scale|controls_scale|scale_reset)$/.test(d.param.name);
- if(api.addComponent)api.addComponent({component:scaleId,name:lampaViewText('Масштаб'),icon:''});
- GROUPS.forEach(([id,name])=>{if(api.addComponent)api.addComponent({component:prefix+id,name,icon:''});});
+ const isScale=d=>ORDER.scale.includes(d.param.name);
+ if(api.addComponent)for(const id of ids){
+  const key=id.slice(prefix.length),page=pageRoutes.get(id) || pageRoutes.get(prefix+owner[key]);
+  api.addComponent({component:id,name:lampaViewText(key==='scale'?'Масштаб':page[1]),icon:''});
+ }
  function params(){
   const source=(get.call(api,'lampa_view') || []).concat(get.call(api,'mpv_plus') || [],get.call(api,'snack') || [],get.call(api,'nova_plus') || []);
   const online=flag(L,'nova_plus_enabled'),seen=new Set();
@@ -65,14 +91,29 @@ export default function unifiedSettings(api,L,version=''){
    return d.param && !['title','static'].includes(d.param.type) && !/^snack_open_/.test(n) && !/community|versions|snack_reset|telegram|donat|support|_bot/i.test(n) && !/telegram|тг.бот|телеграм|поддержать|сообщество/i.test(text);
   }).map(d=>{const label=LABELS[d.param.name],description=cleanText(d.field && d.field.description);return {...d,param:{...d.param,values:d.param && d.param.values?Object.keys(d.param.values).reduce((out,key)=>{out[key]=lampaViewText(d.param.values[key]);return out;},{}):d.param && d.param.values},field:{...d.field,name:label?lampaViewText(label[0]):d.param.name==='alc_auto_server'?lampaViewText('Сервер онлайн-источников'):lampaViewText(cleanText(d.field && d.field.name)?.replace(/\s*[›»]\s*$/,'')),description:label?lampaViewText(label[1]):lampaViewText(description)}};});
  }
- function open(id){if(L && L.Settings)L.Settings.create(id,{onBack:()=>L.Settings.create('lampa_view')});}
+ function ordered(rows,order){
+  const rank=d=>{const i=order.indexOf(d.param.name);return i<0?order.length:i;};
+  return rows.sort((a,b)=>rank(a)-rank(b) || String(a.param.name).localeCompare(String(b.param.name)));
+ }
+ const open=id=>L?.Settings?.create(id);
  api.getParam=function(name){
-  if(name==='lampa_view'){const available=params();const info={component:'lampa_view',param:{name:'lampa_view_version',type:'static'},field:{name:lampaViewText('Версия {0}',[version])},onRender:item=>item.removeClass('selector').attr('data-name','lampa_view_version')};return GROUPS.filter(([id])=>available.some(d=>groupOf(d)===id)).map(([id,title,description])=>({component:'lampa_view',param:{name:prefix+'open_'+id,type:'button'},field:{name:lampaViewText(title),description:lampaViewText(description)},onChange:()=>open(prefix+id)})).concat(info);}
+  if(name==='lampa_view'){
+   const available=new Set(params().map(sectionOf));
+   const info={component:name,param:{name:'lampa_view_version',type:'static'},field:{name:lampaViewText('Версия {0}',[version])},onRender:item=>item.removeClass('selector').attr('data-name','lampa_view_version')};
+   return PAGES.filter(([, ,sections])=>sections.some(([key])=>available.has(key))).map(([id,title])=>({component:name,param:{name:prefix+'open_'+id,type:'button'},field:{name:lampaViewText(title)},onChange:()=>open(prefix+id)})).concat(info);
+  }
+  if(pageRoutes.has(name)){
+   const available=params();
+   const page=pageRoutes.get(name);
+   return page[2].flatMap(([section,label])=>{
+    const order=section==='connections'?[...ORDER.server,...ORDER.services]:ORDER[section] || ORDER.appearance;
+    const rows=ordered(available.filter(d=>sectionOf(d)===section),order).map(d=>({...d,component:name}));
+    return label && rows.length?[{component:name,param:{name:prefix+'section_'+section,type:'title'},field:{name:lampaViewText(label)}},...rows]:rows;
+   });
+  }
   if(name===scaleId)return params().filter(isScale).map(d=>({...d,component:name}));
-  if(ids.includes(name)){
-   const rows=params().filter(d=>prefix+groupOf(d)===name && !isScale(d)).map(d=>({...d,component:name}));
-   const order=ORDER[name.slice(prefix.length)] || [],rank=d=>{const i=order.indexOf(d.param.name);return i<0?order.length:i;};
-   rows.sort((a,b)=>rank(a)-rank(b) || String(a.param.name).localeCompare(String(b.param.name)));
+  if(ids.has(name)){
+   const rows=ordered(params().filter(d=>prefix+groupOf(d)===name && !isScale(d)),ORDER[name.slice(prefix.length)]).map(d=>({...d,component:name}));
    if(name===prefix+'appearance' && params().some(isScale)){
     const at=rows.findIndex(d=>d.param.name==='lampa_view_layout');
     rows.splice(at<0?0:at+1,0,{component:name,param:{name:prefix+'open_scale',type:'button'},field:{name:lampaViewText('Масштаб'),description:lampaViewText('Текст, кнопки и карточки · 80–200%')},onChange:()=>open(scaleId)});
@@ -83,16 +124,27 @@ export default function unifiedSettings(api,L,version=''){
  };
  api.allComponents=function(){
   const entries=all.apply(this,arguments),out={};
-  Object.keys(entries).forEach(key=>{if(key!=='mpv_plus' && key!=='nova_plus' && !/^snack(?:_|$)/.test(key) && !ids.includes(key))out[key]=key==='lampa_view'?{...entries[key],name:'L A M P A'}:entries[key];});
+  Object.keys(entries).forEach(key=>{if(key!=='mpv_plus' && key!=='nova_plus' && !/^snack(?:_|$)/.test(key) && !ids.has(key))out[key]=key==='lampa_view'?{...entries[key],name:'L A M P A'}:entries[key];});
   return out;
  };
  if(L && L.Settings && L.Settings.create){
-  if(L.Settings.listener)L.Settings.listener.follow('open',event=>{if(event && (event.name==='lampa_view' || ids.includes(event.name)) && event.body){const node=event.body.nodeType?event.body:event.body[0];if(node)node.classList.add('minimal-settings');}});
+  if(L.Settings.listener)L.Settings.listener.follow('open',event=>{
+   const node=event?.body?.nodeType?event.body:event?.body?.[0];
+   if(node && (event.name==='lampa_view' || ids.has(event.name)))node.classList.add('minimal-settings');
+   if(node && event.name==='lampa_view')node.classList.add('pt-plugin-settings-home');
+  });
   const create=L.Settings.create;
   L.Settings.create=function(name,options){
    const aliases={snack:'lampa_view',mpv_plus:prefix+'parser',snack_watch:prefix+'playback',snack_langs:prefix+'languages',snack_server:prefix+'server',snack_cards:prefix+'catalogue',snack_feed:prefix+'catalogue',snack_subs:prefix+'catalogue'};
    aliases.nova_plus=prefix+'playback';const target=aliases[name] || name;
-   if(ids.includes(target))options={...options,onBack:()=>L.Settings.create(target===scaleId?prefix+'appearance':'lampa_view')};
+   if(ids.has(target) && !options?.onBack){
+    const key=target.slice(prefix.length),page=owner[key] || key;
+    options={...options,onBack:()=>{
+     if(target===scaleId){L.Settings.create(prefix+'appearance');return;}
+     const last_index=api.getParam('lampa_view').findIndex(row=>row.param.name===prefix+'open_'+page);
+     L.Settings.create('lampa_view',{last_index});
+    }};
+   }
    return create.call(this,target,options);
   };
  }

@@ -1,13 +1,20 @@
 import GLASS from './glass.css';
 import MATERIAL from './material.css';
 import iosChrome from './ios-chrome.js';
-import {colorSettingValue,installDarkBackground} from './dark-background.js';
+import {colorSettingValue,installDarkBackground,relativeLuminance} from './dark-background.js';
 import {text as t} from './i18n.js';
 const accentKey='lampa_view_dark_accent',defaultAccent='#d8c39a';
 const cardMotionKey='lampa_view_card_motion';
+const glassToneKey='lampa_view_glass_tone';
 export const cardMotionValue=value=>['on','off','system'].includes(value)?value:'on';
 export function cardMotionSetting(L){
  L.SettingsApi.addParam({component:'lampa_view',param:{name:cardMotionKey,type:'select',values:{on:t('Включена'),system:t('По системе'),off:t('Выключена')},default:'on'},field:{name:t('Анимация карточек'),description:t('Плавный подъём и свечение при выборе. «По системе» учитывает уменьшение движения на устройстве.') }});
+}
+
+export function glassToneSetting(L){
+ L.SettingsApi.addParam({component:'lampa_view',param:{name:glassToneKey,type:'select',values:{dark:t('Тёмное'),light:t('Светлое')},default:'dark'},
+  field:{name:t('Цвет стекла'),description:t('Тёмная или светлая полупрозрачная подложка.') },
+ });
 }
 
 function normalizeAccent(value){
@@ -22,8 +29,7 @@ function applyDarkAccent(L){
  const style=document.body.style,accent=darkAccent(L),custom=accent!==defaultAccent;
  document.body.classList.toggle('pt-custom-accent',custom);
  const rgb=accent.slice(1).match(/../g).map(channel=>parseInt(channel,16));
- const linear=rgb.map(value=>{const channel=value/255;return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;});
- const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+ const luminance=relativeLuminance(rgb);
  const selection=rgb.map(channel=>Math.round(20+.13*channel)).join(',');
  const focus=rgb.map(channel=>Math.round(channel+.12*(255-channel))).join(',');
  const overrides={
@@ -76,6 +82,8 @@ export default function appearance(L){
   const stored=L.Storage.get('lampa_view_theme','minimal'),value=themeValue(stored),active=value==='glass' && enabled;
   if(stored==='apple')L.Storage.set('lampa_view_theme','glass');
   document.body.classList.remove('pt-theme-apple','pt-native-glass');document.body.classList.toggle('pt-theme-glass',active);document.body.dataset.lampaTheme=value;
+  if(active && L.Storage.get(glassToneKey,'dark')==='light')document.body.dataset.ptGlassTint='light';
+  else delete document.body.dataset.ptGlassTint;
   updateBackground();
   // The selected plugin theme owns the material. Restore the host preference
   // when disabled, without ever overwriting its saved settings.
@@ -92,6 +100,6 @@ export default function appearance(L){
   updateChrome();
   document.dispatchEvent(new Event('minimal:interface-size'));document.dispatchEvent(new Event('minimal:hero-layout'));
  }
- applyDarkAccent(L);update();if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name===accentKey)applyDarkAccent(L);if(['lampa_view_theme','lampa_view_enabled','glass_style','glass_opacity',cardMotionKey].includes(event.name))update();});
+ applyDarkAccent(L);update();if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name===accentKey)applyDarkAccent(L);if(['lampa_view_theme','lampa_view_enabled','glass_style','glass_opacity',cardMotionKey,glassToneKey].includes(event.name))update();});
  return {update,chromePalette(color){if(color!==artworkColor){artworkColor=color;updateChrome();}}};
 }

@@ -184,6 +184,12 @@ body.lampa_view .minimal-settings .settings-param {padding:1em;border-radius:.6e
 body.lampa_view .minimal-settings .settings-param__name {font-size:1em;font-weight:500}
 body.lampa_view .minimal-settings .settings-param__descr {max-width:42em;margin-top:.35em;line-height:1.5}
 body.lampa_view .minimal-settings .settings-param__value {font-size:.95em;line-height:1.4}
+body.lampa_view .minimal-settings .settings-param {box-sizing:border-box;min-height:44px;padding:.65em 1em}
+body.lampa_view .minimal-settings .settings-param__descr {margin-top:.25em}
+body.lampa_view .minimal-settings .settings-param-title {margin:1em 1em .3em;font-size:.95em;font-weight:650;color:var(--pt-text)}
+body.lampa_view .pt-plugin-settings-home .settings-param.selector {display:flex;align-items:center;justify-content:space-between;gap:.7em}
+body.lampa_view .pt-plugin-settings-home .settings-param.selector::after {content:"";flex:none;width:.42em;height:.42em;margin-inline-end:.12em;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);opacity:.7}
+body.lampa_view.pt-rtl .pt-plugin-settings-home .settings-param.selector::after {transform:rotate(-135deg)}
 body.lampa_view .settings-param.focus,body.lampa_view .selectbox-item.focus,body.lampa_view .settings-folder.focus {background:var(--pt-high)!important;color:white;box-shadow:inset 3px 0 var(--pt-accent)}
 body.lampa_view .settings-param__value {color:var(--pt-accent)}
 body.lampa_view .selectbox-item {border-radius:.45em;font-size:.9em}

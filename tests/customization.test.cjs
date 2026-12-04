@@ -50,9 +50,9 @@ test('settings groups hide promotion and preserve option keys, callbacks and cle
  const params={lampa_view:[{param:{name:'lampa_view_theme',type:'select'},field:{name:'Тема'}}],mpv_plus:[{param:{name:'mpv_plus_search',type:'trigger'},field:{name:'Названия раздач'}}],snack:[{param:{name:'alc_auto_community',type:'static'},field:{name:'Telegram',description:'https://t.me/example'}},{param:{name:'snack_open_watch',type:'button'}},{param:{name:'alc_auto_langs',type:'input'},snack_g:'langs',field:{name:'Языки',description:'Настройки Закуси'}},{param:{name:'alc_auto_server',type:'input'},snack_g:'server',field:{name:'Сервер'}}]};
  const components={lampa_view:{name:'L A M P A'},snack:{},mpv_plus:{}},opened=[];const api={getParam:k=>params[k],allComponents:()=>components,addComponent:d=>components[d.component]=d};
  mod('settings').default(api,{Settings:{create:name=>opened.push(name)}});
- assert.deepEqual(Object.keys(api.allComponents()),['lampa_view']);assert.equal(api.getParam('lampa_view').filter(p=>p.param.type==='button').length,4);assert.equal(api.getParam('minimal_settings_languages')[0].param.name,'alc_auto_langs');
- for(const group of api.getParam('lampa_view').filter(p=>p.param.type==='button'))group.onChange();assert.equal(opened.length,4);
- const visible=opened.flatMap(name=>api.getParam(name));assert.equal(visible.length,4);assert.ok(!JSON.stringify(visible).match(/t\.me|Telegram|Закус/i));
+ assert.deepEqual(Object.keys(api.allComponents()),['lampa_view']);assert.equal(api.getParam('lampa_view').filter(p=>p.param.type==='button').length,3);assert.equal(api.getParam('minimal_settings_languages')[0].param.name,'alc_auto_langs');
+ for(const group of api.getParam('lampa_view').filter(p=>p.param.type==='button'))group.onChange();assert.equal(opened.length,3);
+ const visible=opened.flatMap(name=>api.getParam(name)).filter(row=>row.param.type!=='title');assert.equal(visible.length,4);assert.ok(!JSON.stringify(visible).match(/t\.me|Telegram|Закус/i));
 });
 
 

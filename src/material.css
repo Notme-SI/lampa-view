@@ -146,33 +146,8 @@ body.lampa_view[data-lampa-theme="minimal"] :is(.app,.wrap) {background:var(--pt
 body.lampa_view[data-lampa-theme="minimal"]:not([data-pt-scene])[data-pt-dark-tint] .wrap {background-image:radial-gradient(ellipse at 68% 16%,var(--pt-dark-halo),var(--pt-bg) 73%)!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.settings-input--free,.pt-unified-input,.modal__content,.extensions,.main-search .search,.navigation-bar__body,.player-panel,.player-info) {background:var(--pt-panel)!important;box-shadow:none!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.settings-folder,.settings-param,.selectbox-item,.extensions__item,.extensions__block-add,.simple-keyboard-input,.settings-input__input):not(.focus):not(.hover) {background:var(--pt-panel)!important}
-body.lampa_view.pt-full[data-lampa-theme="minimal"] {
- --pt-detail-surface:rgba(30,30,30,.78);
- --pt-detail-edge:#ffffff24;
-}
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .head {
- --pt-shell-surface:var(--pt-detail-surface);
- --pt-shell-border:var(--pt-detail-edge);
-}
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .head {--pt-shell-surface:var(--pt-detail-surface);--pt-shell-border:var(--pt-detail-edge)}
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .activity--active :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native),
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .minimal-detail-header :is(.full-start__button,.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-quality,.full-start-new__reactions .reaction),
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .head :is(.head__menu-icon,.head__backward,.head__action:is(.open--home,.open--search,.open--settings)) {
- background-color:var(--pt-detail-surface)!important;
- background-image:none!important;
- border-color:var(--pt-detail-edge)!important;
- color:var(--pt-text)!important;
-}
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .minimal-detail-header :is(.full-start__button,.reaction):is(.focus,.hover,:focus-visible,[aria-pressed="true"],.reaction--voted),
-body.lampa_view.pt-full[data-lampa-theme="minimal"] .head :is(.head__menu-icon,.head__backward,.head__action:is(.open--home,.open--search,.open--settings)):is(.focus,.hover,:focus-visible) {
- --pt-shell-surface:linear-gradient(#ffffff25,#ffffff25),var(--pt-detail-surface);
- --pt-shell-border:#ffffff75;
- background-color:var(--pt-detail-surface)!important;
- background-image:linear-gradient(#ffffff25,#ffffff25)!important;
- border-color:#ffffff75!important;
- color:#fff!important;
-}
-body.lampa_view.pt-theme-glass .settings-param[data-name="lampa_view_dark_background"] {display:none!important}
+body.lampa_view.pt-theme-glass .settings-param:is([data-name="lampa_view_dark_background"],[data-name="lampa_view_dark_surface"]),
+body.lampa_view[data-lampa-theme="minimal"] .settings-param[data-name="lampa_view_glass_tone"] {display:none!important}
 body.lampa_view .pt-dark-color-swatch {display:block;width:1.55em;height:1.55em;border-radius:.45em;background:var(--pt-swatch);border:1px solid #ffffff73;box-sizing:border-box}
 body.lampa_view .pt-dark-color-swatch--custom {background:conic-gradient(#f06b80,#f2b252,#a6d369,#55c9bb,#6498ef,#a97ae6,#f06b80)}
 body.lampa_view .pt-color-value {display:flex;align-items:center;gap:.45em}
@@ -346,3 +321,86 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card .card__icon:not(.
 @media(prefers-reduced-transparency:reduce){body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card .card__icon:not(.icon--history){background-color:#202020!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 
 body.lampa_view.pt-touch-captions[data-lampa-theme] .card:not(.pt-card-touch) .card__view {transform:none!important;-webkit-transform:none!important;transition:none!important}
+
+/* Only surfaces that already carry a fill share the selected material. */
+body.lampa_view[data-lampa-theme="minimal"] {
+ --pt-reading-material:var(--pt-opaque-surface,#1e1e1e);
+ --pt-reading-ink:var(--pt-opaque-ink,#fff);
+ --pt-reading-edge:#80808080;
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] {
+ --pt-light-glass:rgba(244,246,250,.76);
+ --pt-reading-material:var(--pt-light-glass);--pt-reading-ink:#11161e;--pt-reading-edge:#10172273;
+ --pt-header-glass:var(--pt-light-glass);
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"].pt-tv {
+ --pt-light-glass:rgba(244,246,250,.88);--pt-header-glass:var(--pt-light-glass);
+}
+@media(prefers-reduced-transparency:reduce){
+ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-pt-glass-tint="light"] {--pt-light-glass:#e8ebf0}
+}
+
+body.lampa_view:is([data-lampa-theme="minimal"],[data-pt-glass-tint="light"]) :is(
+ .minimal-detail-episode-summary,.minimal-detail-facts,.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native,
+ .minimal-detail-header :is(.full-start__button,.full-descr__tag,.full-start__rate,.full-start__pg,.full-start__status,.minimal-detail-quality,.reaction),
+ .minimal-comments-native .minimal-comment-header-action,.minimal-anime-franchise__button,.person-start,
+ .minimal-torrent-toolbar :is(.simple-button,.filter__item),.minimal-torrent-banner__meta,.minimal-torrent-view .watched-history,
+ .torrent-item,.torrent-serial,.torrent-file,
+ .nova-plus-root :is(.nova-btn,.nova-chip,.nova-group,.nova-card--rowlist,.nova-hero__meta,.nova-hero__runtime,.nova-hero__season-label,.nova-hero__season-name,.nova-card__num>span,.nova-card__tag,.nova-card__part,.nova-card__quality,.nova-hero__meta>.nova-badge),
+ .alc-chip,.alc-ap-voice,.alc-ep,.alc-ap-season__head,.minimal-online-option,.nova-source-option__quality
+ ) {
+ --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);--pt-line:var(--pt-reading-edge);
+ background-color:var(--pt-reading-material)!important;background-image:none!important;
+ border-color:var(--pt-reading-edge)!important;color:var(--pt-reading-ink)!important;
+ text-shadow:none;
+}
+body.lampa_view:is([data-lampa-theme="minimal"],[data-pt-glass-tint="light"]) :is(.torrent-item,.torrent-serial,.torrent-file) :is(.tc-season,.tc-tag,.tc-languages,.tc-info,.tc-swarm,.tc-bitrate,.tc-summary .tc-tag--quality),
+body.lampa_view:is([data-lampa-theme="minimal"],[data-pt-glass-tint="light"]) .nova-card--rowlist :is(.nova-card__title,.nova-card__overview,.nova-card__meta) {color:var(--pt-reading-ink)!important}
+body.lampa_view[data-lampa-theme]:is([data-lampa-theme="minimal"],[data-pt-glass-tint="light"]) :is(
+ .minimal-detail-header :is(.full-start__button,.reaction),.minimal-comment-header-action,.minimal-anime-franchise__button,
+ .minimal-torrent-toolbar :is(.simple-button,.filter__item),.minimal-torrent-view .watched-history,.torrent-item,.torrent-serial,.torrent-file,
+ .nova-plus-root :is(.nova-btn,.nova-chip,.nova-group,.nova-card--rowlist),.alc-chip,.alc-ap-voice,.alc-ep,.minimal-online-option
+ ):is(.focus,:focus-visible,.hover) {
+ background:var(--pt-reading-material)!important;border-color:var(--pt-accent)!important;
+ box-shadow:inset 0 0 0 1px var(--pt-accent),inset 0 0 0 3px var(--pt-reading-ink)!important;
+}
+body.lampa_view:is([data-lampa-theme="minimal"],[data-pt-glass-tint="light"]) :is(
+ .minimal-detail-header .reaction:is(.reaction--voted,[aria-pressed="true"]),.nova-plus-root :is(.nova-chip--active,.nova-group--open),
+ .minimal-online-option--selected,.alc-chip--on
+ ) {
+ border-color:var(--pt-accent)!important;border-bottom-color:var(--pt-reading-ink)!important;
+ box-shadow:inset 0 -2px var(--pt-reading-ink)!important;
+}
+body.lampa_view[data-lampa-theme="minimal"] :is(.head,.main-search) {
+ --pt-shell-surface:var(--pt-reading-material);--pt-shell-border:var(--pt-reading-edge);
+ --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);
+}
+body.lampa_view[data-lampa-theme="minimal"] .main-search .search {--pt-panel:var(--pt-reading-material);color:var(--pt-reading-ink)}
+body.lampa_view[data-lampa-theme="minimal"] .head .head__body :is(.head__menu-icon,.head__backward,.open--home,.open--search,.open--settings):is(:hover,.hover,.focus,:focus-visible,:active) {
+ background:var(--pt-reading-material)!important;border-color:var(--pt-accent)!important;
+ box-shadow:inset 0 0 0 1px var(--pt-reading-ink)!important;
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .head .head__body {
+ --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);
+ --pt-shell-border:var(--pt-reading-edge);
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .main-search .search {
+ --pt-navigation-panel:var(--pt-reading-material);--pt-shell-surface:var(--pt-reading-material);
+ --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);--pt-shell-border:var(--pt-reading-edge);
+ color:var(--pt-reading-ink);
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .head .head__body :is(.head__menu-icon,.head__backward,.open--home,.open--search,.open--settings):is(:hover,.hover,.focus,:focus-visible,:active) {
+ background:#1017221a!important;border-color:#10172280!important;box-shadow:inset 0 0 0 1px #10172280!important;
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .pt-hero .pt-hero__action {
+ --pt-text:var(--pt-reading-ink);
+ background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .pt-hero .pt-hero__action:is(.focus,:focus-visible,:hover) {
+ box-shadow:inset 0 0 0 2px var(--pt-reading-ink)!important;
+}
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge),
+body.lampa_view.pt-theme-glass[data-pt-glass-tint="light"] .card .card__icon:not(.icon--history) {
+ --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);--pt-quality-text:var(--pt-reading-ink);
+ background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+}

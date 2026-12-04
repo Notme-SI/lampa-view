@@ -2,6 +2,7 @@ import {text as t} from './i18n.js';
 import flag from './storage-flag.js';
 
 const tintKey='lampa_view_dark_background',colorKey='lampa_view_dark_background_color';
+const surfaceKey='lampa_view_dark_surface',defaultSurface='#1e1e1e';
 const choices={
  black:['Чёрный','#000000'],
  blue:['Тёмно-синий','#142d4b'],
@@ -14,6 +15,24 @@ const choices={
 const fields=['canvas','halo','surface','raised'];
 const title=()=>t('Оттенок фона');
 const color=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value.trim())?value.trim().toLowerCase():'';
+const darkSurface=L=>color(L.Storage.get(surfaceKey,defaultSurface)) || defaultSurface;
+
+export function relativeLuminance(rgb){
+ const linear=rgb.map(value=>{const channel=value/255;return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;});
+ return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+}
+
+function colorEditor(L,name,label,value,onSave,back){
+ const tv=document.body.classList.contains('pt-tv');
+ const layout=tv?{default:['# 0 1 2 3 4 5 6 7 8 9','A B C D E F {BKSP} {ENTER}']}:undefined;
+ L.Input.edit({name,title:label+' · #RRGGBB',value:value.toUpperCase(),
+  keyboard:tv?'lampa':'simple',layout,free:true,nosave:true,nomic:true,onCancel:back},value=>{
+  const hex=color(value);
+  if(hex)onSave(hex);
+  else L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));
+  back?.();
+ });
+}
 
 function stored(L){
  const tint=L.Storage.get(tintKey,'black'),custom=color(L.Storage.get(colorKey,''));
@@ -48,31 +67,31 @@ export function darkBackgroundSetting(L){
   if(custom)L.Storage.set(colorKey,custom);
   L.Storage.set(tintKey,tint);
  }
- function openColor(back){
-  const {custom}=stored(L);
-  const tv=document.body.classList.contains('pt-tv');
-  const layout=tv?{default:['# 0 1 2 3 4 5 6 7 8 9','A B C D E F {BKSP} {ENTER}']}:undefined;
-  L.Input.edit({name:colorKey,title:t('Свой цвет')+' · #RRGGBB',value:custom.toUpperCase(),
-   keyboard:tv?'lampa':'simple',layout,free:true,nosave:true,nomic:true,onCancel:back},value=>{
-   const hex=color(value);
-   if(hex)save('custom',hex);
-   else L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));
-   back();
-  });
- }
  L.SettingsApi.addParam({
   component:'lampa_view',param:{name:tintKey,type:'button',default:'black'},
-  field:{name:title(),description:t('Цвет фона и панелей в тёмной теме.')},
+  field:{name:title(),description:t('Оттенок основного фона в тёмной теме.')},
   onRender:renderValue,
   onChange:()=>{
    if(document.body.dataset.lampaTheme!=='minimal')return;
-   const {tint}=stored(L);
+   const {tint,custom}=stored(L);
    const previous=L.Controller.enabled()?.name || 'settings_component';
    const back=()=>L.Controller.toggle(previous);
    L.Select.show({title:title(),onBack:back,items:Object.entries(choices).map(([key,[label,hex]])=>({
-    title:t(label),template:'selectbox_icon',icon:swatch(hex),selected:key===tint,
-    onSelect:()=>{if(key==='custom')openColor(back);else{save(key);back();}},
+    title:t(label),subtitle:key==='custom'?custom.toUpperCase():'',template:'selectbox_icon',icon:swatch(key==='custom'?custom:hex),selected:key===tint,
+    onSelect:()=>{if(key==='custom')colorEditor(L,colorKey,t(label),custom,value=>save('custom',value),back);else{save(key);back();}},
    }))});
+  },
+ });
+}
+
+export function darkSurfaceSetting(L){
+ const label='Цвет подложек';
+ L.SettingsApi.addParam({
+  component:'lampa_view',param:{name:surfaceKey,type:'button',default:defaultSurface},
+  field:{name:t(label),description:t('Цвет кнопок и панелей в тёмной теме. Введите HEX.')},
+  onRender:colorSettingValue(L,surfaceKey,()=>{const hex=darkSurface(L);return [hex.toUpperCase(),hex];}),
+  onChange:()=>{
+   if(document.body.dataset.lampaTheme==='minimal')colorEditor(L,surfaceKey,t(label),darkSurface(L),hex=>L.Storage.set(surfaceKey,hex));
   },
  });
 }
@@ -96,7 +115,18 @@ export function colorSettingValue(L,key,read,keys=[key]){
 }
 
 export function installDarkBackground(L){
- const apply=()=>applyDarkBackground(L,flag(L,'lampa_view_enabled',true) && document.body.dataset.lampaTheme==='minimal');
- L.Storage.listener?.follow('change',event=>{if([tintKey,colorKey].includes(event.name))apply();});
+ const apply=()=>{
+  const body=document.body,active=flag(L,'lampa_view_enabled',true) && body.dataset.lampaTheme==='minimal';
+  applyDarkBackground(L,active);
+  if(!active){
+   body.style.removeProperty('--pt-opaque-surface');
+   body.style.removeProperty('--pt-opaque-ink');
+   return;
+  }
+  const hex=darkSurface(L),rgb=hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
+  body.style.setProperty('--pt-opaque-surface',hex);
+  body.style.setProperty('--pt-opaque-ink',relativeLuminance(rgb)>.179?'#000':'#fff');
+ };
+ L.Storage.listener?.follow('change',event=>{if([tintKey,colorKey,surfaceKey].includes(event.name))apply();});
  return apply;
 }
