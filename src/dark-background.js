@@ -52,7 +52,7 @@ export function darkBackgroundSetting(L){
   const {custom}=stored(L);
   const tv=document.body.classList.contains('pt-tv');
   const layout=tv?{default:['# 0 1 2 3 4 5 6 7 8 9','A B C D E F {BKSP} {ENTER}']}:undefined;
-  L.Input.edit({name:colorKey,title:t('Свой цвет')+' · #RRGGBB',value:(custom || defaultColor).toUpperCase(),
+  L.Input.edit({name:colorKey,title:t('Свой цвет')+' · #RRGGBB',value:custom.toUpperCase(),
    keyboard:tv?'lampa':'simple',layout,free:true,nosave:true,nomic:true,onCancel:back},value=>{
    const hex=color(value);
    if(hex)save('custom',hex);

@@ -190,7 +190,7 @@ async function run(browser,engine,mode){
   else{assert.match(glass.header.filter,/blur\(24px\)/);assert.match(glass.panel.filter,/blur\(24px\)/);}
   assert.match(glass.header.bg,/^rgba/);
   await shot(page,engine+'-'+mode+'-glass-settings');
-  await page.evaluate(()=>Lampa.Controller.back());
+  await page.evaluate(()=>{if(Lampa.Controller.enabled()?.name==='settings_component')Lampa.Controller.back();if(Lampa.Controller.enabled()?.name==='settings')Lampa.Controller.back();});
   await detail(page);
   const materials=await measure(page);
   await shot(page,engine+'-'+mode+'-glass-detail');

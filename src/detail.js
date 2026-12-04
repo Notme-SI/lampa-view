@@ -72,7 +72,7 @@ function episodeCounts(card){
   counts.textContent='';
   for(const [forms,count] of [[['%s сезон','%s сезона','%s сезонов'],seasonCount],[['%s серия','%s серии','%s серий'],episodes]]){
    if(!count)continue;
-   if(counts.childElementCount)counts.append(' · ');
+   if(counts.childElementCount)counts.appendChild(document.createTextNode(' · '));
    const cell=document.createElement('span');cell.textContent=pluralSource(forms,count);counts.appendChild(cell);
   }
  };
