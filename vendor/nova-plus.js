@@ -1031,6 +1031,16 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return later || candidates.find(function(item){return item.num===seat.number;});
   }
 
+  function restorePlayedEpisode(){
+    var seat=episodeSeat();
+    if(!seat || !inSkin() || !(seat.returnUntil>Date.now()) || Lampa.Controller.enabled()?.name!=='content')return false;
+    var item=seatEpisode(seat);
+    if(!item?.card?.length)return false;
+    seat.number=item.num;
+    delete seat.finished;
+    return focusNode(item.card,true);
+  }
+
   var pending = null;
   var switch_observer = null;
   var leave_guard = null;
@@ -1407,6 +1417,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function pressMark() {
     press_at = Date.now();
+    var seat=episodeSeat();if(seat){delete seat.returnUntil;delete seat.finished;}
   }
 
   function pressNow() {
@@ -3473,6 +3484,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function play(item, explicit) {
     if (!item) return;
     if(explicit && serial && !item.soon && !item.folder && !item.unassigned && item.card?.length){
+      var seat=episodeSeat();if(seat){delete seat.returnUntil;delete seat.finished;}
       last=item.card[0];ui_focus=focusKey(item);markEpisodeCurrent(last);rememberEpisodeList();
     }
     function launch(row, selected) {
@@ -5603,7 +5615,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var seat=episodeSeat(),seated=seat && seatEpisode(seat);
     if(seat)ui.list.attr('data-nova-seat',seat.key);
     else ui.list.removeAttr('data-nova-seat');
-    if(seated && (!ui_focus || keyIndex(ui_focus)>=0))ui_focus=focusKey(seated);
+    if(seated && (seat.returnUntil>Date.now() || !ui_focus || keyIndex(ui_focus)>=0))ui_focus=focusKey(seated);
     var version=++cardListVersion;
     var button = buildHero();
     var readEpisodeBook = wideEpisodeReader();
@@ -5813,6 +5825,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var keep = last;
     try { buildHero(); } catch (e) {}
+    if (restorePlayedEpisode()){
+      relayout();return;
+    }
     if (keep && $.contains(document.body, keep) && shown(keep)) {
       last = keep;
       try {
@@ -5874,6 +5889,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           if(playingEpisode)playingEpisode.seat.finished=playingEpisode.number;
         });
         Lampa.Player.listener.follow('destroy', function () {
+          var seat=playingEpisode?.seat || episodeSeat();
+          if(seat && seat.finished!=null)seat.returnUntil=Date.now()+1550;
           playingEpisode=null;
           outside = false;
           refreshBurst();
@@ -6140,12 +6157,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         }
         return scheduleNow();
       }
-      var seat=episodeSeat();
-      if(seat && seat.finished!=null && inSkin()){
-        var upcoming=seatEpisode(seat);
-        delete seat.finished;
-        if(upcoming?.card?.length)focusNode(upcoming.card,true);
-      }
+      restorePlayedEpisode();
       schedule();
     });
   }
