@@ -3673,12 +3673,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return out;
   }
 
+  function cardProgress(item) {
+    var percent = Math.min(100, percentOf(item));
+    // A native marker stands in for missing playback data only.
+    return Math.round(percent || (!item.recorded && item.viewed ? 100 : 0));
+  }
+
   function progressLine(item) {
     var line=item.line && item.line.length ? item.line.clone() : $('<div class="time-line"><div></div></div>');
-    // Native viewed markers may exist without a timeline record. Paint both
-    // layouts from the resolved state rather than cloning a stale 0% width.
-    var percent=isSeen(item) ? 100 : Math.min(100,percentOf(item));
-    line.removeClass('hide').children('div').first().css('width',percent+'%');
+    line.removeClass('hide').children('div').first().css('width',cardProgress(item)+'%');
     return line;
   }
 
@@ -5744,6 +5747,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if (box.length) {
         box.empty().append(progressLine(item));
       }
+      if (card.hasClass('nova-card--wide')) wideProgressReadout(card.find('.nova-card__thumb'), item);
 
       if (isSeen(item)) {
         item.nova_seen = true;
@@ -6547,6 +6551,20 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
   }
 
+  function wideProgressReadout(thumb, item) {
+    var percent = cardProgress(item);
+    var total = wideSeconds(item.time);
+    var strip = thumb.children('.nova-card__strip');
+    if (!percent && !total) { strip.remove(); return; }
+    if (!strip.length) strip = $('<div class="nova-card__strip"></div>').appendTo(thumb);
+    strip.empty();
+    if (percent) strip.append($('<span class="nova-card__pct"></span>').text(percent + '%'));
+    if (total) {
+      var at = Math.round(total * percent / 100);
+      strip.append($('<span class="nova-card__clock"></span>').text((percent ? wideClock(at) + ' / ' : '') + wideClock(total)));
+    }
+  }
+
   function wideDress(card, item, readEpisodeBook) {
     if (!modeWide()) return card;
 
@@ -6584,15 +6602,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var line = card.find('.nova-card__line');
     if (line.length) line.removeClass('nova-card__line--body').appendTo(thumb);
 
-    var percent = Math.round(percentOf(item));
-    var total = wideSeconds(item.time);
-    var strip = $('<div class="nova-card__strip"></div>');
-    if (percent > 0) strip.append($('<span class="nova-card__pct"></span>').text(percent + '%'));
-    if (total) {
-      var at = Math.round(total * Math.min(100, percent) / 100);
-      strip.append($('<span class="nova-card__clock"></span>').text((percent > 0 ? wideClock(at) + ' / ' : '') + wideClock(total)));
-    }
-    if (strip.children().length) thumb.append(strip);
+    wideProgressReadout(thumb, item);
 
     var head = $('<div class="nova-card__head"></div>');
     if (picked.rate) head.append($('<span class="nova-card__rate"></span>').text(picked.rate));

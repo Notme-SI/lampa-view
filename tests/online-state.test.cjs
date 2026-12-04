@@ -510,11 +510,16 @@ test('compact episode direction toggle restores both grid and horizontal rail wi
 
 test('tile and list progress fill from timeline and watched markers while empty tracks remain visible',async()=>{
  const n=await native({built:true}),{L,w}=n;let s;try{
-  L.Storage.set('nova_plus_view','grid');L.Timeline.update({hash:L.Utils.hash('11Original'),percent:40,time:720,duration:1800});
-  s=screen(n);s.body.find('.online-prestige').eq(1).append('<div class="online-prestige__viewed"></div>');await wait(250);
+  L.Storage.set('nova_plus_view','grid');L.Timeline.update({hash:L.Utils.hash('11Original'),percent:13,time:4,duration:34});
+  s=screen(n);s.body.find('.online-prestige').slice(0,2).append('<div class="online-prestige__viewed"></div>');await wait(250);
   const widths=()=>Array.from(s.root.find('.nova-card__line .time-line>div'),n=>n.style.width);
-  assert.deepEqual(widths(),['40%','100%','0%']);assert.equal(s.root.find('.nova-card__line .time-line.hide').length,0);
-  s.root.find('[data-nova-focus=view]').trigger('hover:enter');await wait(150);assert.deepEqual(widths(),['40%','100%','0%']);assert.equal(s.root.find('.nova-card__line--body').length,3);
+  const first=()=>s.root.find('.nova-card').first();
+  assert.deepEqual(widths(),['13%','100%','0%']);assert.equal(s.root.find('.nova-card__line .time-line.hide').length,0);
+  assert.equal(first().find('.nova-card__pct').text(),'13%');
+  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:100,time:34,duration:34});await until(()=>widths()[0]==='100%','completed progress');
+  assert.equal(first().find('.nova-card__pct').text(),'100%');
+  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:13,time:4,duration:34});await until(()=>widths()[0]==='13%','restored partial progress');
+  s.root.find('[data-nova-focus=view]').trigger('hover:enter');await wait(150);assert.deepEqual(widths(),['13%','100%','0%']);assert.equal(s.root.find('.nova-card__line--body').length,3);
   L.Timeline.update({hash:L.Utils.hash('11Original'),percent:65,time:1170,duration:1800});await wait(180);assert.deepEqual(widths(),['65%','100%','0%']);
   L.Timeline.update({hash:L.Utils.hash('21Original'),percent:80,time:1440,duration:1800});await wait(150);assert.equal(widths()[0],'65%','Another season never overwrites this episode');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
