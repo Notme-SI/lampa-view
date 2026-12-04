@@ -19,7 +19,7 @@ export function closingSegment(segments,duration,time){
 // Save the native player's measured position while it is still playing. Its
 // two-minute save interval can leave another screen/device on the last manual
 // mark. Never create progress merely because a file was opened.
-export default function playbackProgress(L,enabled,torrents){
+export default function playbackProgress(L,enabled,torrents,online){
  const bindings=new Map(),wrapped=new WeakSet(),torrentPlayback=new WeakMap(),bindingKey='minimal_playback_links_v1',limit=2000;
  const explicitTorrents=new WeakMap(),positionRoutes=new WeakSet();
  let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null;
@@ -61,6 +61,18 @@ export default function playbackProgress(L,enabled,torrents){
  }
  function clearSelection(video){
   if(video.torrent_hash)explicitTorrents.delete(video);else selectedOnline=null;
+ }
+ function restoreOnlinePosition(video,selected){
+  const timeline=video?.timeline;
+  if(!active() || !online || !video?.isonline || video.torrent_hash || !timeline?.hash || Number(timeline.time)>0 || Number(timeline.percent)>0)return;
+  const activity=L.Activity?.active?.(),card=video.card || activity?.movie || activity?.card;
+  const episode=selected || coordinates(card,video);
+  if(!card || !episode?.episode)return;
+  const saved=online.reader(card)(episode.season,episode.episode,timeline.hash);
+  if(!(saved.time>0 && saved.percent>0))return;
+  // The host checks this launch payload for resume independently of the card's progress.
+  for(const field of ['time','percent','duration'])timeline[field]=saved[field];
+  if(video.alc_tl0)video.alc_tl0={percent:saved.percent,time:saved.time,duration:saved.duration};
  }
  function markExternalSelection(video){
   const meta=selectedEpisode(video);
@@ -263,9 +275,10 @@ export default function playbackProgress(L,enabled,torrents){
    save();
    const previous=creditNext;creditNext=null;
    if(previous?.video===video)finishCredits(previous.state,previous.duration);
-    const selected=selectedEpisode(video);
-    if(selected)clearSelection(video);
-    current=track(video,selected);
+   const selected=selectedEpisode(video);
+   restoreOnlinePosition(video,selected);
+   if(selected)clearSelection(video);
+   current=track(video,selected);
    if(current)bindTorrent(current);
   });
    listener.follow('infuse_build_url',event=>{
@@ -306,7 +319,7 @@ export default function playbackProgress(L,enabled,torrents){
   const timeline=current.video.timeline;
   const resumeMode=L.Storage && L.Storage.field && L.Storage.field('player_timecode');
   // The first frame can arrive before the native resume seek completes.
-  if(!current.sample && resumeMode!=='again' && Number(timeline.time)>time+2 && Number(timeline.time)<duration)return;
+  if(!current.sample && resumeMode!=='again' && !timeline.continued_bloc && Number(timeline.time)>time+2 && Number(timeline.time)<duration)return;
   current.sample={time:Math.min(time,duration),duration,percent:Math.min(100,Math.round(time/duration*100))};
   if(flush || !current.savedAt || Date.now()-current.savedAt>=10000)save(current,flush);
  }

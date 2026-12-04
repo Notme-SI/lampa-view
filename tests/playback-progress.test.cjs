@@ -3,6 +3,32 @@ const {progressChannel}=require('../src/mpv-progress.cjs');
 function bundle(name){return esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/'+name+'.js')],bundle:true,write:false,format:'iife',globalName:'TestModule'}).outputFiles[0].text;}
 function events(){const hooks={};return {follow(name,fn){(hooks[name] ||= []).push(fn);},send(name,event){for(const fn of hooks[name] || [])fn(event);}};}
 
+test('native online launch inherits linked episode progress without creating a viewing record',async()=>{
+ const host=await require('./fixtures/native-lampa.cjs')({deferPlugin:true});
+ try{
+  const {L,w}=host,card={id:146339,name:'Пощади меня, великий господин!',original_name:'大王饶命',source:'tmdb',media_type:'tv'};
+  w.eval(bundle('online-state'));const online=w.TestModule.default(L);
+  w.eval(bundle('playback-progress'));w.TestModule.default(L,()=>true,undefined,online);
+  const native=L.Utils.hash('21'+card.original_name),saved={hash:'provider-s2e1',card:'tv_146339',season:2,episode:1,percent:13,time:77,duration:600};
+  L.Timeline.update(saved);
+  const before=JSON.stringify(L.Storage.get(L.Timeline.filename(),{}));
+  const launch=(options={})=>{
+   const video={card,season:2,episode:1,isonline:true,timeline:L.Timeline.view(native),...options};
+   L.Player.listener.send('start',video);return video.timeline;
+  };
+  const resume=launch();
+  assert.equal(resume.hash,native);assert.equal(resume.time,77);assert.equal(resume.percent,13);assert.equal(resume.duration,600);
+  assert.equal(launch({episode:2}).time,0);
+  assert.equal(launch({card:{...card,id:4321,name:'Independent',original_name:'Independent'}}).time,0);
+  assert.equal(launch({torrent_hash:'a'.repeat(40)}).time,0);
+  assert.equal(launch({isonline:false}).time,0);
+  assert.equal(JSON.stringify(L.Storage.get(L.Timeline.filename(),{})),before);
+  L.Timeline.update({...saved,hash:native,percent:20,time:120});
+  assert.equal(launch().time,120,'The launch keeps a position already available to the native player');
+  assert.deepEqual(host.errors,[]);
+ }finally{host.close();}
+});
+
 test('automatic terminal skip saves confirmed completion and only follows the next-episode preference',async()=>{
  const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
  try{

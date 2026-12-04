@@ -753,7 +753,7 @@ if (!ROOT.LampaView) {
     P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);
     artwork=installArtwork(L,()=>yes('lampa_view_enabled'));
-    P.sync=progressSync(L,()=>yes('lampa_view_enabled'));
+    P.sync=progressSync(L,()=>yes('lampa_view_enabled'),P.online);
     P.externalProgress=externalProgress(L,()=>yes('lampa_view_enabled'));
     historyCards(L,()=>yes('lampa_view_enabled'));
     torrentBanner(L,loadLogo);
