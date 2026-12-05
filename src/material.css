@@ -399,7 +399,6 @@ body.lampa_view[data-lampa-theme="minimal"] :is(
 }
 body.lampa_view[data-lampa-theme="minimal"] .nova-plus-root [data-nova-group="season"] .nova-chip {
  --pt-season-rgb:var(--pt-dark-focus-rgb,var(--pt-tint-rgb));
- border-radius:999px!important;
  border-color:var(--pt-reading-edge)!important;
  box-shadow:none!important;
 }

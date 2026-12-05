@@ -24,11 +24,12 @@ if(output)fs.mkdirSync(output,{recursive:true});
    const before=await page.screenshot({animations:'disabled',caret:'hide'});
    const buttons=await page.evaluate(()=>qaButtons.length);assert.ok(buttons>8,'test includes compact voice, source, season and watch controls');
    for(let repeat=0;repeat<3;repeat++)for(let i=0;i<buttons;i++){
-    const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,outlineOffset:s.outlineOffset,outlineColor:s.outlineColor,background:s.backgroundImage,season:n.matches('[data-nova-group="season"] .nova-chip'),inline:n.getAttribute('style'),transform:s.transform,transition:s.transitionProperty,hero:!!n.closest('.nova-hero')};},i);
+    const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,outlineOffset:s.outlineOffset,outlineColor:s.outlineColor,background:s.backgroundImage,season:n.matches('[data-nova-group="season"] .nova-chip'),radius:parseFloat(s.borderTopLeftRadius),height:n.offsetHeight,inline:n.getAttribute('style'),transform:s.transform,transition:s.transitionProperty,hero:!!n.closest('.nova-hero')};},i);
     if(style.class.includes('minimal-detail-studio')){
      assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'4px');
      assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
     }else if(style.season){
+     assert.ok(style.radius>0 && style.radius<style.height/2,'Dark season chips keep their original rounded rectangular shape');
      assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'2px');
      assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
      if(style.class.includes('nova-chip--active'))assert.match(style.background,/216, 195, 154/);
