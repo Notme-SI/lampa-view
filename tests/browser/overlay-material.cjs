@@ -157,14 +157,14 @@ async function run(browser,engine,mode,movie) {
    if(!process.env.QA_BASE){
     assert.equal(focused.bg,plain.bg,name+' gear background');
     assert.equal(focused.icon,plain.icon,name+' gear icon');
-     assert.equal(focused.border,mode==='tv'?'rgba(0, 0, 0, 0)':plain.border,name+' one focus contour');
-    assert.equal(focused.outline,'2px',name+' gear external focus');
+    assert.equal(focused.border,'rgba(0, 0, 0, 0)',name+' one focus contour');
+    assert.equal(focused.outline,mode==='tv'?'2px':'1px',name+' gear contour');
+    assert.equal(focused.shadow,'none',name+' gear has no second focus stroke');
     assert.ok(contrast(focused.icon,focused.bg)>=4.5,name+' gear contrast');
     assert.equal(focusedPlay.bg,plainPlay.bg,name+' play background');
-    assert.equal(focusedPlay.outline,'2px',name+' play external focus');
+    assert.equal(focusedPlay.outline,mode==='tv'?'2px':'1px',name+' play contour');
      if(mode==='tv'){
       assert.ok(focused.focus,name+' remote focus reached the gear');
-      assert.equal(focused.shadow,'none',name+' gear has no second focus stroke');
      }
    }
    await page.mouse.move(1,1);
@@ -292,14 +292,14 @@ async function run(browser,engine,mode,movie) {
   if(!process.env.QA_BASE){
    for(const key of ['menu','settings','subsection','select','dialog','editor','extensions','search','field','key','installed','recommended','add']){
     assert.notEqual(report.palettes.light[key].bg,report.palettes.dark[key].bg,key+' responds to the glass tone');
-    if(!process.env.QA_TIMING)for(const [name,bg] of [['green','rgb(121, 231, 93)'],['black','rgb(0, 0, 0)'],['default','rgb(30, 30, 30)']])assert.equal(report.palettes[name][key].bg,bg,name+' '+key);
+    if(!process.env.QA_TIMING)for(const [name,bg] of [['green','rgb(121, 231, 93)'],['black','rgb(0, 0, 0)'],['default','rgb(0, 0, 0)']])assert.equal(report.palettes[name][key].bg,bg,name+' '+key);
    }
    const storageState=await context.storageState();
    const revived=await setup(browser,{mode,viewport,storageState});
    try {
     assert.equal(await revived.page.evaluate(()=>document.body.dataset.ptGlassTint),'light');
     await revived.page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','minimal'));
-    assert.equal(await revived.page.evaluate(()=>document.body.style.getPropertyValue('--pt-opaque-surface')),'#1e1e1e');
+    assert.equal(await revived.page.evaluate(()=>document.body.style.getPropertyValue('--pt-opaque-surface')),'#000000');
    } finally {await revived.context.close();}
   }
   assert.deepEqual(errors,[]);
