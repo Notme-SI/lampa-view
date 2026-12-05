@@ -541,7 +541,7 @@ body.lampa_view.pt-tv .menu-modal .menu__item {height:auto;min-height:var(--pt-t
 body.lampa_view.pt-tv.pt-menu-pinned:is(.menu--open,.pt-menu-hover) .wrap__left .menu__item {padding-inline:.4em!important}
 body.lampa_view.pt-tv.pt-menu-pinned .wrap__left {padding:.2em!important;border-radius:.9em!important}
 body.lampa_view.pt-tv:not(.pt-mobile).menu--open .wrap__left {box-sizing:border-box;padding-block:calc(1.35 * var(--pt-tv-unit))!important}
-body.lampa_view.pt-tv:not(.pt-mobile) .head .head__action.open--search {flex:0 1 36%;min-width:0;max-width:16em!important}
+body.lampa_view.pt-tv:not(.pt-mobile) .head .head__action.open--search {min-width:0;margin-inline-end:9%}
 body.lampa_view.pt-tv .card .pt-kind,body.lampa_view.pt-tv .card .pt-quality,body.lampa_view.pt-tv .card .card__quality {top:.5em;font-size:.62em;max-width:45%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.lampa_view.pt-tv .card .pt-kind {left:.4em}
 body.lampa_view.pt-tv .card .pt-quality,body.lampa_view.pt-tv .card .card__quality {right:.4em}
