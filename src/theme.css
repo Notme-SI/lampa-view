@@ -604,6 +604,8 @@ body.lampa_view .minimal-detail-studio {display:inline-block;width:auto;max-widt
 body.lampa_view .minimal-detail-studio[hidden] {display:none}
 body.lampa_view .minimal-anime-controls {width:100%;box-sizing:border-box;margin:0 0 1.35em;padding:.16em 1em}
 body.lampa_view .minimal-anime-tabs {display:flex;justify-content:center;align-items:center;gap:.65em;width:100%;margin:0 auto}
+body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs {position:relative;top:-.35em}
+body.lampa_view.pt-anime-home.pt-tv[data-lampa-theme="glass"] .minimal-anime-tabs {top:-.15em}
 body.lampa_view .minimal-anime-tab {font-family:inherit;justify-content:center;min-width:9.5em;transition:box-shadow .24s ease!important;-webkit-transition:box-shadow .24s ease!important}
 body.lampa_view .minimal-anime-tab[aria-selected="true"] {box-shadow:0 0 .35em rgba(var(--pt-tint-rgb,173,217,229),.85),0 0 1.2em rgba(var(--pt-tint-rgb,173,217,229),.65),0 0 2.4em rgba(var(--pt-tint-rgb,173,217,229),.42);outline:none}
 body.lampa_view .minimal-anime-status {margin:1.2em auto;text-align:center;color:var(--pt-muted);line-height:1.5}
@@ -1316,18 +1318,34 @@ body.lampa_view .minimal-detail-identity>.minimal-detail-schedule:not(.minimal-d
 body.lampa_view .minimal-detail-schedule:not(:has(.minimal-episode-schedule,.minimal-detail-watch-status:not([hidden]))),
 body.lampa_view .minimal-detail-summary:not(:has(.minimal-overview-action,.reaction)) {display:none}
 body.lampa_view .minimal-detail-episode-summary {
- position:relative;display:grid;gap:.28em;width:fit-content;padding:.52em .67em;box-sizing:border-box;
+ --pt-episode-title-inset:calc(1em / .84);--pt-episode-title-top:calc(.6em / .84);
+ position:relative;display:grid;gap:.28em;width:fit-content;padding:var(--pt-episode-title-top) .67em .52em;box-sizing:border-box;
  border:1px solid var(--pt-glass-border,var(--pt-line));border-radius:.85em;
  color:var(--pt-text);font-size:.84em;line-height:1.4;font-variant-numeric:tabular-nums;
  background:var(--pt-panel);
  box-shadow:var(--pt-glass-edge,none);
 }
-body.lampa_view .minimal-episode-summary__head {margin-bottom:.15em}
+/* In stacked layouts the native cast header has its own horizontal padding. */
+body.lampa_view:not(.pt-mobile) .minimal-detail-header:has(>.minimal-detail-columns:not(.minimal-detail-side-panels) .minimal-cast-native:not([hidden])) .minimal-detail-episode-summary {
+ --pt-episode-title-inset:calc(2.5em / .84);--pt-episode-title-top:calc(.8em / .84);
+}
+body.lampa_view.pt-tv .minimal-detail-header:has(>.minimal-detail-columns:not(.minimal-detail-side-panels) .minimal-cast-native:not([hidden])) .minimal-detail-episode-summary {
+ --pt-episode-title-inset:calc(2.1em / .84);
+}
+@media(min-width:1100px){
+ body.lampa_view:not(.pt-mobile) .minimal-detail-header:has(>.minimal-detail-columns:not(.minimal-detail-side-panels) .minimal-cast-native:not([hidden])) .minimal-detail-episode-summary {
+  --pt-episode-title-inset:calc(2.1em / .84);
+ }
+}
+body.lampa_view:not(.pt-mobile) .minimal-detail-header:has(>.minimal-detail-side-panels .minimal-cast-native:not([hidden])) .minimal-detail-episode-summary {
+ --pt-episode-title-top:calc(.4em / .84);
+}
+body.lampa_view .minimal-episode-summary__head {margin-bottom:.15em;padding-inline:calc(var(--pt-episode-title-inset) - .67em)}
 body.lampa_view .minimal-episode-summary__head h3 {margin:0;font-size:1.16em}
 body.lampa_view .minimal-detail-identity>.minimal-detail-episode-summary {width:100%;margin-top:.65em}
 body.lampa_view .minimal-episode-schedule,
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
- display:grid;grid-template-columns:1em minmax(0,1fr);align-items:start;gap:.4em;
+ display:grid;grid-template-columns:1em minmax(0,1fr);align-items:start;gap:.4em;padding-inline:.6em;
 }
 body.lampa_view .minimal-episode-summary__copy {display:grid;gap:.05em;min-width:0;overflow-wrap:anywhere}
 body.lampa_view .minimal-episode-summary__copy strong {font-weight:650}
@@ -1337,17 +1355,12 @@ body.lampa_view .minimal-episode-schedule__meta,
 body.lampa_view .minimal-episode-schedule__due {color:var(--pt-muted)}
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-status {margin:0;min-height:0;font:inherit}
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
- justify-content:flex-start;min-height:0;box-sizing:border-box;padding:.55em .6em;font:inherit;color:var(--pt-text);isolation:isolate;text-align:start;
+ justify-content:flex-start;min-height:0;box-sizing:border-box;padding-block:.55em;font:inherit;color:var(--pt-text);isolation:isolate;text-align:start;
  border:0!important;border-radius:.2em;background:none!important;box-shadow:none!important;outline:none!important;
 }
-body.lampa_view[data-lampa-theme] .minimal-detail-episode-summary
- .minimal-detail-watch-chip:is(.focus,.hover,:hover,:focus-visible)::before {
- content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
- border:1px solid transparent;background:var(--pt-row-focus) padding-box;
-}
-body.lampa_view[data-lampa-theme] .minimal-detail-episode-summary
- .minimal-detail-watch-chip:is(.focus,:focus-visible)::before {
- border-color:var(--pt-row-edge,var(--pt-accent));
+body.lampa_view[data-lampa-theme] .minimal-detail-header .minimal-detail-episode-summary
+ .minimal-detail-watch-chip:is(.focus,body:not(.pt-arrow-navigation) :is(:hover,:focus-visible)) {
+ outline:1px solid var(--pt-focus-color,var(--pt-accent))!important;outline-offset:-1px;
 }
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-chip::after {display:none}
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-episode,

@@ -477,19 +477,24 @@ body.lampa_view.pt-tv[data-lampa-theme] :is(.search__input,.settings-input__inpu
 
 /* Selection changes the fill. The same overlay stays in place during focus
    and never contributes an additional edge. Keep native checkmarks. */
-body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab,
 body.lampa_view[data-lampa-theme] .main-search .search-source {
  --pt-choice-surface:var(--pt-overlay-control,var(--pt-reading-material));
  --pt-choice-edge:var(--pt-overlay-edge,var(--pt-reading-edge));
  background:var(--pt-choice-surface)!important;border-color:var(--pt-choice-edge)!important;
  box-shadow:none!important;
 }
-body.lampa_view.pt-anime-home.pt-theme-glass[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab {
- --pt-choice-surface:var(--pt-header-glass);--pt-choice-edge:var(--pt-glass-border);
+body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab {
+ background:var(--pt-reading-material)!important;border-color:var(--pt-reading-edge)!important;
+ color:var(--pt-reading-ink)!important;box-shadow:none!important;
+}
+body.lampa_view.pt-anime-home.pt-theme-glass[data-lampa-theme="glass"] .minimal-anime-tabs .minimal-anime-tab {
+ background:var(--pt-header-glass)!important;border-color:transparent!important;box-shadow:inset 0 0 0 1px #ffffff0a!important;
+ backdrop-filter:var(--pt-tv-glass-filter,var(--pt-glass-filter))!important;
+ -webkit-backdrop-filter:var(--pt-tv-glass-filter,var(--pt-glass-filter))!important;
 }
 body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab {position:relative}
 body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab[aria-selected="true"]::after {
- content:'';position:absolute;inset:auto 0 3px;width:1.15em;height:2px;margin-inline:auto;border-radius:2px;
+ content:'';position:absolute;inset:auto 0 clamp(3px,calc(.9em - 5px),7px);width:1.15em;height:2px;margin-inline:auto;border-radius:2px;
  background:var(--pt-focus-color,var(--pt-accent));pointer-events:none;
 }
 body.lampa_view[data-lampa-theme] .main-search .search-source {color:var(--pt-overlay-ink)!important}
@@ -520,7 +525,7 @@ body.lampa_view[data-lampa-theme][data-lampa-theme] :is(
  .modal:not(.minimal-frame-modal) :is(.modal__button,.head-backward__button,.minimal-back--overlay,.menu__item),
  .extensions :is(.extensions__item,.extensions__block-add,.head-backward__button),.minimal-catalogue-control,
  .minimal-torrent-toolbar :is(.simple-button,.filter__item),.pt-unified-input button.selector
- ):is(.focus,:focus-visible,.hg-activeButton,.settings-input .simple-keyboard-input:focus,body:not(.pt-arrow-navigation) :is(:hover,.hover)) {
+ ):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)):is(.focus,:focus-visible,.hg-activeButton,.settings-input .simple-keyboard-input:focus,body:not(.pt-arrow-navigation) :is(:hover,.hover)) {
  outline:var(--pt-focus-width,1px) solid var(--pt-focus-color,var(--pt-accent))!important;
  outline-offset:var(--pt-focus-offset,calc(-1 * var(--pt-focus-width,1px)))!important;
  border-color:transparent!important;box-shadow:none!important;
