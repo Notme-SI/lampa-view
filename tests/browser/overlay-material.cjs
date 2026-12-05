@@ -157,12 +157,15 @@ async function run(browser,engine,mode,movie) {
    if(!process.env.QA_BASE){
     assert.equal(focused.bg,plain.bg,name+' gear background');
     assert.equal(focused.icon,plain.icon,name+' gear icon');
-    assert.equal(focused.border,plain.border,name+' only the external focus contour changes');
+     assert.equal(focused.border,mode==='tv'?'rgba(0, 0, 0, 0)':plain.border,name+' one focus contour');
     assert.equal(focused.outline,'2px',name+' gear external focus');
     assert.ok(contrast(focused.icon,focused.bg)>=4.5,name+' gear contrast');
     assert.equal(focusedPlay.bg,plainPlay.bg,name+' play background');
     assert.equal(focusedPlay.outline,'2px',name+' play external focus');
-    if(mode==='tv')assert.ok(focused.focus,name+' remote focus reached the gear');
+     if(mode==='tv'){
+      assert.ok(focused.focus,name+' remote focus reached the gear');
+      assert.equal(focused.shadow,'none',name+' gear has no second focus stroke');
+     }
    }
    await page.mouse.move(1,1);
   }

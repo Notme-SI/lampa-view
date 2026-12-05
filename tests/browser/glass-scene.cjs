@@ -243,7 +243,7 @@ async function run(engine, browser, mode) {
       filters:[header,facts,play].map(css=>css.backdropFilter || css.webkitBackdropFilter),text:facts.color,outer:style('.head').backgroundColor};
     });
     const darkRGBA=material.header.color.match(/[\d.]+/g).map(Number);
-    const lightOffset=mode==='tv'?50:58;
+    const lightOffset=mode==='tv'?42:58;
     const lightRGBA=darkRGBA.map((value,index)=>index<3?value+lightOffset:value);
     assert.deepEqual(light.fills,Array(3).fill(`rgba(${lightRGBA.join(', ')})`));
     assert.deepEqual(light.filters,[material.header.filter,material.header.filter,mode==='tv'?'none':material.header.filter]);
