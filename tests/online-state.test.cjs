@@ -271,12 +271,15 @@ test('a show with official episode stills uses its own backdrop for uncovered an
  try{
   L.Api.img=file=>'https://artwork.example.test'+file;
   const card={name:'Звёзды в джунглях',backdrop_path:'/show-273552.jpg',number_of_seasons:3,seasons:[{season_number:3,episode_count:3}]};
-  s=screen(n,{id:273552,season:3,episodes:[1,6],card});
+  s=screen(n,{id:273552,season:3,episodes:[1,6,7,8,9],card});
   s.body.append('<div class="online-prestige online-prestige--full selector" style="opacity:.5"><div class="online-prestige__title">Серия 10</div><div class="online-prestige__episode-number">10</div><div class="online-prestige__quality">6 декабря</div></div>');
-  await until(()=>s.root.find('.nova-card').length===3,'official, fallback and scheduled artwork cards');
+  await until(()=>s.root.find('.nova-card').length===6,'official, fallback and scheduled artwork cards');
   const get=number=>s.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.nova-card__num').text().trim()==='Серия '+number);
-  const official=get(1),available=get(6),expected=get(10);
+  const official=get(1),available=get(7),expected=get(10);
   assert.match(official.find('img').attr('src'),/pic\/video/);
+  const newStills=[6,8,9].map(number=>get(number).find('img').attr('src'));
+  assert.ok(newStills.every(url=>url.includes('is1-ssl.mzstatic.com')));
+  assert.equal(new Set(newStills).size,3);
   for(const entry of [available,expected]){
    assert.match(entry.find('img').attr('src'),/show-273552\.jpg/);
    assert.equal(entry.find('.nova-card__thumb--fallback').length,1);
@@ -287,6 +290,51 @@ test('a show with official episode stills uses its own backdrop for uncovered an
   official.find('img')[0].dispatchEvent(new w.Event('error'));
   assert.match(official.find('img').attr('src'),/show-273552\.jpg/);
   assert.equal(official.find('.nova-card__thumb--fallback').length,1);
+  assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+
+test('Russian reality episode grids use exact official fallback metadata and omit sparse synopses',async()=>{
+ const n=await native({built:true,initialStorage:{language:'ru',nova_plus_view:'grid'}}),{w,L}=n;let s;
+ try{
+  const reality={origin_country:['RU'],genres:[{id:10764}]};
+  const dates=['2026-10-16','2026-10-23','2026-10-30','2026-11-06','2026-11-13','2026-11-20','2026-11-27','2026-12-04'];
+  const delivered=dates.map((air_date,index)=>({episode_number:index+1,season_number:3,air_date,
+   overview:index===1?'Существующее описание':'',still_path:index===1?'/existing.jpg':null}));
+  const book=Object.fromEntries(delivered.map(row=>[row.episode_number,row]));
+  const presentation=w.LampaView.russianShowPresentation;
+  const firstEight=dates.map((_,index)=>index+1);
+  const title={...reality,source:'tmdb',id:299981};
+  const exact=presentation(title,3,book,firstEight,'ru-RU');
+  assert.equal(Object.values(exact.book).filter(row=>row.overview).length,8);
+  assert.equal(Object.values(exact.book).filter(row=>row.still_path.includes('cdn.friday.ru')).length,7);
+  assert.equal(exact.book[2],book[2]);
+  assert.equal(book[1].overview,'');
+  assert.equal(presentation(title,2,book,firstEight,'ru').book,book);
+  const wrongDate={...book,1:{...book[1],air_date:'2025-09-05'}};
+  assert.equal(presentation(title,3,wrongDate,[1],'ru').book,wrongDate);
+  assert.equal(presentation(title,3,book,[1],'en-US').book[1].overview,'');
+  assert.equal(presentation({...title,source:'cub'},3,book,[1],'ru').book,book);
+  assert.equal(presentation(title,3,book,[2],'ru').book[1],book[1],'unavailable episodes are not enriched');
+  assert.equal(presentation(reality,3,book,[0,1,2,3,3],'ru').gridOverviews,false);
+  assert.equal(presentation(reality,3,book,[0,1,2,2],'ru').gridOverviews,true);
+  const future={...book,3:{...book[3],air_date:'2999-01-01'}};
+  assert.equal(presentation(reality,3,future,[0,1,2,3],'ru').gridOverviews,true);
+  assert.equal(presentation({...reality,genres:[{id:18}]},3,book,firstEight,'ru').gridOverviews,true);
+  assert.equal(presentation({...reality,origin_country:['US']},3,book,firstEight,'ru').gridOverviews,true);
+
+  w.LampaView.animeBase.seasonBook=(card,season,done)=>done({season_number:season,episodes:delivered});
+  s=screen(n,{id:299981,season:3,episodes:firstEight,card:{...reality,name:'Ставка на любовь'}});
+  await until(()=>s.root.find('.nova-card__overview').length===8,'the current grid shows the eight distinct synopses');
+  assert.equal(s.root.find('.nova-card img[src*="cdn.friday.ru"]').length,7);
+  s.close();
+  s=screen(n,{id:299982,season:3,episodes:firstEight,card:reality});
+  await until(()=>s.root.find('.nova-card').length===8,'sparse reality grid');
+  await until(()=>s.root.find('.nova-card img[src*="existing.jpg"]').length===1,'sparse grid metadata applied');
+  assert.equal(s.root.find('.nova-card__overview').length,0);
+  s.close();
+  s=screen(n,{id:299983,season:3,episodes:firstEight,card:{...reality,genres:[{id:18}]}});
+  await until(()=>s.root.find('.nova-card__overview').length===1,'scripted series retain sparse episode synopses');
   assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });

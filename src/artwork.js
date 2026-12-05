@@ -6,7 +6,10 @@ const jungleAppleEpisodes={
  2:'PjioiIA_AR3I3AI2r2kQJg',
  3:'p42MWcd4nwuS-He3cA_ZcQ',
  4:'XqR66gyXX2-uMQjleIQ9IQ',
- 5:'_NwbZ4Er28_v52s0SisQjA'
+ 5:'_NwbZ4Er28_v52s0SisQjA',
+ 6:'hz_PgOmqVYHZDeEeaYTybQ',
+ 8:'LdGiA27-8GP3UMGkhH2Zqg',
+ 9:'4p_hOeQvBgoB-p3P03LEsw'
 };
 const isJungle=card=>card?.media_type!=='movie' && Number(card?.tmdb_id || (['tmdb','cub'].includes(card?.source)?card.id:0))===273552;
 

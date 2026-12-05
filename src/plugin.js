@@ -41,6 +41,7 @@ import startup from './startup.js';
 import shikimoriPosters from './shikimori-posters.js';
 import torrentEpisodes from './torrent-episodes.js';
 import installArtwork,{artworkSize,officialBanner,officialEpisodePreview} from './artwork.js';
+import {russianShowPresentation} from './russian-show-episodes.js';
 import progressSync from './progress-sync.js';
 import historyCards from './history-cards.js';
 import watchHistory from './watch-history.js';
@@ -748,6 +749,7 @@ if (!ROOT.LampaView) {
     P.bannerCountries=card=>bannerCountries(card,L.Storage.get('language','ru'),L);
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
+    P.russianShowPresentation=russianShowPresentation;
     installI18n(L,P);
     P.aniNet=aniNet(L);
     favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);

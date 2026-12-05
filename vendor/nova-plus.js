@@ -5678,7 +5678,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(seated && (seat.returnUntil>Date.now() || !ui_focus || keyIndex(ui_focus)>=0))ui_focus=focusKey(seated);
     var version=++cardListVersion;
     var button = buildHero();
-    var readEpisodeBook = wideEpisodeReader();
+    var readEpisodeBook = wideEpisodeReader(displayList);
     var listNode=ui.list[0],index=0;
     function mountCards(end){
       var batch=document.createDocumentFragment(),selectors=[];
@@ -6633,11 +6633,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     keepAlive(function () { filter.onSelect('sort', item); });
   }
 
-  function wideEpisodeReader() {
-    var callbacks = [], started = false, ready = false, result, verified;
+  function wideEpisodeReader(displayList) {
+    var callbacks = [], started = false, ready = false, result, verified, gridOverviews = true;
     var version=cardListVersion;
     return function (callback) {
-      if (ready) return callback(result, verified);
+      if (ready) return callback(result, verified, gridOverviews);
       callbacks.push(callback);
       if (started) return;
       started = true;
@@ -6648,6 +6648,13 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       function complete(book,grouped){
         var pending=callbacks.splice(0);
         if(!current())return;
+        var view = window.LampaView;
+        if(book && !grouped && Number(seasonNumber())>0 && view && view.russianShowPresentation){
+          var available=displayList.filter(function(item){return !item.folder && !item.soon && !item.unassigned;}).map(function(item){return Number(episodeNumber(item.num));});
+          var presentation=view.russianShowPresentation(movie,seasonNumber(),book,available,view.locale?view.locale():get('language','ru'));
+          book=presentation.book;
+          gridOverviews=presentation.gridOverviews;
+        }
         result = book;
         verified = grouped;
         ready = true;
@@ -6658,7 +6665,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         function applyMetadata(){
           if(!current())return;
           var end=Math.min(pending.length,index+12);
-          for(;index<end;index++)pending[index](book,grouped);
+          for(;index<end;index++)pending[index](book,grouped,gridOverviews);
           if(index<pending.length)setTimeout(applyMetadata,16);
         }
         applyMetadata();
@@ -6820,7 +6827,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!serial || item.folder || !wideMeta()) return;
     var number = parseInt(episodeNumber(item.num), 10) || 0;
     if (!number){var zeroTitle=card.find('.nova-card__title');if(/^(?:(?:серия|эпизод|episode)\s*\d+|\d+\s*(?:серия|эпизод|episode))$/i.test(zeroTitle.text().trim()))zeroTitle.text(lampaViewText('Серия {0}',[0]));return;}
-    readEpisodeBook(function (book, grouped) {
+    readEpisodeBook(function (book, grouped, gridOverviews) {
       if (!book || item.card!==card) return;
       var episode = book[number];
       if (!episode){if(grouped && item.soon)card.remove();return;}
@@ -6835,7 +6842,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       }
       var title = card.find('.nova-card__title');
       if (episode.name) title.text(episodeTitle(item, episode.name));
-      episodeOverview(card,episode);
+      if(gridOverviews)episodeOverview(card,episode);
       paintEpisodeThumb(thumb, episode, item);
     });
   }
