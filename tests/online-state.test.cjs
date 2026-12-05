@@ -50,6 +50,21 @@ test('episode normalization preserves gaps, zero, variants and unresolved files 
  }finally{w.close();}
 });
 
+test('only Filmix routes sharing the same release can be checked for a duplicate first season',()=>{
+ const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  w.eval(code);
+  const {filmixSeasonAlias}=w.OnlineState,base='https://online.example.test/lite/filmix';
+  const row=(id,postid=83)=>({id,name:((id<0)?1:id)+' сезон',method:'link',url:base+'?postid='+postid+'&s='+id});
+  const rows=[row(-1),row(0),row(1),row(2)];
+  assert.deepEqual({...filmixSeasonAlias(rows,base)},{candidate:0,canonical:2,url:rows[0].url});
+  assert.equal(filmixSeasonAlias([row(-1),row(0),row(2)],base),null);
+  assert.equal(filmixSeasonAlias([row(-1),row(1,85)],base),null);
+  assert.equal(filmixSeasonAlias(rows,base.replace('filmix','hdvb')),null);
+  assert.equal(filmixSeasonAlias([row(-1),{...row(1),url:row(1).url.replace('online.example.test','different.example.test')}],base),null);
+ }finally{w.close();}
+});
+
 test('linked native timelines identify opaque hashes and newer active episodes without relying on a title hash',()=>{
  const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
  try{
@@ -159,12 +174,76 @@ test('online redraw inserts a complete card batch at once and retains the origin
  w.jQuery('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__title">Серия 4</div><div class="online-prestige__episode-number">4</div></div>').on('hover:enter',()=>played++).appendTo(s.body);await until(()=>s.root.find('.nova-card').length===4,'appended provider episode');observer.disconnect();assert.deepEqual(added,[4]);s.root.find('.nova-card').last().trigger('hover:enter');assert.equal(played,1);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
-function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,component={},card={}}={}){
- const {w,L}=n,$=w.jQuery,root=$('<div class="explorer"><div class="explorer__files"><div class="explorer__files-head"></div><div class="explorer__files-body"><div class="scroll"><div class="scroll__body"></div></div></div></div></div>').appendTo(w.document.body),body=root.find('.scroll__body'),filter=new L.Filter({search:false,sort:true,filter:true});root.find('.explorer__files-head').append(filter.render());filter.set('sort',[{title:'Test',source:'test',selected:true},{title:'Other',source:'other',ghost:false}]);filter.set('filter',serial?[{stype:'season',title:'Сезон',items:[{title:'Сезон '+season,selected:true}]},...(voices?[{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]:[])]:[]);
+function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,component={},card={},provider='test'}={}){
+ const {w,L}=n,$=w.jQuery,root=$('<div class="explorer"><div class="explorer__files"><div class="explorer__files-head"></div><div class="explorer__files-body"><div class="scroll"><div class="scroll__body"></div></div></div></div></div>').appendTo(w.document.body),body=root.find('.scroll__body'),filter=new L.Filter({search:false,sort:true,filter:true});root.find('.explorer__files-head').append(filter.render());filter.set('sort',[{title:provider==='test'?'Test':provider,source:provider,selected:true},{title:'Other',source:'other',ghost:false}]);filter.set('filter',serial?[{stype:'season',title:'Сезон',items:[{title:'Сезон '+season,selected:true}]},...(voices?[{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]:[])]:[]);
  const movie={id,title:'Русское название',original_title:'Original',...(serial?{name:'Сериал',original_name:'Original',number_of_seasons:2,seasons:[{season_number:1,episode_count:3},{season_number:2,episode_count:3}]}:{}),source:'tmdb',...card};let played=0;
  for(const num of episodes)$('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__img"><img src="https://image.example.test/frame.jpg"></div><div class="online-prestige__title">Серия '+num+'</div>'+(serial?'<div class="online-prestige__episode-number">'+num+'</div>':'')+'<div class="online-prestige__quality">1080p</div><div class="online-prestige__info"><span>TVShows</span></div><div class="time-line"><div style="width:0%"></div></div></div>').on('hover:enter',()=>played=num).appendTo(body);
  Object.assign(component,{render:()=>root});L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component}});L.Listener.send('activity',{type:'start'});return {root,body,movie,filter,component,played:()=>played,close(){L.Listener.send('activity',{type:'destroy'});root.remove();}};
 }
+
+test('Filmix removes a failing duplicate season without changing a saved season or specials',async()=>{
+ const n=await native({built:true}),{w,L}=n;let s;
+ try{
+  const parsed=[],base='https://online.example.test/lite/filmix';
+  const rows=[-1,0,1,2].map(id=>({id,method:'link',name:(id===-1?1:id)+' сезон',url:base+'?postid=83&s='+id}));
+  const menu=rows.map(row=>tag(row).replace('videos__item','videos__item videos__season')).join('');
+  const parseRows=(body,selector)=>Array.from(w.jQuery('<div>'+body+'</div>').find(selector),node=>JSON.parse(node.getAttribute('data-json')));
+  let choice={season:3,voice_name:'RHS'},status=503,probed=0;
+  const comp={
+   changeBalanser(){},request(){},getChoice(){return choice;},saveChoice(value){choice=value;},
+   parseJsonDate:parseRows,parse(body){parsed.push(this.parseJsonDate(body,'.videos__item').map(row=>row.id));},
+  };
+  L.Reguest=function(){this.timeout=()=>{};this.native=(url,done,fail)=>{
+   if(new URL(url).searchParams.get('s')!=='-1')return fail({status:404});
+   probed++;
+   if(status!==200)return fail({status});
+   done(tag({method:'play',url:'/different-cut.m3u8',episode:5}));
+  };};
+  s=screen(n,{id:447,component:comp});await wait(150);
+  comp.request(base);comp.parse(menu);
+  await until(()=>parsed.length===1,'season menu after the Filmix probe');
+  assert.deepEqual(parsed[0],[0,1,2]);assert.equal(choice.season,2);assert.equal(choice.voice_name,'RHS');
+  choice={season:0,voice_name:'RHS'};comp.request(base);comp.parse(menu);
+  await until(()=>parsed.length===2,'stored duplicate redirects to canonical season one');
+  assert.deepEqual(parsed[1],[0,1,2]);assert.equal(choice.season,1);
+  status=200;
+  comp.request(base);comp.parse(menu);
+  await until(()=>parsed.length===3,'playable alternate is retained');
+  assert.deepEqual(parsed[2],[-1,0,1,2]);
+  status=0;
+  comp.request(base);comp.parse(menu);
+  await until(()=>parsed.length===4,'unknown alternate status is retained');
+  assert.deepEqual(parsed[3],[-1,0,1,2]);assert.ok(probed>=4);assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+
+test('an additional episode is playable, resumes after progress, and starts only if no regular episode exists',async()=>{
+ const n=await native({built:true}),{L}=n;let s;
+ try{
+  s=screen(n,{id:448,episodes:[0,1,2],provider:'hdvb'});
+  const label=()=>s.root.find('.nova-btn__label').first().text();
+  await until(()=>label().includes('Серия 1'),'the initial action starts the main story');
+  L.Favorite.add('history',s.movie);
+  await until(()=>label().includes('Продолжить'),'stored title history');
+  assert.match(label(),/Серия 1/);
+  const hash=L.Utils.hash('10Original');
+  s.body.find('.time-line').first().attr('data-hash',hash);
+  s.root.find('.nova-card').first().trigger('hover:enter');
+  assert.equal(s.played(),0);
+  assert.match(label(),/Серия 1/,'opening the additional file without progress does not switch resume');
+  L.Timeline.update({hash,card:'tv_448',season:1,episode:0,percent:40,time:60,duration:150});
+  await until(()=>label().includes('Дополнительный выпуск'),'the additional file resumes after recorded progress');
+  assert.match(label(),/^Продолжить.*1:00/);
+  s.root.find('[data-nova-focus=hero]').trigger('hover:enter');
+  assert.equal(s.played(),0);
+  s.close();s=screen(n,{id:449,episodes:[0],provider:'aladin',card:{original_name:'Only extra',original_title:'Only extra'}});
+  await until(()=>label().includes('Дополнительный выпуск'),'a source offering only an additional file retains its start button');
+  assert.match(label(),/^Смотреть/);
+  s.root.find('[data-nova-focus=hero]').trigger('hover:enter');
+  assert.equal(s.played(),0);
+  assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
 
 test('duplicate episode variants share one card and retain both native playback handlers',async()=>{
  const n=await native({built:true}),{w,L}=n;let s;

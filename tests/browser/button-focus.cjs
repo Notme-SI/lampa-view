@@ -11,17 +11,27 @@ if(output)fs.mkdirSync(output,{recursive:true});
    await stage(page,true);await page.waitForTimeout(1400);
    await page.evaluate(()=>{
     const host=document.createElement('div');host.id='qa-controls';host.style.cssText='position:fixed;bottom:8px;left:20px;right:20px;display:flex;flex-wrap:wrap;gap:12px;z-index:100;background:#000;padding:8px';
-    for(const cls of ['full-start__button','simple-button','tc-info','alc-chip','alc-ap-voice','alc-ep','minimal-detail-studio selector','pt-hero__dot','pt-hero__action','minimal-overview-action']){const button=document.createElement('button');button.className=cls+' selector';button.textContent=cls==='pt-hero__dot'?'':'Кнопка';if(cls==='minimal-overview-action')button.innerHTML='<p class="full-start-new__description">Описание фильма</p>';host.appendChild(button);}
-    document.body.appendChild(host);window.qaButtons=[...document.querySelectorAll('.nova-plus-root .nova-chip,.nova-plus-root .nova-btn,.nova-plus-root .nova-group,#qa-controls>button')].filter(n=>n.offsetParent!==null);
+    for(const cls of ['full-start__button','simple-button','tc-info','alc-chip','alc-ap-voice','alc-ep','minimal-detail-studio','pt-hero__dot','pt-hero__action','minimal-overview-action']){
+     const button=document.createElement('button');button.className=cls+' selector';button.textContent=cls==='pt-hero__dot'?'':'Кнопка';
+     if(cls==='minimal-overview-action')button.innerHTML='<p class="full-start-new__description">Описание фильма</p>';
+     if(cls==='minimal-detail-studio'){const header=document.createElement('div');header.className='minimal-detail-header';header.appendChild(button);host.appendChild(header);}
+     else host.appendChild(button);
+    }
+    document.body.appendChild(host);window.qaButtons=[...document.querySelectorAll('.nova-plus-root .nova-chip,.nova-plus-root .nova-btn,.nova-plus-root .nova-group,#qa-controls button')].filter(n=>n.offsetParent!==null);
     window.qaSetFocus=index=>{document.querySelectorAll('.focus,.hover').forEach(n=>n.classList.remove('focus','hover'));qaButtons[index].classList.add('focus');};qaSetFocus(0);
    });
    await page.mouse.move(0,0);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
    const before=await page.screenshot({animations:'disabled',caret:'hide'});
    const buttons=await page.evaluate(()=>qaButtons.length);assert.ok(buttons>8,'test includes compact voice, source, season and watch controls');
    for(let repeat=0;repeat<3;repeat++)for(let i=0;i<buttons;i++){
-    const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,inline:n.getAttribute('style'),transform:s.transform,transition:s.transitionProperty,hero:!!n.closest('.nova-hero')};},i);
+    const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,outlineOffset:s.outlineOffset,outlineColor:s.outlineColor,background:s.backgroundImage,season:n.matches('[data-nova-group="season"] .nova-chip'),inline:n.getAttribute('style'),transform:s.transform,transition:s.transitionProperty,hero:!!n.closest('.nova-hero')};},i);
     if(style.class.includes('minimal-detail-studio')){
-     assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.match(style.shadow,/0px 0px 0px 4px/);
+     assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'4px');
+     assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
+    }else if(style.season){
+     assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'2px');
+     assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
+     if(style.class.includes('nova-chip--active'))assert.match(style.background,/216, 195, 154/);
     }else{
      assert.equal(style.outlineStyle,'none',JSON.stringify(style));assert.ok(style.shadow==='none' || style.shadow.includes('inset'),'focus shadow stays inside button');
     }

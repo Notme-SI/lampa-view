@@ -62,6 +62,19 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   assert.ok(Math.abs(await page.locator('.minimal-home-first-row .card').first().evaluate(n=>parseFloat(getComputedStyle(n).width))-posterWidth)<.1,'Returning to the banner keeps poster width');}
 
  await page.locator('.pt-hero__studio').evaluate(n=>n.dispatchEvent(new Event('load')));const studio=await page.locator('.pt-hero__studio').evaluate(n=>({selector:n.classList.contains('selector'),role:n.getAttribute('role'),pointer:getComputedStyle(n).pointerEvents,alt:n.alt}));assert.equal(studio.selector,mode!=='tv');assert.equal(studio.role,mode==='tv'?null:'button');assert.equal(studio.pointer,mode==='tv'?'none':'auto');assert.equal(studio.alt,'Test studio');
- if(mode==='desktop'){await page.evaluate(()=>{Lampa.Api.company=(p,ok)=>ok({company:{id:7,name:'Test studio',logo_path:'/s.png'},lines:[]});});await page.locator('.pt-hero__studio').click();await page.waitForSelector('.activity--active .minimal-project-title');assert.equal(await page.evaluate(()=>Lampa.Activity.active().component),'company');await page.evaluate(()=>Lampa.Activity.backward());await page.waitForSelector('.activity--active .pt-hero');}
+ if(mode==='desktop'){
+  const logo=page.locator('.pt-hero__studio');
+  await page.evaluate(()=>{Lampa.Api.company=(p,ok)=>ok({company:{id:7,name:'Test studio',logo_path:'/s.png'},lines:[]});});
+  await logo.focus();
+  const focus=()=>logo.evaluate(node=>{const css=getComputedStyle(node);return {color:css.outlineColor,offset:css.outlineOffset,shadow:css.boxShadow,outline:css.outlineStyle};});
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.pt-hero__studio')).outlineStyle==='solid');
+  assert.deepEqual(await focus(),{color:theme==='glass'?'rgb(244, 244, 246)':'rgb(216, 195, 154)',offset:'4px',shadow:'none',outline:'solid'});
+  if(theme==='minimal'){
+   await page.evaluate(()=>Lampa.Storage.set('lampa_view_dark_accent','#6dcfff'));
+   assert.equal((await focus()).color,'rgb(109, 207, 255)');
+   if(process.env.LAMPA_QA_OUTPUT)await logo.locator('..').screenshot({path:require('node:path').join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-home-studio.png')});
+  }
+  await logo.click();await page.waitForSelector('.activity--active .minimal-project-title');assert.equal(await page.evaluate(()=>Lampa.Activity.active().component),'company');await page.evaluate(()=>Lampa.Activity.backward());await page.waitForSelector('.activity--active .pt-hero');
+ }
  assert.deepEqual(r.errors,[]);console.log(engine.name()+' '+mode+' '+theme+': decorative studio and distinct Right/Down navigation passed');
  }finally{await r.context.close();}}}finally{await browser.close();}}})().catch(error=>{console.error(error);process.exitCode=1;});

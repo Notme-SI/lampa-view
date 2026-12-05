@@ -107,6 +107,25 @@ export function seasonNavigation(rows){
   links[number]=row.url;
  }return links;
 }
+// Filmix renders its internal playlist id -1 with the same label as season 1.
+// Only compare that entry when the matching canonical route is also offered.
+export function filmixSeasonAlias(rows,base){
+ if(!Array.isArray(rows) || rows.length<2 || rows.some(row=>row.method!=='link' || row.similar))return null;
+ try{
+  const origin=new URL(base);
+  if(!/^https?:$/.test(origin.protocol) || origin.username || origin.password || !/^\/lite\/filmix$/i.test(origin.pathname))return null;
+  const routes=rows.map(row=>new URL(row.url,origin));
+  const candidate=routes.findIndex((url,index)=>url.origin===origin.origin && url.pathname===origin.pathname &&
+   !url.username && !url.password && url.searchParams.get('s')==='-1' && Number(rows[index].id)===-1);
+  if(candidate<0)return null;
+  const alias=routes[candidate],expected=new URL(alias);
+  expected.searchParams.set('s','1');expected.searchParams.sort();
+  const canonical=routes.findIndex((url,index)=>{
+   url.searchParams.sort();return Number(rows[index].id)===1 && url.href===expected.href;
+  });
+  return canonical<0?null:{candidate,canonical,url:alias.href};
+ }catch(error){return null;}
+}
 export function folderRows(body){
  let json=body;
  if(typeof body==='string'){try{json=JSON.parse(body);}catch(error){json=null;}}
@@ -376,5 +395,5 @@ export default function onlineState(L){
   if(L.Timeline.read)L.Timeline.read();
  }
 
- return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress,hasExactProgress};
+ return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,filmixSeasonAlias,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress,hasExactProgress};
 }

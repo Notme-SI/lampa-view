@@ -40,6 +40,7 @@ async function open(page,movie){
    ...(movie?{title:'Новый Человек-паук: Высокое напряжение',original_title:'Gallery Film',release_date:'2025-01-01'}:
     {name:'Проверка сериала',first_air_date:'2024-01-01',seasons:[{season_number:1,air_date:'2024-01-01'},{season_number:2,air_date:'2025-01-01'}]})};
   window.detailFixture={movie:card,persons:{cast:[],crew:[]},images:{backdrops:artwork},videos:{results:[]},
+   reactions:{result:[{type:'fire',counter:12},{type:'nice',counter:8}]},
    ...(movie?{collection:{results:[card,{id:92,title:'Фильм 2',release_date:'2025-02-01'},
     {id:96,title:'Продолжение',release_date:'2099-01-01'}]}}:
     {episodes:{name:'Суперсезон',episodes:[
@@ -88,7 +89,9 @@ async function open(page,movie){
     const viewport=mobile?{width:390,height:844}:tv?{width:960,height:540}:{width:1280,height:800};
     const {page,context,errors}=await setup(browser,{mode,viewport,hasTouch:mobile},{beforePlugin:page=>page.evaluate(mobile=>{
      if(mobile)Lampa.Storage.set('is_true_mobile',true);
+     Lampa.Storage.set('card_interfice_reactions',true);
      Lampa.Api.full=(p,done)=>done(window.detailFixture);
+     Lampa.Api.sources.cub.reactionsAdd=(vote,done)=>{window.reactionVote=vote;done({});};
      Lampa.TMDB.image=path=>'https://frames.example'+path;
     },mobile)});
     try{
@@ -106,6 +109,7 @@ async function open(page,movie){
      await page.route('https://film-grab.com/wp-content/uploads/photo-gallery/**',artwork);
      let delayedImage,selectedPaths;
      await page.route('https://frames.example/**',artwork);
+     await page.route(/\/img\/reactions\/\w+\.svg$/,artwork);
      const row=await open(page,mobile);
      const watchButton=page.locator('.activity--active .button--play');
      const watchStatus=page.locator('.activity--active .minimal-detail-watch-status');
@@ -116,6 +120,42 @@ async function open(page,movie){
      });
      await buttons.locator('.button--alc-torrent').waitFor();
      const layout=await actionRows();
+     const counts=page.locator('.activity--active .full-start-new__reactions');
+     const fire=counts.locator('.reaction--fire');
+     assert.equal(await fire.locator('img').getAttribute('alt'),await page.evaluate(()=>Lampa.Lang.translate('reactions_fire')));
+     const badgeStyle=()=>fire.evaluate(node=>{
+      const css=getComputedStyle(node);
+      return {outline:css.outlineStyle,border:css.borderColor,background:css.background,shadow:css.boxShadow,cursor:css.cursor};
+     });
+     assert.equal(await counts.locator('.selector,[tabindex],[role="button"]').count(),0);
+     assert.equal(await fire.evaluate(node=>{node.focus();return document.activeElement===node;}),false);
+     if(!tv && !mobile){
+      const plain=await badgeStyle();await fire.hover();
+      assert.deepEqual(await badgeStyle(),plain);assert.equal(plain.outline,'none');assert.equal(plain.cursor,'default');
+     }
+     if(!mobile){
+      const action=page.locator('.activity--active .button--reaction'),more=buttons.locator('.button--options');
+      assert.equal(await action.isVisible(),true);
+      await action.evaluate(node=>node.closest('.full-start-new').querySelector('.buttons--container').appendChild(node));
+      await more.evaluate(node=>Lampa.Controller.focus(node));
+      await page.keyboard.press('Enter');
+      const reactionEntry=page.locator('.selectbox--open .selectbox-item').filter({hasText:'Реакции'});
+      await reactionEntry.waitFor();
+      await reactionEntry.evaluate(node=>Lampa.Controller.focus(node));
+      await page.keyboard.press('Enter');
+      const choices=page.locator('.selectbox--open .selectbox-item');
+      await choices.filter({hasText:'Неплохо'}).waitFor();
+      await page.keyboard.press('ArrowDown');
+      assert.match(await choices.filter({has:page.locator('.selectbox-item__title')}).evaluateAll(nodes=>nodes.find(n=>n.classList.contains('focus'))?.textContent.trim() || ''),/Неплохо/);
+      if(process.env.LAMPA_QA_OUTPUT)await page.locator('.selectbox--open').screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-'+mode+'-reaction-menu.png')});
+      await page.keyboard.press('Enter');
+      await counts.locator('.reaction--nice.reaction--voted').waitFor();
+      assert.equal(await counts.locator('.reaction--nice img').getAttribute('alt'),'Неплохо');
+      assert.equal(await counts.locator('.reaction--nice .reaction__count').textContent(),'9');
+      assert.deepEqual(await page.evaluate(()=>reactionVote),{method:'tv',id:91,type:'nice'});
+      await action.evaluate(node=>node.closest('.full-start-new').querySelector('.full-start-new__buttons').insertBefore(node,node.closest('.full-start-new').querySelector('.button--subscribe')));
+      if(process.env.LAMPA_QA_OUTPUT)await counts.screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-'+mode+'-reaction-counts.png')});
+     }
      assert.equal(await watchStatus.isVisible(),false);
      if(!mobile){
       await page.evaluate(()=>{
@@ -150,10 +190,10 @@ async function open(page,movie){
       });
      }),'The progress label fits inside the chip on mobile');
      assert.equal(await chip.evaluate(node=>getComputedStyle(node).getPropertyValue('--pt-watch-percent')),'50%');
-     assert.ok(await watchStatus.evaluate((node,mobile)=>mobile ? node.previousElementSibling.matches('.minimal-detail-summary') :
+     assert.ok(await watchStatus.evaluate((node,movie)=>
       node.matches('.minimal-detail-identity>.minimal-detail-schedule>.minimal-detail-watch-status') &&
       node.parentElement.previousElementSibling.matches('.full-start-new__buttons') &&
-      node.previousElementSibling.matches('.minimal-episode-summary__head'),mobile));
+      (movie?!node.previousElementSibling:node.previousElementSibling.matches('.minimal-episode-summary__head')),mobile));
      assert.deepEqual(await actionRows(),layout,'Adding a saved position must leave every action in its original row');
      if(tv)await chip.evaluate(node=>window.jQuery(node).trigger('hover:enter'));
      else await chip.click();
@@ -170,9 +210,27 @@ async function open(page,movie){
      const completed=mobile?'Фильм просмотрен':'Сезон 2 · Серия 1';
      assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),completed);
      if(!mobile)assert.equal(await chip.locator('.minimal-detail-watch-heading').textContent(),'Последний просмотр');
+     if(!mobile){
+      const clearance=await chip.evaluate(node=>{
+       const title=node.querySelector('.minimal-detail-watch-heading'),icon=node.querySelector('svg'),panel=node.closest('.minimal-detail-episode-summary');
+       title.textContent='Последний просмотр необычно длинного названия';
+       const range=document.createRange();range.selectNodeContents(title);
+       const bounds=node.getBoundingClientRect(),text=range.getBoundingClientRect(),mark=icon.getBoundingClientRect(),container=panel.getBoundingClientRect();
+       return {left:mark.left-bounds.left,right:bounds.right-text.right,top:Math.min(mark.top,text.top)-bounds.top,
+        bottom:bounds.bottom-node.querySelector('.minimal-detail-watch-state').getBoundingClientRect().bottom,inside:bounds.right<=container.right};
+      });
+      assert.ok(clearance.left>=3 && clearance.right>=3 && clearance.top>=3 && clearance.bottom>=3 && clearance.inside,JSON.stringify(clearance));
+      await chip.locator('.minimal-detail-watch-heading').evaluate(node=>node.textContent='Последний просмотр');
+      if(process.env.LAMPA_QA_OUTPUT){
+       await chip.evaluate(node=>node.focus());
+       await chip.locator('xpath=../../..').screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-'+mode+'-watch-air.png')});
+       await chip.evaluate(node=>node.blur());
+      }
+     }
      assert.equal(await watchLabel.isVisible(),!mobile);
      assert.equal(await chip.getAttribute('aria-label'),'История просмотра · '+completed+(mobile?'':' · 1:01:00 · 100%'));
      assert.deepEqual(await actionRows(),layout,'Completing the episode must leave every action in its original row');
+     if(mobile && process.env.LAMPA_QA_OUTPUT)await buttons.locator('..').screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-film-watched-under-actions.png')});
      if(tv){
       selectedPaths=await page.evaluate(()=>{
        const link=Lampa.Activity.active().activity.component,at=link.rows.findIndex(row=>row[1]?.minimal_gallery),line=link.items[at];
@@ -186,6 +244,23 @@ async function open(page,movie){
       });
      }
      const stills=row.locator('[data-minimal-screenshot]'),first=stills.first();
+     const focusGeometry=()=>first.evaluate(node=>{
+      const image=node.querySelector('.full-episode__img'),frame=getComputedStyle(image,'::after'),legacy=getComputedStyle(node,'::after');
+      return {corners:getComputedStyle(image).borderTopLeftRadius,frameRadius:frame.borderTopLeftRadius,legacy:legacy.content,
+       frameColor:frame.borderTopColor,frameWidth:frame.borderTopWidth,framePosition:frame.inset};
+     });
+     const unfocused=await focusGeometry();
+     for(const [accent,expected] of [['#d8c39a','rgb(216, 195, 154)'],['#6dcfff','rgb(109, 207, 255)']]){
+      await page.evaluate(accent=>{Lampa.Storage.set('lampa_view_theme','minimal');Lampa.Storage.set('lampa_view_dark_accent',accent);},accent);
+      await first.evaluate(node=>node.classList.add('focus'));
+      const focused=await focusGeometry();
+      assert.equal(focused.corners,unfocused.corners);assert.ok(parseFloat(focused.corners)>0);
+      assert.equal(focused.frameRadius,focused.corners);assert.equal(focused.legacy,'none');
+      assert.equal(focused.frameColor,expected);assert.equal(focused.frameWidth,'2px');assert.equal(focused.framePosition,'0px');
+      if(process.env.LAMPA_QA_OUTPUT && !tv)await row.screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-'+mode+'-stills-'+accent.slice(1)+'.png')});
+      await first.evaluate(node=>node.classList.remove('focus'));
+     }
+     await page.evaluate(()=>Lampa.Storage.set('lampa_view_dark_accent','#d8c39a'));
      await page.evaluate(()=>Lampa.Activity.active().activity.component.scroll.immediate(document.querySelector('.minimal-detail-screenshots')));
      async function activate(locator){
       if(!mobile)return locator.click();

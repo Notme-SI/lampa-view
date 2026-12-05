@@ -451,9 +451,6 @@ body.lampa_view .minimal-detail-facts>.minimal-original-title {align-items:start
 body.lampa_view .minimal-detail-facts>.minimal-original-title>span:first-child {max-width:9em}
 body.lampa_view .minimal-detail-facts .minimal-title-action {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:end}
 body.lampa_view .minimal-detail-studio.selector {cursor:pointer;border-radius:.2em;outline:none;transition:filter .22s ease!important}
-body.lampa_view .minimal-detail-studio.selector:is(.focus,:focus-visible) {
- outline:2px solid #fff!important;outline-offset:1px;border:0!important;box-shadow:0 0 0 4px #0a0a0a!important;
-}
 body.lampa_view .minimal-overview-full {white-space:pre-wrap;overflow-wrap:break-word;line-height:1.7}
 body.lampa_view .minimal-source-hidden {display:none!important}
 body.lampa_view .minimal-detail-facts>div>span {display:block}
@@ -1094,10 +1091,6 @@ body.lampa_view.pt-rtl .minimal-online-option {padding-right:1em;padding-left:2.
 body.lampa_view.pt-rtl .minimal-choice-check {right:auto;left:.85em}
 body.lampa_view .pt-hero__studio {pointer-events:auto;cursor:pointer}
 body.lampa_view.pt-tv .pt-hero__studio {pointer-events:none;cursor:default}
-body.lampa_view:not(.pt-tv) .pt-hero__studio.selector:hover {filter:var(--pt-studio-tone,brightness(1)) drop-shadow(0 0 .45em var(--pt-accent))}
-body.lampa_view .pt-hero__studio.selector:is(.focus,:focus-visible) {
- outline:2px solid #fff!important;outline-offset:1px;box-shadow:0 0 0 4px #0a0a0a!important;
-}
 body.lampa_view .minimal-online-option:after {display:none!important}
 
 body.lampa_view .nova-plus-root .nova-chip--unavailable {opacity:.65;cursor:default;pointer-events:none}
@@ -1269,7 +1262,11 @@ body.lampa_view.pt-mobile .minimal-detail-with-gallery .minimal-detail-facts {ma
 body.lampa_view .scroll__body.minimal-detail-with-gallery>.minimal-detail-screenshots {margin-top:var(--pt-detail-row-gap);margin-bottom:0}
 body.lampa_view .minimal-detail-with-gallery>.minimal-detail-header~.minimal-comments-native {margin-top:var(--pt-detail-row-gap)}
 body.lampa_view.pt-rtl .minimal-detail-screenshots .mapping--line>.full-episode {margin-left:1em;margin-right:0}
-body.lampa_view .minimal-detail-screenshots .full-episode.focus::after {inset:0;border:2px solid var(--pt-text);border-radius:inherit}
+body.lampa_view .minimal-detail-screenshots .full-episode.focus::after {content:none}
+body.lampa_view .minimal-detail-screenshots .full-episode:is(.focus,:focus-visible) .full-episode__img::after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ border:2px solid var(--pt-focus-color,var(--pt-text));border-radius:inherit;
+}
 body.lampa_view .modal.minimal-frame-modal {display:flex;align-items:center;justify-content:center;padding:1em}
 body.lampa_view .modal.minimal-frame-modal .modal__content {position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:50vw;max-width:88.8889vh;margin:0!important;padding:0!important;background:var(--pt-search-surface,#08090c)!important;border-radius:1em;overflow:hidden}
 body.lampa_view .modal.minimal-frame-modal .modal__head {display:none}
@@ -1315,6 +1312,7 @@ body.lampa_view .minimal-detail-summary {
 }
 body.lampa_view .minimal-detail-summary>.minimal-overview-action {min-width:0;max-width:71ch;margin:0}
 body.lampa_view .minimal-detail-schedule {min-width:0;max-width:100%}
+body.lampa_view .minimal-detail-identity>.minimal-detail-schedule:not(.minimal-detail-episode-summary) {margin-top:.65em}
 body.lampa_view .minimal-detail-schedule:not(:has(.minimal-episode-schedule,.minimal-detail-watch-status:not([hidden]))),
 body.lampa_view .minimal-detail-summary:not(:has(.minimal-overview-action,.reaction)) {display:none}
 body.lampa_view .minimal-detail-episode-summary {
@@ -1339,7 +1337,7 @@ body.lampa_view .minimal-episode-schedule__meta,
 body.lampa_view .minimal-episode-schedule__due {color:var(--pt-muted)}
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-status {margin:0;min-height:0;font:inherit}
 body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-detail-watch-chip {
- justify-content:flex-start;min-height:0;padding:0;font:inherit;color:var(--pt-text);isolation:isolate;text-align:start;
+ justify-content:flex-start;min-height:0;box-sizing:border-box;padding:.55em .6em;font:inherit;color:var(--pt-text);isolation:isolate;text-align:start;
  border:0!important;border-radius:.2em;background:none!important;box-shadow:none!important;outline:none!important;
 }
 body.lampa_view[data-lampa-theme] .minimal-detail-episode-summary
@@ -1356,7 +1354,7 @@ body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-episode,
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-state {color:var(--pt-muted)}
 body.lampa_view .minimal-detail-header .full-start-new__reactions {gap:.4em .8em;margin:.6em 0 0}
 body.lampa_view .minimal-detail-header .full-start-new__reactions:not(:has(.reaction)) {display:none}
-body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction {min-height:0;padding:.12em .25em}
+body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction {min-height:0;padding:.12em .25em;cursor:default}
 body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction__count {min-width:2ch;font-variant-numeric:tabular-nums;text-align:center}
 body.lampa_view .minimal-detail-header .full-start-new__reactions .reaction__icon {width:1.45em;height:1.45em}
 body.lampa_view .minimal-detail-header .minimal-detail-facts {align-self:start}

@@ -139,6 +139,19 @@ function displayDetailQuality(right,quality){
  badge.textContent=quality;
  badge.setAttribute('aria-label',lampaViewText('Качество доступного релиза')+': '+quality);
 }
+function describeReactionCounts(L,reactions,link){
+ const describe=()=>reactions.querySelectorAll('.reaction').forEach(badge=>{
+  const icon=badge.querySelector('img.reaction__icon');
+  const type=[...badge.classList].find(name=>/^reaction--(?:fire|nice|think|bore|shit)$/.test(name))?.slice('reaction--'.length);
+  if(icon && type)icon.alt=L.Lang.translate('reactions_'+type);
+  badge.classList.remove('selector','focus','hover');
+  badge.removeAttribute('tabindex');
+ });
+ describe();
+ const observer=new MutationObserver(describe);
+ observer.observe(reactions,{childList:true,subtree:true});
+ link?.use?.({onDestroy:()=>observer.disconnect()});
+}
 function arrangeDetailHeader(L,right,left,card,book,calendarIcon,duration,series,link){
  const head=right.querySelector('.full-start-new__head'),counts=right.querySelector('.full-start-new__details');
  const ratings=right.querySelector('.full-start-new__rate-line:not(.minimal-detail-watch-status)'),overview=right.querySelector('.minimal-overview-action');
@@ -174,7 +187,7 @@ function arrangeDetailHeader(L,right,left,card,book,calendarIcon,duration,series
  const reactions=right.querySelector('.full-start-new__reactions');
  (ratings || head || overview || reactions)?.after(summary);
  if(overview)summary.appendChild(overview);
- if(reactions)summary.appendChild(reactions);
+ if(reactions){summary.appendChild(reactions);describeReactionCounts(L,reactions,link);}
  if(!summary.childElementCount)summary.remove();
  const watch=right.querySelector('.minimal-detail-watch-status');
  if(series){
@@ -182,10 +195,10 @@ function arrangeDetailHeader(L,right,left,card,book,calendarIcon,duration,series
   const header=document.createElement('div'),heading=document.createElement('h3');
   header.className='minimal-episode-summary__head';
   heading.textContent=lampaViewText('Серии');header.appendChild(heading);schedule.appendChild(header);
-  if(watch)schedule.appendChild(watch);
-  appendNextEpisode(L,card,book,schedule,calendarIcon);
-  (left || right).appendChild(schedule);
- }else if(watch)summary.after(watch);
+ }
+ if(watch)schedule.appendChild(watch);
+ if(series)appendNextEpisode(L,card,book,schedule,calendarIcon);
+ if(schedule.childElementCount)(left || right).appendChild(schedule);
  return series?episodeCounts(card):null;
 }
 export function prepareDetail(data){
