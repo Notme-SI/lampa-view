@@ -1535,5 +1535,3 @@ body.lampa_view .card__view>.pt-card-watch__meter .time-line {display:block;posi
 body.lampa_view .card__view>.pt-card-watch__meter .time-line>div {display:block;height:3px;background:#fff!important}
 body.lampa_view .card__view>.pt-card-watch__meter .pt-card-watch__time {position:absolute;left:8px;bottom:8px;margin:0;color:#fff;font-size:.9em;text-shadow:0 1px 3px #000}
 body.lampa_view .card__view>.pt-card-watch__meter .pt-card-watch__time:empty {display:none}
-body.lampa_view .card:is(.focus,.hover,.pt-card-pointer,.pt-card-touch) .card__view .card__icons-inner {padding-bottom:var(--pt-watch-icons-inset,var(--pt-score-inset))}
-body.lampa_view.pt-touch-captions .card:not(.pt-card-touch) .card__view .card__icons-inner {padding-bottom:var(--pt-score-inset)}

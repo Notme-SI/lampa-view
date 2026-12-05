@@ -63,7 +63,9 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    await page.evaluate(()=>{Lampa.Controller.toggle('full_start');Lampa.Controller.collectionFocus(document.querySelector('.activity--active .button--play'),document.querySelector('.activity--active .minimal-detail-header'));});
    assert.equal(await page.locator('.activity--active .button--play.focus').count(),1,'Native Watch action is the navigation starting point');await page.keyboard.press('ArrowRight');await page.waitForTimeout(100);assert.equal(await page.locator('.activity--active .minimal-detail-studio.focus').count(),1,'Right from Watch reaches the studio: '+JSON.stringify(await page.evaluate(()=>({controller:Lampa.Controller.enabled().name,focus:[...document.querySelectorAll('.activity--active .focus')].map(n=>n.className),header:Lampa.Controller.enabled().controller?.link?.render(true)?.className}))));
    const focus=await page.locator('.activity--active .minimal-detail-studio').evaluate(n=>{const s=getComputedStyle(n);return {outline:s.outlineColor,width:s.outlineWidth,shadow:s.boxShadow,background:s.backgroundColor};});
-   assert.equal(focus.outline,'rgb(255, 255, 255)');assert.equal(focus.width,'2px');assert.match(focus.shadow,/rgb\(10, 10, 10\)/);assert.equal(focus.background,'rgba(0, 0, 0, 0)');
+   assert.equal(focus.outline,mode==='tv'?'rgb(216, 195, 154)':'rgb(255, 255, 255)');assert.equal(focus.width,'2px');
+   if(mode==='tv')assert.equal(focus.shadow,'none');else assert.match(focus.shadow,/rgb\(10, 10, 10\)/);
+   assert.equal(focus.background,'rgba(0, 0, 0, 0)');
    await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('.activity--active .button--play.focus').count(),1);await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>Lampa.Activity.active().component),'company');assert.equal(String(await page.evaluate(()=>Lampa.Activity.active().id)),'7');await page.evaluate(()=>Lampa.Activity.backward());await page.waitForSelector('.activity--active .minimal-detail-studio.focus');
   }
   await page.evaluate(()=>{const root=document.querySelector('.activity--active'),sample=document.createElement('div');sample.className='minimal-detail-header';sample.innerHTML='<div class="full-start-new__reactions"><div class="reaction">Reaction</div></div><div class="mapping--line"><div class="full-review">Comment</div><div class="full-review-add">Add</div></div><div class="minimal-torrent-banner__meta">8.6 2025</div>';root.appendChild(sample);});
@@ -76,7 +78,7 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    const material=await readMaterial(page.locator('.activity--active '+selector).last());
    const alpha=Number(material.bg.match(/[\d.]+/g)[3]);
    assert.ok(alpha>0 && alpha<1,selector+JSON.stringify(material));
-   if(selector==='.reaction')assert.deepEqual(material,header,'Detail reactions use the navigation material in Glass');
+   if(selector==='.reaction')assert.deepEqual(material,{...header,blur:mode==='tv'?'none':header.blur},'Detail reactions use the navigation material in Glass');
    else assert.equal(material.blur,'none',selector+' keeps its lightweight surface');
   }
   assert.deepEqual(r.errors,[]);console.log(engine.name()+' '+mode+': native credits and '+(mode==='mobile'?'separate 16:9 cover':'full-height fading backdrop')+' in both themes');

@@ -792,6 +792,19 @@ if (!ROOT.LampaView) {
       const active=L.Controller.enabled(),head=active && active.controller;
       if(!head || head._minimalHeroDown)return;
       const down=head.down;head._minimalHeroDown=true;
+      for(const [direction,step] of [['left',-1],['right',1]]){
+        const move=head[direction];
+        head[direction]=function(){
+          if(yes('lampa_view_enabled') && document.body.classList.contains('pt-tv')){
+            const root=document.querySelector('.head .head__body');
+            const controls=[...root?.querySelectorAll('.head__backward.pt-back-visible,.head__menu-icon,.open--home,.open--search,.open--settings,.open--profile') || []]
+              .filter(node=>node.offsetWidth>0).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+            const index=controls.findIndex(node=>node.classList.contains('focus')),target=controls[index+step];
+            if(index>=0 && root && canFocusOrdered(L,target,root))return focusOrdered(L,target);
+          }
+          return move?.apply(this,arguments);
+        };
+      }
       head.down=function(){
         const activity=L.Activity.active();
         if(yes('lampa_view_enabled') && isAnimeHome(activity) && activity.activity?.component?.minimalAnimeTabs)return activity.activity.component.minimalAnimeTabs();

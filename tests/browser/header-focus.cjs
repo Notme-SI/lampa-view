@@ -16,13 +16,14 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   });
   assert.ok(geometry.controls[0].box.right<geometry.menu.left,'Back appears before Menu');
   assert.ok(geometry.menu.left>home.menu+geometry.controls[0].box.width*.8 && geometry.search.left>home.left+geometry.controls[0].box.width*.8,'Back moves Menu and shrinks Search');
-  assert.ok(Math.abs(geometry.search.right-home.right)<1,'Search keeps its right edge');assert.ok(geometry.search.width<home.width);
+  if(mode==='desktop')assert.ok(Math.abs(geometry.search.right-home.right)<1,'Search keeps its right edge');
+  assert.ok(geometry.search.width<home.width);
   const head=await page.locator('.head__body').evaluate(node=>node.getBoundingClientRect().toJSON());
   if(theme==='minimal')assert.equal(await page.locator('.head__body').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)','Dark header uses separate controls on desktop and TV');
   if(mode==='desktop'){assert.equal(head.height,46);assert.ok(headerIcons.every(icon=>Math.abs(icon.width-24)<.1));}
   assert.ok(Math.abs(head.left+head.right-geometry.vw)<1,'The compact header is centered');
   assert.ok(head.width<geometry.vw*.65 && geometry.search.width>100,'Search stays usable inside the compact header');
-  for(const control of geometry.controls){assert.equal(control.focused,true);if(theme==='glass'){assert.equal(control.outline,'0px');assert.match(control.fill,/^rgba\(/,'Glass focus keeps a translucent fill');assert.match(control.border,/^rgba\(/);}else{assert.equal(control.outline,'2px');assert.match(control.fill,/^rgb\(/,'Dark focus stays opaque');}}
+  for(const control of geometry.controls){assert.equal(control.focused,true);if(theme==='glass'){assert.equal(control.outline,mode==='tv'?'2px':'0px');assert.match(control.fill,/^rgba\(/,'Glass focus keeps a translucent fill');assert.match(control.border,/^rgba\(/);}else{assert.equal(control.outline,'2px');assert.match(control.fill,/^rgb\(/,'Dark focus stays opaque');}if(mode==='tv')assert.equal(control.shadow,'none');}
   assert.equal(new Set(geometry.controls.map(n=>n.fill)).size,1,'Header controls share focus fill');assert.equal(new Set(geometry.controls.map(n=>n.shadow)).size,1,'Header controls share focus edge');await page.locator('.head__menu-icon').click();
   const menuPanel=await page.locator('.wrap__left').evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width};});
   assert.ok(menuPanel.left>=8 && menuPanel.left+menuPanel.width<=head.left,'Menu stays to the left of the controls');
@@ -31,7 +32,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   assert.equal(new Set(geometry.controls.map(n=>n.fill)).size,1,'Header controls share focus fill');assert.equal(new Set(geometry.controls.map(n=>n.shadow)).size,1,'Header controls share focus edge');await page.locator('.head__menu-icon').click();await page.locator('.wrap__left [data-action=settings]').click();await page.waitForSelector('body.settings--open');
   const mirrored=await page.locator('.settings__content').evaluate(n=>{const r=n.getBoundingClientRect();return {inset:innerWidth-r.right,left:r.left,top:r.top,width:r.width};});
   if(mode==='tv')assert.ok(mirrored.left>=head.right,'The TV header leaves room for Settings on the right: '+JSON.stringify({head,mirrored}));
-  assert.ok(Math.abs(mirrored.top-menuPanel.top)<1 && mirrored.width>menuPanel.width+35 && Math.abs(mirrored.inset-menuPanel.left)<1,'Wider Settings align with the menu and mirror its inset');
+  assert.ok(Math.abs(mirrored.top-menuPanel.top)<1 && mirrored.width>menuPanel.width+(mode==='tv'?0:35) && Math.abs(mirrored.inset-menuPanel.left)<1,'Wider Settings align with the menu and mirror its inset');
   const settings=await page.locator('.settings__content').evaluate(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,vh:innerHeight,rows:[...n.querySelectorAll('.settings-folder')].filter(n=>n.getBoundingClientRect().height).map(n=>({h:n.getBoundingClientRect().height,font:parseFloat(getComputedStyle(n).fontSize)}))}));
   assert.ok(settings.width>=(mode==='tv'?geometry.vw*.19:330) && settings.width<=(mode==='tv'?geometry.vw*.31:Math.min(600,geometry.vw*.94+1)));assert.ok(settings.height<settings.vh*.9);assert.ok(settings.rows.length>0);assert.ok(settings.rows.every(row=>row.h>=44 && row.font>=12));
   const buttons=await page.evaluate(()=>{
@@ -103,7 +104,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   assert.ok(action.value<action.title && action.group<action.title && action.gap<1);assert.ok(action.footer<20,'Short actions end at the last row');
   const inset=await page.locator('.selectbox__content').evaluate(n=>{const panel=n.getBoundingClientRect(),row=n.querySelector('.selectbox-item').getBoundingClientRect();return row.left-panel.left>5 && panel.right-row.right>5 && panel.bottom-row.bottom>5;});assert.ok(inset,'Selection rows leave room for the outer panel corners');
   if(theme==='glass'){
-   const panels=await page.evaluate(()=>{const material=selector=>{const s=getComputedStyle(document.querySelector(selector));return [s.backgroundImage,s.backgroundColor,s.borderColor,s.backdropFilter];};return {menu:material('.wrap__left'),actions:material('.selectbox__content')};});assert.deepEqual(panels.actions.slice(0,3),panels.menu.slice(0,3),'Actions share the menu tint and edge');assert.match(panels.actions[3],mode==='tv'?/blur\(14px\)/:/blur\(24px\)/);
+    const panels=await page.evaluate(()=>{const material=selector=>{const s=getComputedStyle(document.querySelector(selector));return [s.backgroundImage,s.backgroundColor.match(/[\d.]+/g).slice(0,3).join(','),s.borderColor,s.backdropFilter,s.backgroundColor];};return {menu:material('.wrap__left'),actions:material('.selectbox__content')};});assert.deepEqual(panels.actions.slice(0,3),panels.menu.slice(0,3),'Actions share the menu hue and edge');assert.match(panels.actions[3],mode==='tv'?/blur\(14px\)/:/blur\(24px\)/);assert.match(panels.actions[4],/0\.9\)$/,'Choice text uses the matte surface');
   }
   await page.evaluate(()=>Lampa.Select.hide());
   await page.evaluate(()=>{

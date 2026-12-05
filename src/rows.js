@@ -71,8 +71,10 @@ export default function fillRows(L,enabled){
       if(state.posterFitKey && document.body.classList.contains('pt-tv-busy')){deferred.add(line);return;}
       const box=root.getBoundingClientRect();
       const onScreen=box.bottom>0 && box.top<window.innerHeight;
-      if(onScreen && (document.body.classList.contains('pt-tv-busy') || document.body.classList.contains('pt-wheel-active') && (!desktop() || state.posterFitKey))){deferred.add(line);return;}
-      const first=!document.body.classList.contains('pt-tv') && root.previousElementSibling && root.previousElementSibling.matches('.pt-hero');
+      const first=root.previousElementSibling?.matches('.pt-hero');
+      // The first TV rail sets the visible banner height. Fit it once before
+      // the initial cover paints, even during the host's opening focus update.
+      if(onScreen && !(first && !state.posterFitKey) && (document.body.classList.contains('pt-tv-busy') || document.body.classList.contains('pt-wheel-active') && (!desktop() || state.posterFitKey))){deferred.add(line);return;}
       if(!box.width)return;
       const nearby=first || box.bottom>=0 && box.top<=window.innerHeight+ahead;
       if(!nearby)return;

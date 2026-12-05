@@ -128,7 +128,7 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
   const material=channels.map(channel=>Math.round(30+(Math.min(120,channel*.55)-30)*amount));
   style.setProperty('--pt-material-rgb',material.join(','));
   style.setProperty('--pt-material-light-rgb',material.map(channel=>channel+58).join(','));
-  style.setProperty('--pt-material-light-tv-rgb',material.map(channel=>channel+50).join(','));
+  style.setProperty('--pt-material-light-tv-rgb',material.map(channel=>channel+42).join(','));
  }
 
  function refresh() {

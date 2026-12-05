@@ -64,6 +64,37 @@ const pageRoutes=new Map(PAGES.map(page=>[prefix+page[0],page]));
 const ids=new Set([...Object.keys(ORDER).map(id=>prefix+id),...pageRoutes.keys()]);
 const owner={appearance:'look',scale:'look',catalogue:'library',playback:'watch',languages:'watch',parser:'connections',server:'connections',services:'connections'};
 
+function fitTvSettings(L){
+ let frame=0,watched;
+ const property='--pt-tv-settings-height';
+ const observer=window.ResizeObserver?new ResizeObserver(schedule):null;
+ function schedule(){if(!frame)frame=requestAnimationFrame(fit);}
+ function fit(){
+  frame=0;
+  const panel=document.querySelector('body.lampa_view.pt-tv:not(.pt-mobile).settings--open .settings__content');
+  const scroll=panel?.querySelector('.settings__body>.scroll'),list=scroll?.querySelector('.scroll__body');
+  if(list!==watched){observer?.disconnect();watched=list;if(list)observer?.observe(list);}
+  if(!list)return;
+  panel.style.removeProperty(property);
+  const viewport=scroll.querySelector('.scroll__content') || scroll;
+  const space=viewport.getBoundingClientRect().height,origin=list.getBoundingClientRect().top;
+  if(list.getBoundingClientRect().height<=space+1)return;
+  let end=0;
+  for(const row of list.querySelectorAll('.settings-folder,.settings-param')){
+   const box=row.getBoundingClientRect(),bottom=box.bottom-origin;
+   if(box.height && bottom<=space+.5)end=Math.max(end,bottom);
+  }
+  if(!end || space-end<1)return;
+  const height=Math.ceil(panel.getBoundingClientRect().height-space+end);
+  panel.style.setProperty(property,height+'px');
+  const selected=list.querySelector('.selector.focus');
+  if(selected && selected.getBoundingClientRect().bottom>viewport.getBoundingClientRect().bottom+1)scroll.Scroll?.update(window.jQuery(selected));
+ }
+ L.Settings.listener.follow('open',schedule);
+ L.Settings.listener.follow('close',schedule);
+ window.addEventListener('resize',schedule,{passive:true});
+}
+
 export default function unifiedSettings(api,L,version=''){
  if(!api || !api.getParam || !api.allComponents)return;
  const get=api.getParam,all=api.allComponents;
@@ -128,6 +159,7 @@ export default function unifiedSettings(api,L,version=''){
   return out;
  };
  if(L && L.Settings && L.Settings.create){
+  if(L.Settings.listener)fitTvSettings(L);
   if(L.Settings.listener)L.Settings.listener.follow('open',event=>{
    const node=event?.body?.nodeType?event.body:event?.body?.[0];
    if(node && (event.name==='lampa_view' || ids.has(event.name)))node.classList.add('minimal-settings');
