@@ -143,8 +143,9 @@ body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .m
  color:var(--pt-accent-focus,var(--pt-text))!important;
 }
 body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab:is(.focus,:focus-visible) {
- color:var(--pt-text)!important;
  background:var(--pt-dark-raised,var(--pt-panel))!important;
+ border-color:transparent!important;box-shadow:none!important;
+ outline:2px solid var(--pt-accent)!important;
 }
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > .scroll > .scroll__content,
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > :is(.layer--wheight,.layer--height) > .scroll > .scroll__content {padding-top:0!important}

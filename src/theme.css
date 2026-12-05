@@ -1394,7 +1394,6 @@ body.lampa_view:is(.pt-mobile,.pt-tv) .minimal-anime-franchise__button {min-heig
  body.lampa_view .minimal-detail-side-panels .minimal-cast-native .full-person {gap:.4em}
  body.lampa_view:not(.pt-mobile) .minimal-detail-header .minimal-cast-native .full-person__photo {width:4em;height:4em}
  body.lampa_view:not(.pt-mobile) .minimal-detail-header .minimal-detail-heading {font-size:clamp(1.3em,2.4vw,2em);margin-bottom:.28em}
- body.lampa_view.pt-desktop .minimal-detail-page .minimal-comments-native+.minimal-suggestions-choice {margin-top:0}
 }
 @media(max-width:900px){
  body.lampa_view .minimal-detail-header>.full-start-new__body>.full-start-new__right {width:100%;max-width:100%}
@@ -1446,7 +1445,8 @@ body.lampa_view .minimal-detail-suggestions--first {padding-top:var(--pt-section
 /* Preserve standalone gallery spacing; embedded galleries use the grid gap. */
 body.lampa_view.pt-desktop .minimal-detail-page>.minimal-detail-screenshots {margin-top:2.5em}
 body.lampa_view .minimal-suggestions-choice {padding-top:0}
-body.lampa_view.pt-desktop .minimal-comments-native+.minimal-suggestions-choice {margin-top:1.4em}
+body.lampa_view .minimal-detail-page>.minimal-comments-native:has(+.minimal-suggestions-choice) {margin-bottom:0}
+body.lampa_view .minimal-detail-page>.minimal-comments-native+.minimal-suggestions-choice {margin-top:var(--pt-section-gap)}
 body.lampa_view .mapping--grid>.card {padding-bottom:.6em}
 body.lampa_view .minimal-detail-suggestions>.items-line__head {padding-left:0!important;padding-right:0!important}
 body.lampa_view .minimal-detail-suggestions>.items-line__body>.scroll--horizontal>.scroll__content {padding-left:0!important;padding-right:0!important}

@@ -262,7 +262,7 @@ async function run(browser,engine,mode,movie) {
     assert.equal(results.focusedCount.ink,results.tabCount.ink,'the active counter keeps its readable ink during focus');
     if(glass.includes(tag)){
      const filter=mode==='tv'?/blur\(14px\)/:/blur\(24px\)/;
-     for(const key of ['settings','select','reading','header','editor'])assert.match(results[key].filter,filter,tag+' '+key);
+     for(const key of ['settings','select','reading','header','editor','dialog'])assert.match(results[key].filter,filter,tag+' '+key);
      assert.match(results.menu.filter,mode==='tv'?/blur\(8px\)/:filter,tag+' menu');
      if(mode==='tv'){
       assert.match(results.keypad.filter,filter,'only the keyboard region samples the search backdrop');
@@ -277,7 +277,9 @@ async function run(browser,engine,mode,movie) {
      assert.match(results.extensions.filter,/blur\(24px\)/);
     }
     if(mode==='tv')assert.equal(results.installed.willChange,'auto');
-    for(const key of ['menu','settings','subsection','select','dialog','editor'])assert.equal(results[key].bg,results.settings.bg,tag+' '+key);
+    for(const key of ['menu','subsection'])assert.equal(results[key].bg,results.settings.bg,tag+' '+key);
+    for(const key of ['select','dialog','editor'])assert.equal(results[key].bg,glass.includes(tag)?results.dialog.bg:results.settings.bg,tag+' '+key);
+    if(glass.includes(tag))assert.equal(Number(results.dialog.bg.match(/[\d.]+/g)[3]),.9,tag+' readable matte dialogue');
     assert.equal(results.scrim.bg,'rgba(0, 0, 0, 0.6)',tag+' independent neutral scrim');
     assert.equal(results.extensions.bg,results.search.bg,tag+' full-page surface');
    }
