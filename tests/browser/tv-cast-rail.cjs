@@ -19,7 +19,7 @@ async function setupTV(browser,viewport){
    Navigator.follow('focus',event=>L.Controller.focus(event.elem));
    document.querySelector('.wrap').classList.add('layer--height','layer--width');
    document.querySelector('.wrap__content').classList.add('layer--height');L.Layer.update();
-   L.Storage.set('animation',true);L.Storage.set('lampa_view_artwork_tint','0');
+   L.Storage.set('animation',true);L.Storage.set('lampa_view_artwork_tint_dark','0');
    window.castFixtures=fixtures;
    L.Api.main=(params,ok)=>ok([{title:'Сейчас смотрят',url:'qa',results:fixtures.map(({movie})=>({...movie,source:'tmdb'}))}]);
    L.Api.full=(params,ok)=>{

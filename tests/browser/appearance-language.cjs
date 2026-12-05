@@ -36,7 +36,8 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   await page.evaluate(()=>Lampa.Search.close());
   await page.evaluate(()=>{const card=Lampa.Utils.createInstance(Lampa.Maker.get('Card',{}),{id:4400,title:'Glass load',poster_path:'/glass.jpg',vote_average:8});card.create();document.body.appendChild(card.render(true));window.qaGlassCard=card;});
   const filters=await page.locator('.head__body,.head__action,.card__vote,.card__icons-inner,.card__marker,.card-watched').evaluateAll(es=>es.map(n=>({name:n.className,filter:getComputedStyle(n).backdropFilter})));
-  if(mode==='tv')assert.equal(filters.find(n=>n.name==='head__body').filter,'none');else assert.match(filters.find(n=>n.name==='head__body').filter,/blur\(/);assert.equal(filters.find(n=>n.name.includes('open--search')).filter,'none','Header buttons do not duplicate the capsule filter');assert.ok(filters.filter(n=>/card__vote|card__marker/.test(n.name)).every(n=>mode==='tv'?n.filter==='none':/blur\(/.test(n.filter)),'Poster labels retain the glass tint without per-label TV filters');assert.ok(filters.filter(n=>/card__icons-inner/.test(n.name)).every(n=>n.filter==='none'),'The full-poster icon wrapper is not blurred');
+  assert.match(filters.find(n=>n.name==='head__body').filter,mode==='tv'?/blur\(14px\)/:/blur\(/);
+  assert.equal(filters.find(n=>n.name.includes('open--search')).filter,'none','Header buttons do not duplicate the capsule filter');assert.ok(filters.filter(n=>/card__vote|card__marker/.test(n.name)).every(n=>mode==='tv'?n.filter==='none':/blur\(/.test(n.filter)),'Poster labels retain the glass tint without per-label TV filters');assert.ok(filters.filter(n=>/card__icons-inner/.test(n.name)).every(n=>n.filter==='none'),'The full-poster icon wrapper is not blurred');
   await page.evaluate(()=>{const n=qaGlassCard.render(true);qaGlassCard.destroy();n.remove();});
   const after=await page.evaluate(()=>({history:JSON.stringify(Lampa.Storage.get('favorite',{})),timeline:JSON.stringify(Lampa.Storage.get('file_view',{}))}));assert.deepEqual(after,before,'Changing style preserves viewing data');
   await page.evaluate(()=>{const get=Lampa.Api.sources.tmdb.get;window.qaEpisodeRequests=0;Lampa.Api.sources.tmdb.get=(url,p,ok,fail)=>{if(/^tv\/799\/season\/1/.test(url)){qaEpisodeRequests++;window.qaReleaseEpisodeMetadata=()=>ok({episodes:[1,2].map(n=>({episode_number:n,name:'Canonical episode '+n,overview:'Русское описание '+n+' из общего каталога серий.',air_date:'2020-01-01',vote_average:8}))});return;}return get.call(Lampa.Api.sources.tmdb,url,p,ok,fail);};});
@@ -75,19 +76,33 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
    // of animation frames; still fail if removing the check changes placement.
    const fixed=await ready.evaluate(n=>{const row=n.closest('.selectbox-item'),check=row.querySelector('.minimal-choice-check');if(n.offsetParent!==row)throw Error('Availability marker lost its row anchor');const inset=row.clientWidth-n.offsetLeft-n.offsetWidth,height=row.offsetHeight;check.remove();return {inset,afterInset:row.clientWidth-n.offsetLeft-n.offsetWidth,height,newHeight:row.offsetHeight,shadow:getComputedStyle(n).boxShadow};});assert.ok(Math.abs(fixed.inset-fixed.afterInset)<.1,'The checkmark cannot move availability inside its row: '+JSON.stringify(fixed));assert.equal(fixed.height,fixed.newHeight);assert.notEqual(fixed.shadow,'none');await page.evaluate(()=>Lampa.Select.hide());
   }
-  await page.evaluate(()=>{const a=document.createElement('button');a.className='minimal-anime-tab pt-hero__action selector';a.setAttribute('aria-selected','true');a.textContent='Shikimori';document.body.appendChild(a);});
-  for(const theme of ['minimal','glass']){await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);const glow=await page.locator('.minimal-anime-tab').evaluate(n=>getComputedStyle(n).boxShadow);assert.ok(glow && glow!=='none','Selected anime source glows without focus: '+mode+' '+theme);}
+  await page.evaluate(()=>{
+   const tabs=document.createElement('div'),button=document.createElement('button');
+   tabs.className='minimal-anime-tabs';tabs.id='qa-anime-tabs';
+   button.className='minimal-anime-tab pt-hero__action selector';button.setAttribute('aria-selected','true');button.textContent='Shikimori';
+   const other=button.cloneNode(true);other.setAttribute('aria-selected','false');other.textContent='Стандартные';
+   document.body.classList.add('pt-anime-home');tabs.appendChild(button);tabs.appendChild(other);document.body.appendChild(tabs);
+  });
+  for(const theme of ['minimal','glass']){
+   await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
+   const style=await page.locator('#qa-anime-tabs [aria-selected="true"]').evaluate(node=>{
+    const button=getComputedStyle(node),mark=getComputedStyle(node,'::after');
+    return {mark:mark.content,height:parseFloat(mark.height),shadow:button.boxShadow,other:getComputedStyle(node.nextElementSibling).boxShadow,outline:button.outlineStyle};
+   });
+   assert.equal(style.mark,'""');assert.ok(Math.abs(style.height-2)<.05);assert.equal(style.shadow,style.other);assert.equal(style.outline,'none');
+  }
+  await page.evaluate(()=>{document.querySelector('#qa-anime-tabs').remove();document.body.classList.remove('pt-anime-home');});
   for(const language of ['ru','en','uk','be','zh','pt','bg','he','cs','ro','fr','pl']){
    const info=await page.evaluate(language=>{Lampa.Storage.set('language',language);const params=Lampa.SettingsApi.getParam('minimal_settings_appearance'),theme=params.find(p=>p.param.name==='lampa_view_theme');return {label:theme.field.name,watch:LampaView.text('Отметить серии 1–{0} просмотренными',[14]),season:LampaView.text('Сезон {0} просмотрен',[1]),language:LampaView.locale(),rtl:document.body.classList.contains('pt-rtl'),unknown:LampaView.text('A movie title: Гангстерленд')};},language);
    assert.equal(info.language,language);assert.equal(info.rtl,language==='he');assert.equal(info.unknown,'A movie title: Гангстерленд');assert.ok(info.watch.includes('14') && info.season.includes('1'));assert.ok(!/[{}]/.test(info.watch));if(!['ru','be','uk','bg'].includes(language))assert.ok(!/[а-яё]/i.test(info.label+info.watch+info.season),JSON.stringify(info));
   }
   await page.evaluate(()=>{Lampa.Storage.set('language','fr');Lampa.Storage.set('lampa_view_theme','glass');});
   await page.evaluate(()=>jQuery('[data-nova-focus=voice]').last().trigger('hover:enter'));await page.waitForSelector('.selectbox--open');await page.waitForTimeout(260);
-  const menu=await page.locator('.selectbox__content').evaluate(n=>({inside:n.scrollWidth<=n.clientWidth+1,bg:getComputedStyle(n).backgroundColor,filter:getComputedStyle(n).backdropFilter}));assert.ok(menu.inside);if(mode==='tv')assert.equal(menu.filter,'none');else assert.match(menu.filter,/blur\(/);const rgba=menu.bg.match(/[\d.]+/g).map(Number);assert.deepEqual(rgba.slice(0,3),[30,30,30],'Glass uses the neutral charcoal material');assert.ok(rgba[3]>0 && rgba[3]<1,'Glass opacity follows the saved preference: '+menu.bg);assert.equal(await page.evaluate(()=>document.body.classList.contains('pt-theme-glass')),true,'Use the selected glass mechanism');
+  const menu=await page.locator('.selectbox__content').evaluate(n=>({inside:n.scrollWidth<=n.clientWidth+1,bg:getComputedStyle(n).backgroundColor,filter:getComputedStyle(n).backdropFilter}));assert.ok(menu.inside);assert.match(menu.filter,mode==='tv'?/blur\(14px\)/:/blur\(/);const rgba=menu.bg.match(/[\d.]+/g).map(Number);assert.deepEqual(rgba.slice(0,3),[30,30,30],'Glass uses the neutral charcoal material');assert.ok(rgba[3]>0 && rgba[3]<1,'Glass opacity follows the saved preference: '+menu.bg);assert.equal(await page.evaluate(()=>document.body.classList.contains('pt-theme-glass')),true,'Use the selected glass mechanism');
   if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'glass-'+engine.name()+'-'+mode+'.png')});}
   await page.evaluate(()=>{Lampa.Select.hide();Lampa.Storage.set('language','ru');qaRoot.remove();});await stage(page,true,3,true);await page.getByText('Русское описание 1 из общего каталога серий.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>qaEpisodeRequests),1,'Descriptions and titles are reused after provider UI remount');
   await page.evaluate(()=>qaRoot.remove());await stage(page,false,2,true);
   const filmControls=await page.locator('.nova-plus__bar').evaluate(bar=>{const a=bar.querySelector('[data-nova-focus=source]').getBoundingClientRect(),b=bar.querySelector('[data-nova-focus=movievoice]').getBoundingClientRect();return {source:a.width,audio:b.width,inside:b.right<=bar.getBoundingClientRect().right+1};});assert.ok(filmControls.inside,'Movie audio control stays inside the toolbar');if(mode==='mobile')assert.ok(Math.abs(filmControls.source-filmControls.audio)<2,'Movie source and audio share the available width');
-  assert.deepEqual(r.errors,[]);console.log(engine.name()+' '+mode+': theme changes, viewing data, online structure, source glow and 12 languages passed');
+  assert.deepEqual(r.errors,[]);console.log(engine.name()+' '+mode+': theme changes, viewing data, online structure, anime source marker and 12 languages passed');
  }finally{await r.context.close();}
  }}finally{await browser.close();}}})().catch(error=>{console.error(error);process.exitCode=1;});

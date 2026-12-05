@@ -75,6 +75,7 @@ import installCubImages from './cub-images.js';
 import preservePanelPosition from './panel-return.js';
 import mobileModalLayer from './mobile-modal-layer.js';
 import glassScene from './glass-scene.js';
+import {artworkTintSetting} from './appearance-settings.js';
 import pageScrollbar from './page-scrollbar.js';
 import headerVoice from './header-voice.js';
 
@@ -728,7 +729,7 @@ if (!ROOT.LampaView) {
     ];
     options.forEach(([name,label,description,value]) => L.SettingsApi.addParam({component:'lampa_view',param:{name,type:'trigger',default:value},field:{name:label,description},onChange:setTheme}));
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_theme',type:'select',values:{minimal:lampaViewText('Тёмная'),glass:lampaViewText('Стекло')},default:'minimal'},field:{name:lampaViewText("Тема интерфейса"),description:lampaViewText("Оформление всей Lampa. Переключается сразу, данные просмотра сохраняются.")},onChange:()=>{if(appearanceTheme)appearanceTheme.update();}});
-    L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_artwork_tint',type:'select',values:{0:lampaViewText('Выключен'),25:lampaViewText('Слабый'),50:lampaViewText('Умеренный'),75:lampaViewText('Выраженный'),100:lampaViewText('Насыщенный')},default:'50'},field:{name:lampaViewText('Оттенок от баннера'),description:lampaViewText('Цвет фона и стеклянных панелей подстраивается под текущий баннер. Сила оттенка меняется сразу.')}});
+    artworkTintSetting(L);
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'menu_always',type:'trigger',default:false},field:{name:lampaViewText('Закрепить боковое меню'),description:lampaViewText('Иконки слева. Меню раскрывается при наведении или выборе пультом.')},onChange:()=>pinnedMenu && pinnedMenu.update()});
     darkBackgroundSetting(L);darkSurfaceSetting(L);darkAccentSetting(L);glassToneSetting(L);cardMotionSetting(L);
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_layout',type:'select',values:{auto:lampaViewText("Автоматически"),tv:lampaViewText("Телевизор"),mobile:lampaViewText("Телефон"),tablet:lampaViewText("Планшет"),desktop:lampaViewText("Компьютер")},default:'auto'},field:{name:lampaViewText("Тип устройства"),description:lampaViewText("Авто использует режим экрана Lampa. Планшет — сенсорное управление и адаптация к ширине окна.")},onChange:setTheme});

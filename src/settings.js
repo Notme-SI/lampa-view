@@ -1,5 +1,6 @@
 import {text as lampaViewText} from './i18n.js';
 import flag from './storage-flag.js';
+import {artworkTintKeys} from './appearance-settings.js';
 const PAGES=[
  ['look','Оформление',[['colors','Тема и цвета'],['interface','Интерфейс'],['scale','Масштаб']]],
  ['library','Главная, карточки и поиск',[['artwork','Главная и карточки'],['catalogue','Каталог и поиск']]],
@@ -7,7 +8,7 @@ const PAGES=[
  ['connections','Источники и торренты',[['connections','Подключение и данные'],['parser','Торренты и поиск релизов']]],
  ['cache','Хранилище',[['cache']]],
 ];
-const COLOR_SETTINGS=['lampa_view_theme','lampa_view_glass_tone','lampa_view_dark_background','lampa_view_dark_surface','lampa_view_dark_accent','lampa_view_artwork_tint'];
+const COLOR_SETTINGS=['lampa_view_theme','lampa_view_glass_tone','lampa_view_dark_background','lampa_view_dark_surface','lampa_view_dark_accent',...artworkTintKeys];
 const ARTWORK_SETTINGS=['lampa_view_card_motion','lampa_view_hero','lampa_view_detail_art','card_interfice_cover','minimal_banner_quality'];
 const ORDER={
  appearance:[...COLOR_SETTINGS,'lampa_view_layout','menu_always',...ARTWORK_SETTINGS],

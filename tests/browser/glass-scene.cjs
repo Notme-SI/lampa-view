@@ -70,9 +70,14 @@ async function run(engine, browser, mode) {
   }, channel, {timeout:10000});
   await expectColor(0);
   assert.equal(await page.evaluate(()=>Lampa.Storage.value('background')),'false');
+  assert.deepEqual(await page.evaluate(()=>[
+   Lampa.Storage.value('lampa_view_artwork_tint_dark'),
+   Lampa.Storage.value('lampa_view_artwork_tint_glass'),
+   Number(document.body.style.getPropertyValue('--pt-scene-strength')),
+  ]),['','',.6]);
   const materials=[];
   for(const strength of ['0','25','100','50']){
-   await page.evaluate(strength=>Lampa.Storage.set('lampa_view_artwork_tint',strength),strength);await page.waitForTimeout(70);
+   await page.evaluate(strength=>Lampa.Storage.set('lampa_view_artwork_tint_glass',strength),strength);await page.waitForTimeout(70);
    materials.push(await page.evaluate(()=>({scene:document.body.getAttribute('data-pt-scene'),rgb:document.body.style.getPropertyValue('--pt-material-rgb'),strength:Number(document.body.style.getPropertyValue('--pt-scene-strength'))})));
   }
   assert.equal(materials[0].scene,null);assert.equal(materials[0].rgb,'');assert.ok(materials[2].strength>materials[1].strength);assert.notEqual(materials[2].rgb,materials[1].rgb);await expectColor(0);
@@ -80,7 +85,6 @@ async function run(engine, browser, mode) {
    Lampa.Storage.set('lampa_view_theme','minimal');
    Lampa.Storage.set('lampa_view_dark_background_color','#FF00D0');
    Lampa.Storage.set('lampa_view_dark_background','custom');
-   Lampa.Storage.set('lampa_view_artwork_tint','0');
   });
   await page.waitForFunction(()=>!document.body.hasAttribute('data-pt-scene') && document.body.dataset.ptDarkTint==='custom');
   const seam = await page.locator('.activity--active .pt-hero').evaluate(hero=>{
@@ -90,12 +94,11 @@ async function run(engine, browser, mode) {
   });
   const [neutralAbove,neutralBelow]=await samplePixels(page,seam);
   assert.ok(neutralAbove.every((value,index)=>Math.abs(value-neutralBelow[index])<=2),'The neutral hero blends into the chosen dark canvas: '+JSON.stringify({neutralAbove,neutralBelow}));
-  await page.evaluate(()=>Lampa.Storage.set('lampa_view_artwork_tint','25'));
+  await page.evaluate(()=>Lampa.Storage.set('lampa_view_artwork_tint_dark','25'));
   await expectColor(0);
   await page.evaluate(()=>{
    Lampa.Storage.set('lampa_view_dark_background','black');
    Lampa.Storage.set('lampa_view_theme','glass');
-   Lampa.Storage.set('lampa_view_artwork_tint','50');
   });
   await expectColor(0);
   const proxy='http://proxy.example.invalid/t/p/original/tint-test.jpg';
@@ -199,6 +202,21 @@ async function run(engine, browser, mode) {
   const backdrop = page.locator('.activity--active .full-start__background');
   await backdrop.evaluate(img => img.decode());
   await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.activity--active .full-start__background')).opacity)>.45);
+  for(const [theme,tone,strength] of [['glass','dark',.6],['glass','light',.6],['minimal','dark',.22]]){
+   await page.evaluate(({theme,tone})=>{
+    Lampa.Storage.set('lampa_view_theme',theme);
+    Lampa.Storage.set('lampa_view_glass_tone',tone);
+   },{theme,tone});
+   await expectColor(1);
+   assert.equal(await page.evaluate(()=>Number(document.body.style.getPropertyValue('--pt-scene-strength'))),strength);
+  }
+  const neutral=await page.evaluate(()=>{
+   Lampa.Storage.set('lampa_view_artwork_tint_dark','0');
+   return ['--pt-scene-rgb','--pt-scene-strength','--pt-material-rgb','--pt-home-atmosphere']
+    .map(key=>document.body.style.getPropertyValue(key));
+  });
+  assert.deepEqual(neutral,['','','',''],'Turning tint off clears the current detail synchronously');
+  await page.evaluate(()=>Lampa.Storage.set('lampa_view_artwork_tint_dark','25'));
   for (const theme of ['minimal','glass']) {
    await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
    const strip = await page.locator('.head').evaluate(el=>getComputedStyle(el).backgroundColor);
@@ -243,7 +261,7 @@ async function run(engine, browser, mode) {
       filters:[header,facts,play].map(css=>css.backdropFilter || css.webkitBackdropFilter),text:facts.color,outer:style('.head').backgroundColor};
     });
     const darkRGBA=material.header.color.match(/[\d.]+/g).map(Number);
-    const lightOffset=mode==='tv'?42:58;
+    const lightOffset=mode==='tv'?36:52;
     const lightRGBA=darkRGBA.map((value,index)=>index<3?value+lightOffset:value);
     assert.deepEqual(light.fills,Array(3).fill(`rgba(${lightRGBA.join(', ')})`));
     assert.deepEqual(light.filters,[material.header.filter,material.header.filter,mode==='tv'?'none':material.header.filter]);
@@ -345,15 +363,16 @@ async function run(engine, browser, mode) {
   for (const theme of ['minimal','glass']) {
    await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme), theme);
    await page.waitForFunction(theme=>document.body.dataset.lampaTheme===theme, theme);
-   const staticFocus=mode==='tv' && theme==='glass';
+   const insetRing=mode==='tv' && theme==='glass';
    const marker=page.locator('#qa-native-history .icon--history');
    assert.equal(await marker.count(),1);
    assert.equal(await marker.isVisible(),false,'The old Play icon is hidden on watched posters');
    await page.locator('#qa-native-history').evaluate(n=>n.classList.add('focus'));
    assert.equal(await marker.isVisible(),false,'Focusing a watched poster does not restore its Play icon');
-   assert.match(await page.locator('#qa-native-history .card__view').evaluate(n=>getComputedStyle(n,'::after').boxShadow),staticFocus?/2px inset/:/1px inset/);
+   assert.match(await page.locator('#qa-native-history .card__view').evaluate(n=>getComputedStyle(n,'::after').boxShadow),insetRing?/2px inset/:/1px inset/);
    await page.locator('#qa-native-history').evaluate(n=>n.classList.remove('focus'));
    for (const [target,view] of [['#qa-native-unwatched','.card__view'],['#qa-nova-preview .nova-card','.nova-card__thumb']]) {
+    const staticFocus=insetRing && view==='.nova-card__thumb';
     const card = page.locator(target).first();
     await page.mouse.move(2,2);
     await card.evaluate(n=>n.classList.remove('focus','hover'));
@@ -362,7 +381,7 @@ async function run(engine, browser, mode) {
     await card.evaluate(n=>n.classList.add('focus'));
     await page.waitForTimeout(35);
     const moving=await card.evaluate((n,view)=>n.querySelector(view).getAnimations().some(animation=>animation.playState==='running'),view);
-    assert.equal(moving,!staticFocus,'TV Glass focuses without animating the poster');
+    assert.equal(moving,!staticFocus,'Only the Nova+ TV Glass preview keeps static focus');
     await settledTransform(page,target+' '+view,staticFocus?0:-3);
     const after = await card.evaluate((n,view)=>{
      const art=n.querySelector(view), face=getComputedStyle(art,'::after');
@@ -371,9 +390,9 @@ async function run(engine, browser, mode) {
     assert.equal(after.outer,before.outer,target);
     assert.ok(Math.abs(after.art-before.art+(staticFocus?0:3))<.1,JSON.stringify({before,after,theme,target}));
     if(staticFocus)assert.equal(after.transform,'none');
-    assert.equal(after.indicator,'none');assert.match(after.halo,staticFocus?/2px inset/:/1px inset/,'The inset contour follows the poster radius');
+    assert.equal(after.indicator,'none');assert.match(after.halo,insetRing?/2px inset/:/1px inset/,'The inset contour follows the poster radius');
     assert.equal(await card.locator('.icon--history').count(),0);
-    if(!staticFocus)assert.match(after.halo,/rgba\(255, 255, 255, 0.18\)/);
+    if(!insetRing)assert.match(after.halo,/rgba\(255, 255, 255, 0.18\)/);
     assert.equal(after.opacity,'1');
 
     await card.evaluate(n=>n.classList.remove('focus'));
@@ -394,12 +413,12 @@ async function run(engine, browser, mode) {
    await page.emulateMedia({reducedMotion:'reduce'});
    for(const motion of ['on','system','off','on']){
     await page.evaluate(motion=>Lampa.Storage.set('lampa_view_card_motion',motion),motion);
-    await settledTransform(page,'#qa-native-unwatched .card__view',motion==='on' && !staticFocus?-3:0);
+    await settledTransform(page,'#qa-native-unwatched .card__view',motion==='on'?-3:0);
     const style=await face.evaluate(node=>{const s=getComputedStyle(node),halo=getComputedStyle(node,'::after');return {transform:s.transform,duration:s.transitionDuration,halo:halo.boxShadow,edge:halo.backgroundImage};});
-    if(motion==='on' && !staticFocus){assert.notEqual(style.duration,'0s');}
+    if(motion==='on'){assert.notEqual(style.duration,'0s');}
     else{assert.equal(style.transform,'none');assert.equal(style.duration,'0s');}
-    assert.equal(style.edge,'none');assert.match(style.halo,staticFocus?/2px inset/:/1px inset/);
-    if(!staticFocus)assert.match(style.halo,/rgba\(255, 255, 255, 0.18\)/);
+    assert.equal(style.edge,'none');assert.match(style.halo,insetRing?/2px inset/:/1px inset/);
+    if(!insetRing)assert.match(style.halo,/rgba\(255, 255, 255, 0.18\)/);
     assert.equal(await page.evaluate(()=>Lampa.Storage.get('animation')),stoppedNativeAnimation,'The plugin mode does not change the host preference');
    }
    await page.evaluate(value=>Lampa.Storage.set('animation',value),nativeAnimation);

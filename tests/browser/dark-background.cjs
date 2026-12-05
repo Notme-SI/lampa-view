@@ -41,7 +41,7 @@ async function seed(page){
    }};
   }
   Navigator.follow('focus',event=>L.Controller.focus(event.elem));
-  L.Storage.set('lampa_view_hero',false);L.Storage.set('lampa_view_artwork_tint','0');
+  L.Storage.set('lampa_view_hero',false);L.Storage.set('lampa_view_artwork_tint_dark','0');
   L.Api.main=(params,ok)=>ok([{title:'Сейчас смотрят',url:'qa/0',results:Array.from({length:8},(_,index)=>({
    id:index+1,title:'Премьеры · '+(index+1),release_date:'2026-01-01',poster_path:'/poster.jpg',vote_average:7.5,source:'tmdb',
   }))}]);

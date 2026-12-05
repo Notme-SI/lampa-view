@@ -1,5 +1,6 @@
 import {officialBanner} from './artwork.js';
 import {isAnimeHome} from './catalogue.js';
+import {artworkTintKey,artworkTintStrength} from './appearance-settings.js';
 
 const catalogue = new Set(['movie', 'tv', 'anime', 'cartoon', 'tvshow']);
 const playback = new Set(['alc_auto_view', 'lampac', 'online', 'torrents']);
@@ -101,25 +102,24 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
   return sample ? Promise.resolve(sample).then(color => color || cardPalette(card)) : cardPalette(card);
  }
 
- function strength(){const value=Number(L.Storage.value?L.Storage.value('lampa_view_artwork_tint','50'):L.Storage.get('lampa_view_artwork_tint','50'));return Number.isFinite(value)?Math.max(0,Math.min(100,value))/100:.5;}
- function paint(body, scene, color) {
+ function paint(body, scene, color, amount) {
   if (color) body.style.setProperty('--pt-scene-rgb', color.color);
   else body.style.removeProperty('--pt-scene-rgb');
   const active=L.Activity.active();
   if(scene==='catalogue' && color && (active?.component==='main' || isAnimeHome(active))){
    const positions=['12% 7%','56% 9%','91% 12%','19% 44%','60% 49%','91% 51%'];
-   const alpha=Math.min(1,strength()*1.35);
+   const alpha=Math.min(1,amount*1.35);
    const layers=color.tones.map((tone,index)=>
     'radial-gradient(ellipse 54% 42% at '+positions[index]+',rgba('+tone+','+alpha+'),transparent 100%)');
    body.style.setProperty('--pt-home-atmosphere',layers.join(','));
   }else body.style.removeProperty('--pt-home-atmosphere');
   if (scene) body.setAttribute('data-pt-scene', scene);
   else body.removeAttribute('data-pt-scene');
-  body.style.setProperty('--pt-scene-strength',String((body.classList.contains('pt-theme-glass')?.60:.44)*strength()*2));
+  if(scene)body.style.setProperty('--pt-scene-strength',String((body.classList.contains('pt-theme-glass')?.60:.44)*amount*2));
+  else body.style.removeProperty('--pt-scene-strength');
  }
 
- function tint(color){
-  const amount=enabled()?strength():0;
+ function tint(color,amount){
   const channels=String(color || '').split(',').map(Number);
   const style=document.body.style;
   if(channels.length!==3 || channels.some(value=>!Number.isFinite(value)) || !amount){
@@ -136,43 +136,49 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
   const stack = L.Activity.all?.() || [];
   const origin = stack[stack.indexOf(active) - 1];
   const current = ++revision;
+  const amount = enabled()?artworkTintStrength(L.Storage):0;
+  if(!amount){
+   visible = active;
+   paint(body,'','',0);
+   tint('',0);
+   chromePalette('');
+   return;
+  }
   let scene = '', color;
   // The plugin replaces native Background; its saved switch can be disabled
   // in Electron/older installations and must not suppress our artwork tint.
-  if (enabled() && strength()>0) {
-   if (L.Storage.get('lampa_view_hero', true) &&
-      (active.component === 'main' || active.component === 'category' && catalogue.has(active.url || active.cat))) {
-    scene = 'catalogue';
-    color = isAnimeHome(active) ? animeHome.get(active) : home;
-   } else if (active.component==='full') {
-    scene='detail';
-    color=detail.get(active) || cardPalette(active.movie || active.card);
-   } else if (isProject(active)) {
-    scene = 'related';
-    color = originPalette(origin);
-   } else if (playback.has(active.component) && (active.movie || active.card)) {
-    scene = 'related';
-    const target = active.movie || active.card;
-    const source = origin?.movie || origin?.card;
-    const sourceId = source?.tmdb_id || source?.id || origin?.id;
-    const targetId = target.tmdb_id || target.id;
-    color = origin?.component === 'full' && sourceId && String(sourceId) === String(targetId) ?
-     originPalette(origin) : cardPalette(target);
-   }
+  if (L.Storage.get('lampa_view_hero', true) &&
+     (active.component === 'main' || active.component === 'category' && catalogue.has(active.url || active.cat))) {
+   scene = 'catalogue';
+   color = isAnimeHome(active) ? animeHome.get(active) : home;
+  } else if (active.component==='full') {
+   scene='detail';
+   color=detail.get(active) || cardPalette(active.movie || active.card);
+  } else if (isProject(active)) {
+   scene = 'related';
+   color = originPalette(origin);
+  } else if (playback.has(active.component) && (active.movie || active.card)) {
+   scene = 'related';
+   const target = active.movie || active.card;
+   const source = origin?.movie || origin?.card;
+   const sourceId = source?.tmdb_id || source?.id || origin?.id;
+   const targetId = target.tmdb_id || target.id;
+   color = origin?.component === 'full' && sourceId && String(sourceId) === String(targetId) ?
+    originPalette(origin) : cardPalette(target);
   }
   if (visible !== active || body.getAttribute('data-pt-scene') !== (scene || null)) {
-   paint(body, scene, '');
-   if(isAnimeHome(active) || isAnimeHome(visible)){tint('');chromePalette('');}
+   paint(body, scene, '', amount);
+   if(isAnimeHome(active) || isAnimeHome(visible)){tint('',amount);chromePalette('');}
   }
   visible = active;
-  const artwork=enabled() && strength()>0 &&
-   (active.component==='main' && L.Storage.get('lampa_view_hero', true)?home:
-    active.component==='full'?detail.get(active):color);
+  const artwork =
+   active.component==='main' && L.Storage.get('lampa_view_hero', true)?home:
+   active.component==='full'?detail.get(active):color;
   Promise.all([color,artwork]).then(([value,chrome])=>{
    if (current !== revision)return;
-   paint(body,scene,value);
+   paint(body,scene,value,amount);
    const palette=(chrome || value)?.color || '';
-   tint(palette);
+   tint(palette,amount);
    chromePalette(palette);
   });
  }
@@ -205,7 +211,7 @@ export default function glassScene(L, enabled, chromePalette=()=>{}) {
   refresh();
  });
  L.Storage.listener?.follow('change', event => {
-  if (!['lampa_view_theme','lampa_view_enabled','lampa_view_artwork_tint','lampa_view_hero'].includes(event.name)) return;
+  if (!['lampa_view_theme','lampa_view_enabled','lampa_view_hero',artworkTintKey(L.Storage)].includes(event.name)) return;
   if (enabled()) captureActive();
   refresh();
  });

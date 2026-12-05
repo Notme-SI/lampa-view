@@ -1,6 +1,7 @@
 import GLASS from './glass.css';
 import MATERIAL from './material.css';
 import iosChrome from './ios-chrome.js';
+import {themeValue} from './appearance-settings.js';
 import {darkHexSetting,installDarkBackground,relativeLuminance} from './dark-background.js';
 import {text as t} from './i18n.js';
 const accentKey='lampa_view_dark_accent',defaultAccent='#d8c39a';
@@ -74,7 +75,6 @@ export function darkAccentSetting(L){
  });
 }
 
-export function themeValue(value){return value==='glass' || value==='apple'?'glass':'minimal';}
 const yes=value=>![false,'false',0,'0','no'].includes(value);
 export default function appearance(L){
  if(!document.getElementById('lampa-view-glass-style')){const style=document.createElement('style');style.id='lampa-view-glass-style';style.textContent=GLASS+'\n'+MATERIAL;(document.head || document.documentElement).appendChild(style);}

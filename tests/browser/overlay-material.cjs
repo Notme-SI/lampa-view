@@ -23,7 +23,8 @@ async function seed(page, mode, movie) {
   L.Params.init(); L.Layer.init(); L.Menu.ready();
   L.Search.init();
   L.Storage.set('navigation_type',mode==='tv'?'controll':'mouse',true);
-  L.Storage.set('lampa_view_artwork_tint','0');
+  L.Storage.set('lampa_view_artwork_tint_dark','0');
+  L.Storage.set('lampa_view_artwork_tint_glass','0');
   L.Storage.set('lampa_view_dark_background','burgundy');
   L.Storage.set('lampa_view_dark_accent','#e6bb73');
   L.DeviceInput.init(); L.Controller.observe(); L.Keypad.init(); L.Keypad.enable();
