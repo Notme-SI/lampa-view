@@ -2,7 +2,7 @@ import {text as t} from './i18n.js';
 import flag from './storage-flag.js';
 
 const tintKey='lampa_view_dark_background',colorKey='lampa_view_dark_background_color';
-const surfaceKey='lampa_view_dark_surface',defaultSurface='#1e1e1e';
+const surfaceKey='lampa_view_dark_surface',defaultSurface='#000000';
 const choices={
  black:['Чёрный','#000000'],
  blue:['Тёмно-синий','#142d4b'],
@@ -14,7 +14,7 @@ const choices={
  brown:['Тёмно-коричневый','#352820'],
 };
 const surfaceChoices=[
- ['Антрацит','#151515'],['Тёмно-серый',defaultSurface],['Чёрный','#000000'],
+ ['Чёрный',defaultSurface],['Антрацит','#151515'],['Тёмно-серый','#1e1e1e'],
  ['Серо-синий','#293445'],['Хвойный','#243a34'],['Тёмная слива','#3f3040'],
 ];
 const fields=['canvas','halo','surface','raised'];
@@ -64,10 +64,11 @@ const own='Свой цвет';
 const swatch=hex=>hex?'<span class="pt-dark-color-swatch" aria-hidden="true" style="--pt-swatch:'+hex+'"></span>':
  '<span class="pt-dark-color-swatch pt-dark-color-swatch--custom" aria-hidden="true"></span>';
 
-function registerColorSetting(L,{key,customKey,label,description,initial,options,parse=color,read,save,showName}){
+function registerColorSetting(L,{key,customKey,label,description,initial,options,parse=color,read,save,showName,showPreset}){
  const readSummary=()=>{
   const {selected,hex}=read(),choice=options.find(item=>item.key===selected);
-  const caption=showName?(choice?t(choice.label):t(own)+' · '+hex.toUpperCase()):hex.toUpperCase();
+  const hexLabel=hex.toUpperCase();
+  const caption=showName?(choice?t(choice.label):t(own)+' · '+hexLabel):showPreset&&choice?t(choice.label)+' · '+hexLabel:hexLabel;
   return [caption,hex];
  };
  L.SettingsApi.addParam({
@@ -100,10 +101,10 @@ export function darkBackgroundSetting(L){
  });
 }
 
-export function darkHexSetting(L,{key,label,description,initial,choices,parse=color}){
+export function darkHexSetting(L,{key,label,description,initial,choices,parse=color,showPreset}){
  const customKey=key+'_custom',options=choices.map(([label,hex])=>({key:hex,label,hex}));
  registerColorSetting(L,{
-  key,customKey,label,description,initial,options,parse,
+  key,customKey,label,description,initial,options,parse,showPreset,
   read(){
    const hex=parse(L.Storage.get(key,initial)) || initial;
    const saved=parse(L.Storage.get(customKey,'')),preset=options.some(item=>item.hex===hex);

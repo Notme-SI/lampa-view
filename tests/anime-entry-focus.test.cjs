@@ -21,7 +21,7 @@ test('fresh anime entry focuses the saved catalogue button without selecting or 
    const previousOutline=w.getComputedStyle(other).outline;
    other.classList.add('focus');
    assert.notEqual(w.getComputedStyle(other).outline,previousOutline);
-   assert.match(w.getComputedStyle(other).outline,/2px solid/);
+   assert.match(w.getComputedStyle(other).outline,/var\(--pt-focus-width,1px\) solid/);
    other.classList.remove('focus');
    assert.equal(w.getComputedStyle(other).outline,previousOutline);
    assert.equal(selected.getAttribute('aria-selected'),'true','Focus does not change the selected catalogue');

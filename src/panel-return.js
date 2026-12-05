@@ -1,5 +1,5 @@
 const openers = {
- search: '.head .open--search',
+ search: '.head :is(.open--search,.pt-head-mic)',
  settings: '.head .open--settings, .navigation-bar [data-action=settings]',
  menu: '.head__menu-icon, .navigation-bar [data-action=menu]',
 };

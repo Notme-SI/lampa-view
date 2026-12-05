@@ -28,7 +28,7 @@ const hexRgb=hex=>hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
 
 function updateDarkFocus(L){
  const style=document.body.style;
- const background=hexRgb(style.getPropertyValue('--pt-opaque-surface') || '#1e1e1e');
+ const background=hexRgb(style.getPropertyValue('--pt-opaque-surface') || '#000000');
  const accent=hexRgb(darkAccent(L));
  function contrast(channels){
   const ring=relativeLuminance(channels);
@@ -67,7 +67,7 @@ function applyDarkAccent(L){
 
 export function darkAccentSetting(L){
  darkHexSetting(L,{key:accentKey,label:'Цвет выделения',description:'Цвет кнопок и выделения в тёмной теме. Введите HEX.',
-  initial:defaultAccent,parse:normalizeAccent,choices:[
+  initial:defaultAccent,parse:normalizeAccent,showPreset:true,choices:[
    ['Бежевый',defaultAccent],['Голубой','#6dcfff'],['Мятный','#77e4b5'],['Лавандовый','#bbabf5'],
    ['Розовый','#f299ba'],['Янтарный','#ffb764'],['Белый','#ffffff'],
   ],

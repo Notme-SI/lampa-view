@@ -259,9 +259,10 @@ async function run(browser,engine,mode,movie) {
    await source.evaluate((node,focused)=>node.classList.toggle('focus',focused),wasFocused);
    if(!process.env.QA_BASE){
     assert.ok(results.tabContrast>=4.5 && results.countContrast>=4.5,`${tag}: item ${results.tabContrast}, counter ${results.countContrast}`);
-    assert.equal(results.tab.bg.match(/[\d.]+/g).length,3,'selected source uses a solid accent');
+    assert.match(results.tab.image,/^linear-gradient\(/,'selected source uses a wash over the themed control');
     assert.equal(results.tabCount.bg,'rgba(0, 0, 0, 0)','the counter uses the selected source background');
-    assert.equal(results.tabFocused.bg,results.tab.bg,'the active source keeps its accent during focus');
+    assert.equal(results.tabFocused.bg,results.tab.bg,'the active source keeps its surface during focus');
+    assert.equal(results.tabFocused.image,results.tab.image,'the selected wash stays in place during focus');
     assert.equal(results.focusedCount.ink,results.tabCount.ink,'the active counter keeps its readable ink during focus');
     if(glass.includes(tag)){
      const filter=mode==='tv'?/blur\(14px\)/:/blur\(24px\)/;

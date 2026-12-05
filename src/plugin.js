@@ -76,6 +76,7 @@ import preservePanelPosition from './panel-return.js';
 import mobileModalLayer from './mobile-modal-layer.js';
 import glassScene from './glass-scene.js';
 import pageScrollbar from './page-scrollbar.js';
+import headerVoice from './header-voice.js';
 
 const ROOT = window;
 if (!ROOT.LampaView) {
@@ -86,7 +87,7 @@ if (!ROOT.LampaView) {
   }
   const P = ROOT.LampaView = {version, identity: C.identity, ready: false, bridge: false};
   P.matchCatalogue=matchCatalogue;
-  let L, $, lastCard, initialized = false, playlist = [], activeVideo,loadLogo,artwork,back,holidays,pinnedMenu,appearanceTheme,interfaceLayout,menuOrdered=false;
+  let L, $, lastCard, initialized = false, playlist = [], activeVideo,loadLogo,artwork,back,holidays,pinnedMenu,appearanceTheme,interfaceLayout,voiceControl,menuOrdered=false;
   let detailQuality;
   const metadata = new Map();
   const inferredPlaybackTypes = new WeakSet();
@@ -100,6 +101,7 @@ if (!ROOT.LampaView) {
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+    mic: '<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1M12 18v3.5m-3 0h6"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>',
     library: '<path d="M5 3v18m5-18v18m5-17 5 16"/>',
     settings: '<path d="m9 3-.5 2.3-1.3.8L5 5.4 2.6 9.6 4.4 11v2l-1.8 1.4L5 18.6l2.2-.7 1.3.8L9 21h6l.5-2.3 1.3-.8 2.2.7 2.4-4.2-1.8-1.4v-2l1.8-1.4L19 5.4l-2.2.7-1.3-.8L15 3Z"/><circle cx="12" cy="12" r="3"/>',
@@ -189,7 +191,17 @@ if (!ROOT.LampaView) {
         node.firstElementChild.setAttribute('data-pt-search','');
       }
     });
-    document.querySelectorAll('.head__actions .open--settings').forEach(node=>{node.setAttribute('aria-label',lampaViewText('Настройки'));node.setAttribute('role','button');if(!node.querySelector('[data-pt-settings]')){node.innerHTML=icon('settings');node.firstElementChild.setAttribute('data-pt-settings','');}if(!node._minimalSettingsPointer){pointer($(node));node._minimalSettingsPointer=true;}const search=node.parentElement.querySelector('.open--search');if(search && search.nextElementSibling!==node)search.after(node);const profile=node.parentElement.querySelector('.open--profile');if(profile && node.nextElementSibling!==profile)profile.before(node);});
+    voiceControl ||= headerVoice(L,icon('mic'),()=>yes('lampa_view_enabled'));
+    voiceControl(searchAction);
+    document.querySelectorAll('.head__actions .open--settings').forEach(node=>{
+      node.setAttribute('aria-label',lampaViewText('Настройки'));node.setAttribute('role','button');
+      if(!node.querySelector('[data-pt-settings]')){node.innerHTML=icon('settings');node.firstElementChild.setAttribute('data-pt-settings','');}
+      if(!node._minimalSettingsPointer){pointer($(node));node._minimalSettingsPointer=true;}
+      const actions=node.parentElement,anchor=actions.querySelector('.pt-head-mic') || actions.querySelector('.open--search');
+      if(anchor && anchor.nextElementSibling!==node)anchor.after(node);
+      const profile=actions.querySelector('.open--profile');
+      if(profile && node.nextElementSibling!==profile)node.after(profile);
+    });
     $('.minimal-detail-logo.loaded').each(function(){
       $(this).siblings('.full-start-new__title').toggleClass('pt-hidden',enabled);
     });
@@ -806,7 +818,7 @@ if (!ROOT.LampaView) {
         head[direction]=function(){
           if(yes('lampa_view_enabled') && document.body.classList.contains('pt-tv')){
             const root=document.querySelector('.head .head__body');
-            const controls=[...root?.querySelectorAll('.head__backward.pt-back-visible,.head__menu-icon,.open--home,.open--search,.open--settings,.open--profile') || []]
+            const controls=[...root?.querySelectorAll('.head__backward.pt-back-visible,.head__menu-icon,.open--home,.open--search,.pt-head-mic,.open--settings,.open--profile') || []]
               .filter(node=>node.offsetWidth>0).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
             const index=controls.findIndex(node=>node.classList.contains('focus')),target=controls[index+step];
             if(index>=0 && root && canFocusOrdered(L,target,root))return focusOrdered(L,target);

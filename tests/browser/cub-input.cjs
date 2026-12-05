@@ -129,7 +129,7 @@ async function desktop(browser, engine, theme) {
           overlay: [overlay, 'backgroundColor', 'backdropFilter'],
           panel: [overlay.querySelector('.settings-input__content'), 'backgroundColor', 'backdropFilter', 'borderColor', 'borderRadius', 'color', 'boxShadow'],
           title: [overlay.querySelector('.settings-input__title'), 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight'],
-          input: [overlay.querySelector('input'), 'backgroundColor', 'borderColor', 'borderRadius', 'borderTopWidth', 'color', 'fontFamily', 'fontSize', 'boxShadow'],
+          input: [overlay.querySelector('input'), 'backgroundColor', 'borderColor', 'borderRadius', 'borderTopWidth', 'color', 'fontFamily', 'fontSize', 'boxShadow', 'paddingLeft', 'paddingTop', 'outlineWidth'],
           confirm: [overlay.querySelector('.simple-keyboard-buttons__enter'), 'backgroundColor', 'borderRadius', 'color', 'fontSize'],
           cancel: [overlay.querySelector('.simple-keyboard-buttons__cancel'), 'backgroundColor', 'borderRadius', 'color', 'fontSize']
         };
@@ -149,7 +149,7 @@ async function desktop(browser, engine, theme) {
         const theme = document.body.dataset.lampaTheme;
         return {theme, x, y, width, height, styles, viewport: [innerWidth, innerHeight],
           confirmOffset: properties.confirm[0].getBoundingClientRect().x - properties.input[0].getBoundingClientRect().x,
-          tokens: {panel: token('background-color', '--pt-overlay-panel'), control: token('background-color', '--pt-overlay-control'),
+          tokens: {panel: token('background-color', theme==='glass'?'--pt-dialog-panel':'--pt-overlay-panel'), control: token('background-color', '--pt-overlay-control'),
             ink: token('color', '--pt-overlay-ink'), accent: token('background-color', '--pt-accent'), accentInk: token('color', '--pt-accent-ink')}};
       });
       assert.equal(layout.theme, theme);
@@ -159,7 +159,11 @@ async function desktop(browser, engine, theme) {
       assert.ok(Math.abs(layout.y + layout.height / 2 - layout.viewport[1] / 2) < 1);
       assert.equal(layout.styles.panel.backgroundColor, layout.tokens.panel);
       assert.equal(layout.styles.input.backgroundColor, layout.tokens.control);
-      assert.equal(layout.styles.input.borderTopWidth, '0px');
+      assert.equal(layout.styles.input.borderTopWidth, '1px');
+      assert.ok(parseFloat(layout.styles.input.paddingLeft)>=16 && parseFloat(layout.styles.input.paddingTop)>=8);
+      assert.ok(parseFloat(layout.styles.input.borderRadius)>=16);
+      assert.equal(layout.styles.input.outlineWidth,'2px');
+      assert.equal(layout.styles.input.boxShadow,'none');
       assert.equal(layout.styles.confirm.backgroundColor, layout.tokens.accent);
       assert.equal(layout.styles.confirm.color, layout.tokens.accentInk);
       assert.equal(layout.styles.cancel.color, layout.tokens.ink);
@@ -284,12 +288,12 @@ async function nativeRows(browser, engine) {
       Lampa.Settings.create('minimal_settings_appearance');
     });
     const accent = row(page, 'lampa_view_dark_accent');
-    assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
+    assert.deepEqual(await accentPreview(accent), ['Бежевый · #D8C39A', 'rgb(216, 195, 154)']);
     await accent.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     await customColor(page).evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     assert.equal(await input.inputValue(), '#D8C39A');
     await input.fill('#AbcDeF');
-    assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
+    assert.deepEqual(await accentPreview(accent), ['Бежевый · #D8C39A', 'rgb(216, 195, 154)']);
     await enter(page);
     await panel.waitFor({state:'detached'});
     assert.equal(await get(page, 'lampa_view_dark_accent'), '#abcdef');
@@ -389,7 +393,7 @@ async function tv(browser, engine) {
       Lampa.Settings.create('minimal_settings_appearance');
     });
     const accent = row(page, 'lampa_view_dark_accent');
-    assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
+    assert.deepEqual(await accentPreview(accent), ['Бежевый · #D8C39A', 'rgb(216, 195, 154)']);
     async function openAccent(){
       await focus(accent);
       await ok();
@@ -402,7 +406,7 @@ async function tv(browser, engine) {
     assert.equal(await display.textContent(), '#D8C39A');
     for (const char of (await display.textContent()).trim()) await pressKeyboardKey('{BKSP}');
     for (const char of '#ACE') await pressKeyboardKey(char);
-    assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
+    assert.deepEqual(await accentPreview(accent), ['Бежевый · #D8C39A', 'rgb(216, 195, 154)']);
     await focus(done);
     await ok();
     await panel.waitFor({state:'detached'});

@@ -12,6 +12,15 @@ body.lampa_view .head .head__actions>.head__action:not(.open--search),body.lampa
 body.lampa_view .head .head__action.open--search {display:flex!important;flex:1 1 auto;width:100%!important;max-width:none!important;height:100%;min-height:0;margin:0;padding:0 .8em;justify-content:flex-start;gap:.52em;border-radius:999px!important;background:var(--pt-shell-surface)!important;border:1px solid var(--pt-shell-border)!important;box-sizing:border-box;box-shadow:none}
 body.lampa_view .head .head__action.open--search:after {display:block!important;content:attr(data-pt-placeholder);font-size:14px;font-weight:400;color:var(--pt-muted);line-height:1.3;white-space:nowrap}
 body.lampa_view .head .head__action.open--search svg {width:var(--pt-shell-icon);height:var(--pt-shell-icon);flex:0 0 var(--pt-shell-icon)}
+/* Sibling controls share the visible search capsule and each retains its
+   own hit target. The negative margin takes up exactly the mic's width. */
+body.lampa_view .head .open--search:has(+.pt-head-mic) {padding-inline-end:var(--pt-header-control)}
+body.lampa_view .head .pt-head-mic {
+ position:relative;z-index:1;display:grid;place-items:center;flex:0 0 var(--pt-header-control);
+ width:var(--pt-header-control);height:100%;margin-inline-start:calc(-1 * var(--pt-header-control));
+ padding:0;border:0;border-radius:50%;background:transparent;color:var(--pt-muted);cursor:pointer;pointer-events:auto;
+}
+body.lampa_view .head .pt-head-mic svg {width:var(--pt-shell-icon);height:var(--pt-shell-icon)}
 body.lampa_view .head .head__menu-icon,body.lampa_view .head .head__backward {box-sizing:border-box;flex:0 0 var(--pt-header-control);width:var(--pt-header-control);height:var(--pt-header-control);min-width:0;min-height:0;align-items:center;justify-content:center;padding:0;margin:0;border:1px solid var(--pt-shell-border)!important;border-radius:50%!important;background:var(--pt-shell-surface)!important;box-shadow:none}
 body.lampa_view .head .head__menu-icon {display:flex!important;order:-2}
 body.lampa_view .head .head__backward {display:flex!important;order:-3;visibility:hidden;pointer-events:none;flex-basis:0;width:0;margin-right:calc(-1 * var(--pt-header-gap));opacity:0;overflow:hidden;transition:flex-basis .25s ease,width .25s ease,margin-right .25s ease,opacity .25s ease}
@@ -285,7 +294,6 @@ body.lampa_view .main-search .search-history-empty {display:none}
 body.lampa_view .main-search .search__history:has(.search-history-empty) {display:none}
 body.lampa_view .main-search :is(.search-history-key,.search-source) {box-sizing:border-box;display:flex;align-items:center;gap:.5em;flex-shrink:0;min-height:44px;margin:0!important;padding:.5em .9em;border:1px solid var(--pt-shell-border);border-radius:1em;background:var(--pt-shell-surface);color:var(--pt-muted);font-size:1em;font-weight:500;line-height:1.3;opacity:1;transition:background .15s ease,border-color .15s ease}
 body.lampa_view .main-search :is(.search-history-key,.search-source):is(.focus,:focus-visible,:hover) {background:var(--pt-row-focus);border-color:var(--pt-row-edge);color:var(--pt-text);outline:0;box-shadow:inset 0 0 0 1px var(--pt-row-edge)}
-body.lampa_view .main-search .search-source.active {background:var(--pt-text)!important;color:var(--pt-bg)!important;border-color:transparent;font-weight:500}
 body.lampa_view .main-search .search-source__tab {padding:0;line-height:1.3}
 body.lampa_view .main-search .search-source__count {box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:1.6em;height:1.6em;margin:0;padding:0 .3em;border-radius:50%;font-size:.76em;line-height:1;font-weight:600;background:#0002;color:inherit}
 body.lampa_view .main-search .search-source--loading .search-source__count {background-color:transparent}

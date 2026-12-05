@@ -153,8 +153,8 @@ async function run(browser,engine,mode){
   const black=await measure(page);
   assert.equal(black.theme,'minimal');assert.equal(black.mode,mode);assert.equal(black.body,'rgb(0, 0, 0)');assert.equal(black.panel.bg,'rgb(0, 0, 0)');
   await preview(page,setting,'Чёрный','rgb(0, 0, 0)');
-  await preview(page,accent,'#D8C39A','rgb(216, 195, 154)');
-  await preview(page,surfaces,'#1E1E1E','rgb(30, 30, 30)');
+  await preview(page,accent,'Бежевый · #D8C39A','rgb(216, 195, 154)');
+  await preview(page,surfaces,'#000000','rgb(0, 0, 0)');
   const accentDescription='Цвет кнопок и выделения в тёмной теме. Введите HEX.';
   assert.equal(await page.locator(accent+' .settings-param__descr').textContent(),accentDescription);
   assert.equal(await page.evaluate(text=>LampaView.text(text,undefined,'en'),accentDescription),
@@ -245,7 +245,7 @@ async function run(browser,engine,mode){
   await page.locator('.settings-input').waitFor({state:'detached'});
   await preview(page,surfaces,'#F9EEDF','rgb(249, 238, 223)');
   assert.equal((await measure(page)).body,custom.body);
-  await preview(page,accent,'#D8C39A','rgb(216, 195, 154)');
+  await preview(page,accent,'Бежевый · #D8C39A','rgb(216, 195, 154)');
   await surfacesMenu();await choose(page,'Серо-синий');
   await preview(page,surfaces,'#293445','rgb(41, 52, 69)');
   await surfacesMenu();
