@@ -76,12 +76,15 @@ function fitTvSettings(L){
   if(list!==watched){observer?.disconnect();watched=list;if(list)observer?.observe(list);}
   if(!list)return;
   panel.style.removeProperty(property);
-  const viewport=scroll.querySelector('.scroll__content') || scroll;
-  const space=viewport.getBoundingClientRect().height,origin=list.getBoundingClientRect().top;
-  if(list.getBoundingClientRect().height<=space+1)return;
+  const viewport=scroll.querySelector('.scroll__content') || scroll,visible=viewport.getBoundingClientRect(),content=list.getBoundingClientRect();
+  // The host can offset scroll__body inside scroll__content. Its transform
+  // changes with focus, but the unscrolled inset still takes up visible room.
+  const inset=Math.max(0,content.top-visible.top-(scroll.Scroll?.position?.() || 0));
+  const space=visible.height-inset;
+  if(content.height<=space+1)return;
   let end=0;
   for(const row of list.querySelectorAll('.settings-folder,.settings-param')){
-   const box=row.getBoundingClientRect(),bottom=box.bottom-origin;
+   const box=row.getBoundingClientRect(),bottom=box.bottom-content.top;
    if(box.height && bottom<=space+.5)end=Math.max(end,bottom);
   }
   if(!end || space-end<1)return;

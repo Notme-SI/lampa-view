@@ -47,6 +47,9 @@ body.lampa_view.pt-tv:not(.pt-mobile) .selectbox:not(.minimal-franchise-menu) .s
  max-width:calc(100vw - 2 * var(--pt-shell-inset));
 }
 body.lampa_view.pt-tv:not(.pt-mobile) .settings .settings__content {max-height:var(--pt-tv-settings-height,var(--pt-panel-room))!important}
+/* The TV scroller computes the maximum from the body, while its parent clips
+   the visible list. Account for the rounded edge inside the scrolled content. */
+body.lampa_view.pt-tv:not(.pt-mobile) .settings .settings__body>.scroll>.scroll__content>.scroll__body {padding-bottom:1.55em}
 body.lampa_view.pt-tv .settings__content {font-size:calc(var(--pt-ui-font) * 1.1)!important;box-sizing:border-box}
 body.lampa_view.pt-tv .selectbox:not(.minimal-franchise-menu) .selectbox__content {font-size:calc(var(--pt-ui-font) * 1.1)!important;box-sizing:border-box}
 body.lampa_view.pt-tv:not(.pt-mobile) .modal:not(.modal--large,.modal--full,.modal--overlay,.minimal-torrent-files,.minimal-frame-modal,.pt-notices) {

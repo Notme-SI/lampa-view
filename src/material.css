@@ -5,6 +5,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {
  --pt-glass-solid:#202020;
  --pt-bg:#0a0a0a;--pt-side:rgba(var(--pt-glass-rgb),.4);--pt-panel:rgba(var(--pt-glass-rgb),.38);--pt-high:#ffffff24;
  --pt-accent:#f4f4f6;--pt-accent-ink:#111;--pt-tint-rgb:244,244,246;
+ --pt-focus-color:var(--pt-accent);--pt-selected-wash:rgba(var(--pt-tint-rgb),.16);
  --pt-selection:#ffffff1f;--pt-selection-rgb:244,244,246;--pt-row-focus:#ffffff24;--pt-row-edge:#ffffff99;
  --pt-glass-border:#ffffff1f;--pt-glass-edge:inset 0 1px 0 #ffffff0d;--pt-glass-sheen:linear-gradient(165deg,#ffffff0b,transparent 55%);
  --pt-matte-alpha:.52;
@@ -100,9 +101,6 @@ body.lampa_view.pt-tv[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.p
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header :is(.full-start__button,.minimal-detail-watch-chip,.full-start-new__reactions .reaction):not(:where(.minimal-detail-episode-summary .minimal-detail-watch-chip)):is(.focus,.hover,:hover,:focus-visible) {
  background:linear-gradient(#ffffff18,#ffffff18),var(--pt-header-glass)!important;
-}
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header .full-start-new__reactions .reaction--voted {
- background:linear-gradient(#ffffff32,#ffffff32),var(--pt-header-glass)!important;
 }
 /* Keep the reading panels on the same glass as the title controls. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native) {
@@ -363,6 +361,8 @@ body.lampa_view[data-lampa-theme="minimal"] {
  --pt-reading-material:var(--pt-opaque-surface,#1e1e1e);
  --pt-reading-ink:var(--pt-opaque-ink,#fff);
  --pt-reading-edge:#80808080;
+ --pt-focus-color:var(--pt-dark-focus-surface,var(--pt-accent));
+ --pt-selected-wash:rgba(var(--pt-dark-focus-rgb,var(--pt-tint-rgb)),.16);
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(
  .minimal-detail-episode-summary,.minimal-detail-facts,.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native,
@@ -389,7 +389,7 @@ body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] :is(
  box-shadow:inset 0 0 0 1px var(--pt-accent),inset 0 0 0 3px var(--pt-reading-ink)!important;
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(
- .minimal-detail-header .reaction:is(.reaction--voted,[aria-pressed="true"]),.nova-plus-root :is(.nova-chip--active,.nova-group--open),
+ .nova-plus-root :is(.nova-chip--active,.nova-group--open),
  .minimal-online-option--selected,.alc-chip--on
  ) {
  border-color:var(--pt-accent)!important;border-bottom-color:var(--pt-reading-ink)!important;
@@ -448,44 +448,66 @@ body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings,.selectbox
  .head-backward__button,.simple-keyboard-mic:not(.record),.simple-keyboard-buttons__cancel,.modal__button
  ):is(.focus,.hover,:focus-visible,.traverse,.hg-activeButton) {
  background:var(--pt-overlay-panel,var(--pt-reading-material))!important;color:var(--pt-reading-ink)!important;
- border-color:var(--pt-accent)!important;box-shadow:inset 0 0 0 1px var(--pt-accent),inset 0 0 0 2px var(--pt-reading-ink)!important;
+ border-color:var(--pt-overlay-edge)!important;
 }
-body.lampa_view[data-lampa-theme] .main-search .search-source.active,
 body.lampa_view[data-lampa-theme] .settings-input .simple-keyboard-buttons__enter {
  background:var(--pt-accent)!important;color:var(--pt-accent-ink)!important;border-color:var(--pt-accent)!important;
 }
 body.lampa_view[data-lampa-theme] .main-search .search-source.active :is(.search-source__tab,.search-source__name,.search-source__count) {color:inherit!important}
 body.lampa_view[data-lampa-theme] .main-search .search-source.active .search-source__count {background:transparent;box-shadow:inset 0 0 0 1px currentColor}
-body.lampa_view[data-lampa-theme] :is(.main-search .search-source.active,.settings-input .simple-keyboard-buttons__enter):is(.focus,.hover,:focus-visible) {
- box-shadow:inset 0 0 0 2px var(--pt-accent-ink)!important;
-}
-body.lampa_view[data-lampa-theme="minimal"] .selectbox-item:is(.selected:not(.nomark),.picked,.selectbox-item--checked) {
- color:var(--pt-reading-ink);box-shadow:inset 0 -2px var(--pt-reading-ink);
-}
 body.lampa_view.pt-tv[data-lampa-theme] :is(.extensions__item,.extensions__block-add,.settings-param,.settings-folder,.selectbox-item,.search-source,.search-history-key,.simple-keyboard .hg-button) {
  will-change:auto;transition:none!important;-webkit-transition:none!important;
 }
 body.lampa_view.pt-tv[data-lampa-theme] :is(.search__input,.settings-input__input).filled::after {animation:none!important;-webkit-animation:none!important}
 
-/* A remote control has one focus outline. Keep selected fills, checkmarks,
-   search labels and the independent white poster focus. */
-body.lampa_view.pt-tv:not(.pt-mobile)[data-lampa-theme][data-lampa-theme] :is(
- .head .head__body :is(.head__menu-icon,.head__backward,.head__action),
- .wrap__left .menu__item,.settings :is(.settings-folder,.settings-param),.selectbox .selectbox-item,
- .minimal-anime-tabs .minimal-anime-tab,.pt-hero .pt-hero__action,.minimal-detail-header :is(.full-start__button,.minimal-detail-watch-chip,.reaction,.minimal-detail-studio),
- .minimal-detail-page :is(.minimal-anime-franchise__button,.full-review,.full-review-add,.minimal-comment-header-action,.minimal-aninet-comments__season),
- :is(.main-search,.search-box,.settings-input) :is(.search-source,.search-history-key,.settings-input__input,.search__input,.search-box__input,.simple-keyboard-input,.simple-keyboard-mic,.hg-button,.simple-keyboard-buttons__cancel,.simple-keyboard-buttons__enter),
- .modal:not(.minimal-frame-modal) :is(.modal__button,.head-backward__button,.minimal-back--overlay,.menu__item),
- .extensions :is(.extensions__item,.extensions__block-add),.minimal-catalogue-control
- ):is(.focus,:focus-visible) {
- outline:2px solid var(--pt-tv-focus-surface,var(--pt-custom-accent,#d8c39a))!important;outline-offset:-2px!important;
- border-color:transparent!important;box-shadow:none!important;
+/* Selection changes the fill. The same overlay stays in place during focus
+   and never contributes an additional edge. Keep native checkmarks. */
+body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab,
+body.lampa_view[data-lampa-theme] .main-search .search-source {
+ --pt-choice-surface:var(--pt-overlay-control,var(--pt-reading-material));
+ --pt-choice-edge:var(--pt-overlay-edge,var(--pt-reading-edge));
+ background:var(--pt-choice-surface)!important;border-color:var(--pt-choice-edge)!important;
+ box-shadow:none!important;
 }
-body.lampa_view.pt-tv:not(.pt-mobile)[data-lampa-theme][data-lampa-theme] :is(.search-source.active,.simple-keyboard-buttons__enter,.button--alc-auto):is(.focus,:focus-visible) {
+body.lampa_view.pt-anime-home.pt-theme-glass[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab {
+ --pt-choice-surface:var(--pt-header-glass);--pt-choice-edge:var(--pt-glass-border);
+}
+body.lampa_view[data-lampa-theme] .main-search .search-source {color:var(--pt-overlay-ink)!important}
+body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab[aria-selected="true"],
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(
+ .main-search .search-source.active,.selectbox .selectbox-item:is(.selected:not(.nomark),.picked,.selectbox-item--checked),
+ .minimal-detail-header .full-start-new__reactions .reaction:is(.reaction--voted,[aria-pressed="true"])
+ ) {
+ background-image:linear-gradient(var(--pt-selected-wash),var(--pt-selected-wash))!important;
+ box-shadow:none!important;
+}
+body.lampa_view[data-lampa-theme="minimal"] .minimal-detail-header .full-start-new__reactions .reaction {
+ border-color:var(--pt-reading-edge)!important;
+}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header .full-start-new__reactions .reaction {
+ border-color:var(--pt-glass-border)!important;
+}
+
+/* A host control may carry logical focus, DOM focus and hover together.
+   Draw the ring once on the control; leave collection posters to Lampa. */
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(
+ .head .head__body :is(.head__menu-icon,.head__backward,.head__action),
+ :is(.wrap__left,.menu-modal) .menu__item,.settings :is(.settings-folder,.settings-param),.selectbox .selectbox-item,
+ .minimal-anime-tabs .minimal-anime-tab,.pt-hero .pt-hero__action,.minimal-detail-header :is(.full-start__button,.minimal-detail-watch-chip,.reaction,.minimal-detail-studio),
+ .minimal-detail-page :is(.minimal-anime-franchise__button,.full-review,.full-review-add,.minimal-comment-header-action,.minimal-aninet-comments__entry,.minimal-aninet-comments__season),
+ :is(.main-search,.search-box,.settings-input) :is(.head-backward__button,.search-source,.search-history-key,.settings-input__input,.search__input,.search-box__input,.simple-keyboard-input,.simple-keyboard-mic,.hg-button,.simple-keyboard-buttons__cancel,.simple-keyboard-buttons__enter,.settings-input__links),
+ .modal:not(.minimal-frame-modal) :is(.modal__button,.head-backward__button,.minimal-back--overlay,.menu__item),
+ .extensions :is(.extensions__item,.extensions__block-add,.head-backward__button),.minimal-catalogue-control,
+ .minimal-torrent-toolbar :is(.simple-button,.filter__item),.pt-unified-input button.selector
+ ):is(.focus,:focus-visible,.hg-activeButton,.settings-input .simple-keyboard-input:focus,body:not(.pt-arrow-navigation) :is(:hover,.hover)) {
+ outline:1px solid var(--pt-focus-color,var(--pt-accent))!important;outline-offset:-1px!important;
+ border-color:transparent!important;box-shadow:none!important;
+ &:is(.focus,:focus-visible,.hg-activeButton,.settings-input .simple-keyboard-input:focus) {outline-width:2px!important;outline-offset:-2px!important}
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.simple-keyboard-buttons__enter,.button--alc-auto):is(.focus,:focus-visible) {
  outline-offset:2px!important;
 }
-body.lampa_view.pt-tv:not(.pt-mobile)[data-lampa-theme][data-lampa-theme] :is(
- .wrap__left .menu__item,.settings :is(.settings-folder,.settings-param),.selectbox .selectbox-item,
- .minimal-detail-page :is(.minimal-anime-franchise__button,.full-review,.full-review-add),
- .extensions :is(.extensions__item,.extensions__block-add)
- ).focus::after {border-color:transparent!important;box-shadow:none!important;outline:0!important}
+/* Core's oversized focus frame is a separate pseudo-element on Extensions.
+   Settings arrows, search labels and poster pseudo-elements still render. */
+body.lampa_view[data-lampa-theme] .extensions :is(.extensions__item,.extensions__block-add).focus::after {content:none}
+body.lampa_view[data-lampa-theme] .minimal-detail-header .minimal-detail-watch-chip:is(.focus,.hover,:hover,:focus-visible)::before {box-shadow:none!important;border-color:transparent!important}

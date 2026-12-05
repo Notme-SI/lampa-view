@@ -15,20 +15,17 @@ test('fresh anime entry focuses the saved catalogue button without selecting or 
    link.use({onAppend(row){row.render(true).getBoundingClientRect=()=>({top:900+link.scroll.position(),bottom:1300+link.scroll.position(),left:0,width:1000,height:400});row.use({onToggle(){rowToggles++;}});}});
    await wait(mode==='shikimori'?3500:180);
    const selected=root.querySelector('[data-catalogue='+mode+']');assert.equal(L.Controller.enabled().name,'minimal_anime_tabs');assert.equal(w.Navigator.getFocusedElement(),selected);assert.equal(link.scroll.position(),0);assert.equal(rowToggles,0,'entry must not toggle the first row before focusing the buttons');
-   const shadow=w.getComputedStyle(selected).boxShadow;
    assert.equal(selected.getAttribute('aria-selected'),'true');
-   assert.match(shadow,/^inset 0 0 0 1px var\(--pt-row-edge/);
    const other=root.querySelector('[data-catalogue='+(mode==='standard'?'shikimori':'standard')+']');
    assert.equal(other.getAttribute('aria-selected'),'false');
    const previousOutline=w.getComputedStyle(other).outline;
    other.classList.add('focus');
    assert.notEqual(w.getComputedStyle(other).outline,previousOutline);
    assert.match(w.getComputedStyle(other).outline,/2px solid/);
-   assert.notEqual(w.getComputedStyle(other).boxShadow,shadow);
    other.classList.remove('focus');
    assert.equal(w.getComputedStyle(other).outline,previousOutline);
-   assert.equal(w.getComputedStyle(selected).boxShadow,shadow,'The selection border survives focus moving to the other catalogue');
-   const reference=w.document.createElement('div');reference.className='pt-hero__action';root.appendChild(reference);const expected=w.getComputedStyle(reference);for(const button of root.querySelectorAll('.minimal-anime-tab')){assert.ok(button.classList.contains('pt-hero__action'));const actual=w.getComputedStyle(button);for(const property of ['paddingTop','paddingRight','fontSize','fontWeight'])assert.equal(actual[property],expected[property],property);assert.equal(actual.color,button===selected?'var(--pt-accent-focus,var(--pt-text))':'var(--pt-text)');assert.equal(actual.borderRadius,'999px');assert.equal(actual.backgroundColor,w.getComputedStyle(root.querySelector('[data-catalogue=standard]')).backgroundColor);}reference.remove();
+   assert.equal(selected.getAttribute('aria-selected'),'true','Focus does not change the selected catalogue');
+   const reference=w.document.createElement('div');reference.className='pt-hero__action';root.appendChild(reference);const expected=w.getComputedStyle(reference);for(const button of root.querySelectorAll('.minimal-anime-tab')){assert.ok(button.classList.contains('pt-hero__action'));const actual=w.getComputedStyle(button);for(const property of ['paddingTop','paddingRight','fontSize','fontWeight'])assert.equal(actual[property],expected[property],property);assert.equal(actual.color,'var(--pt-text)');assert.equal(actual.borderRadius,'999px');}reference.remove();
    L.Controller.enabled().controller.down();assert.equal(rowToggles,1);await wait(200);assert.ok(link.scroll.position()<0);L.Controller.enabled().controller.up();assert.equal(L.Controller.enabled().name,'minimal_anime_tabs');assert.equal(w.Navigator.getFocusedElement(),selected);assert.equal(link.scroll.position(),0);assert.deepEqual(n.errors,[]);
   }finally{n.close();}
  }

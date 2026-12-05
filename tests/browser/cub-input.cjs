@@ -68,6 +68,7 @@ const focus = locator => locator.evaluate(node => Lampa.Controller.collectionFoc
 const accentPreview = locator => locator.locator('.settings-param__value').evaluate(node => [
   node.textContent, getComputedStyle(node, '::after').backgroundColor
 ]);
+const customColor = page => page.locator('.selectbox--open .selectbox-item').filter({hasText:'Свой цвет'});
 const hit = locator => locator.evaluate(node => {
   const {x, y, width, height} = node.getBoundingClientRect();
   return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
@@ -285,6 +286,7 @@ async function nativeRows(browser, engine) {
     const accent = row(page, 'lampa_view_dark_accent');
     assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
     await accent.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
+    await customColor(page).evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     assert.equal(await input.inputValue(), '#D8C39A');
     await input.fill('#AbcDeF');
     assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
@@ -293,6 +295,7 @@ async function nativeRows(browser, engine) {
     assert.equal(await get(page, 'lampa_view_dark_accent'), '#abcdef');
     assert.deepEqual(await accentPreview(accent), ['#ABCDEF', 'rgb(171, 205, 239)']);
     await accent.evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
+    await customColor(page).evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
     assert.equal(await input.inputValue(), '#ABCDEF');
     await input.fill('#fedcba');
     await cancel.click();
@@ -387,17 +390,25 @@ async function tv(browser, engine) {
     });
     const accent = row(page, 'lampa_view_dark_accent');
     assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
-    await openRow(accent);
+    async function openAccent(){
+      await focus(accent);
+      await ok();
+      await customColor(page).waitFor();
+      await focus(customColor(page));
+      await ok();
+      await panel.waitFor();
+    }
+    await openAccent();
     assert.equal(await display.textContent(), '#D8C39A');
     for (const char of (await display.textContent()).trim()) await pressKeyboardKey('{BKSP}');
-    for (const char of 'ace') await pressKeyboardKey(char);
+    for (const char of '#ACE') await pressKeyboardKey(char);
     assert.deepEqual(await accentPreview(accent), ['#D8C39A', 'rgb(216, 195, 154)']);
     await focus(done);
     await ok();
     await panel.waitFor({state:'detached'});
     assert.equal(await get(page, 'lampa_view_dark_accent'), '#aaccee');
     assert.deepEqual(await accentPreview(accent), ['#AACCEE', 'rgb(170, 204, 238)']);
-    await openRow(accent);
+    await openAccent();
     assert.equal(await display.textContent(), '#AACCEE');
     await pressKeyboardKey('{BKSP}');
     await focus(cancel);

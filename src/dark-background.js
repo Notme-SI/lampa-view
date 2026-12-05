@@ -10,10 +10,14 @@ const choices={
  green:['Тёмно-зелёный','#17362d'],
  purple:['Фиолетовый','#322547'],
  burgundy:['Бордовый','#3e222a'],
- custom:['Свой цвет',''],
+ midnight:['Полуночный','#181c30'],
+ brown:['Тёмно-коричневый','#352820'],
 };
+const surfaceChoices=[
+ ['Антрацит','#151515'],['Тёмно-серый',defaultSurface],['Чёрный','#000000'],
+ ['Серо-синий','#293445'],['Хвойный','#243a34'],['Тёмная слива','#3f3040'],
+];
 const fields=['canvas','halo','surface','raised'];
-const title=()=>t('Оттенок фона');
 const color=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value.trim())?value.trim().toLowerCase():'';
 const darkSurface=L=>color(L.Storage.get(surfaceKey,defaultSurface)) || defaultSurface;
 
@@ -22,12 +26,12 @@ export function relativeLuminance(rgb){
  return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];
 }
 
-function colorEditor(L,name,label,value,onSave,back){
+function colorEditor(L,name,label,value,parse,onSave,back){
  const tv=document.body.classList.contains('pt-tv');
  const layout=tv?{default:['# 0 1 2 3 4 5 6 7 8 9','A B C D E F {BKSP} {ENTER}']}:undefined;
  L.Input.edit({name,title:label+' · #RRGGBB',value:value.toUpperCase(),
   keyboard:tv?'lampa':'simple',layout,free:true,nosave:true,nomic:true,onCancel:back},value=>{
-  const hex=color(value);
+  const hex=parse(value);
   if(hex)onSave(hex);
   else L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));
   back?.();
@@ -37,7 +41,7 @@ function colorEditor(L,name,label,value,onSave,back){
 function stored(L){
  const tint=L.Storage.get(tintKey,'black'),custom=color(L.Storage.get(colorKey,''));
  const valid=typeof tint==='string' && Object.prototype.hasOwnProperty.call(choices,tint);
- return {tint:valid && (tint!=='custom' || custom)?tint:'black',custom};
+ return {tint:valid || tint==='custom' && custom?tint:'black',custom};
 }
 
 export function applyDarkBackground(L,active){
@@ -56,47 +60,69 @@ export function applyDarkBackground(L,active){
  fields.forEach((field,index)=>body.style.setProperty('--pt-dark-'+field,palette[index]));
 }
 
-export function darkBackgroundSetting(L){
- const renderValue=colorSettingValue(L,tintKey,()=>{
-  const {tint,custom}=stored(L),[label,hex]=choices[tint];
-  return tint==='custom'?[t(label)+' · '+custom.toUpperCase(),custom]:[t(label),hex];
- },[tintKey,colorKey]);
- const swatch=hex=>hex?'<span class="pt-dark-color-swatch" aria-hidden="true" style="--pt-swatch:'+hex+'"></span>':
-  '<span class="pt-dark-color-swatch pt-dark-color-swatch--custom" aria-hidden="true"></span>';
- function save(tint,custom){
-  if(custom)L.Storage.set(colorKey,custom);
-  L.Storage.set(tintKey,tint);
- }
+const own='Свой цвет';
+const swatch=hex=>hex?'<span class="pt-dark-color-swatch" aria-hidden="true" style="--pt-swatch:'+hex+'"></span>':
+ '<span class="pt-dark-color-swatch pt-dark-color-swatch--custom" aria-hidden="true"></span>';
+
+function registerColorSetting(L,{key,customKey,label,description,initial,options,parse=color,read,save,showName}){
+ const readSummary=()=>{
+  const {selected,hex}=read(),choice=options.find(item=>item.key===selected);
+  const caption=showName?(choice?t(choice.label):t(own)+' · '+hex.toUpperCase()):hex.toUpperCase();
+  return [caption,hex];
+ };
  L.SettingsApi.addParam({
-  component:'lampa_view',param:{name:tintKey,type:'button',default:'black'},
-  field:{name:title(),description:t('Оттенок основного фона в тёмной теме.')},
-  onRender:renderValue,
+  component:'lampa_view',param:{name:key,type:'button',default:initial},
+  field:{name:t(label),description:t(description)},
+  onRender:colorSettingValue(L,key,readSummary,[key,customKey]),
   onChange:()=>{
    if(document.body.dataset.lampaTheme!=='minimal')return;
-   const {tint,custom}=stored(L);
+   const {selected,custom,hex}=read();
    const previous=L.Controller.enabled()?.name || 'settings_component';
    const back=()=>L.Controller.toggle(previous);
-   L.Select.show({title:title(),onBack:back,items:Object.entries(choices).map(([key,[label,hex]])=>({
-    title:t(label),subtitle:key==='custom'?custom.toUpperCase():'',template:'selectbox_icon',icon:swatch(key==='custom'?custom:hex),selected:key===tint,
-    onSelect:()=>{if(key==='custom')colorEditor(L,colorKey,t(label),custom,value=>save('custom',value),back);else{save(key);back();}},
-   }))});
+   const items=options.map(({key:id,label,hex})=>({
+    title:t(label),subtitle:showName?'':hex.toUpperCase(),template:'selectbox_icon',icon:swatch(hex),selected:id===selected,
+    onSelect:()=>{save(id,hex);back();},
+   }));
+   items.push({title:t(own),subtitle:custom.toUpperCase(),template:'selectbox_icon',icon:swatch(custom),selected:selected==='custom',
+    onSelect:()=>colorEditor(L,customKey,t(own),custom || (showName?'':hex),parse,value=>save('custom',value),back),
+   });
+   L.Select.show({title:t(label),onBack:back,items});
+  },
+ });
+}
+
+export function darkBackgroundSetting(L){
+ registerColorSetting(L,{
+  key:tintKey,customKey:colorKey,label:'Оттенок фона',description:'Оттенок основного фона в тёмной теме.',initial:'black',showName:true,
+  options:Object.entries(choices).map(([key,[label,hex]])=>({key,label,hex})),
+  read(){const {tint,custom}=stored(L);return {selected:tint,hex:tint==='custom'?custom:choices[tint][1],custom};},
+  save(selected,hex){if(selected==='custom')L.Storage.set(colorKey,hex);L.Storage.set(tintKey,selected);},
+ });
+}
+
+export function darkHexSetting(L,{key,label,description,initial,choices,parse=color}){
+ const customKey=key+'_custom',options=choices.map(([label,hex])=>({key:hex,label,hex}));
+ registerColorSetting(L,{
+  key,customKey,label,description,initial,options,parse,
+  read(){
+   const hex=parse(L.Storage.get(key,initial)) || initial;
+   const saved=parse(L.Storage.get(customKey,'')),preset=options.some(item=>item.hex===hex);
+   return {hex,selected:preset?hex:'custom',custom:preset?saved:hex};
+  },
+  save(selected,hex){
+   const current=parse(L.Storage.get(key,initial)) || initial;
+   if(selected==='custom')L.Storage.set(customKey,hex);
+   else if(!options.some(item=>item.hex===current))L.Storage.set(customKey,current);
+   L.Storage.set(key,hex);
   },
  });
 }
 
 export function darkSurfaceSetting(L){
- const label='Цвет подложек';
- L.SettingsApi.addParam({
-  component:'lampa_view',param:{name:surfaceKey,type:'button',default:defaultSurface},
-  field:{name:t(label),description:t('Цвет кнопок и панелей в тёмной теме. Введите HEX.')},
-  onRender:colorSettingValue(L,surfaceKey,()=>{const hex=darkSurface(L);return [hex.toUpperCase(),hex];}),
-  onChange:()=>{
-   if(document.body.dataset.lampaTheme==='minimal')colorEditor(L,surfaceKey,t(label),darkSurface(L),hex=>L.Storage.set(surfaceKey,hex));
-  },
- });
+ darkHexSetting(L,{key:surfaceKey,label:'Цвет подложек',description:'Цвет кнопок и панелей в тёмной теме. Введите HEX.',initial:defaultSurface,choices:surfaceChoices});
 }
 
-export function colorSettingValue(L,key,read,keys=[key]){
+function colorSettingValue(L,key,read,keys){
  const selector='[data-name="'+key+'"] .pt-color-value';
  function update(node){
   const [label,hex]=read();

@@ -785,9 +785,18 @@ if (!ROOT.LampaView) {
     [[L.Settings,['open','close']],[L.Select,['fullshow','close']],[L.Modal,['fullshow','close']],[L.Player,['create','destroy']],[L.Controller,['toggle']]].forEach(([api,events])=>{
       if(api && api.listener)events.forEach(event=>api.listener.follow(event,()=>{if(carousels.size)setTimeout(refreshCarousels,0);}));
     });
-    // Native Head.down returns to the last collection. A home hero is the
-    // first content stop on every entry from Back, Menu or Search instead.
+    // Let native content restore its own row, card and scroll after leaving
+    // the TV menu via Head. Other entries still start at the banner.
+    let menuReturn;
+    function homeSelection(){
+      const current=L.Activity.active(),activity=current?.activity,component=activity?.component;
+      if(current?.component!=='main' || !document.body.classList.contains('pt-tv'))return;
+      const row=component?.items?.[component.active],root=row?.render?.(true),card=row?.last?.[0] || row?.last;
+      if(root?.isConnected && card?.matches?.('.card.selector:not(.hide)') && root.contains(card))return {activity,row,card};
+    }
     if(L.Controller && L.Controller.listener)L.Controller.listener.follow('toggle',event=>{
+      if(event.name==='menu')menuReturn=homeSelection();
+      else if(event.name!=='head')menuReturn=undefined;
       if(event.name!=='head')return;
       const active=L.Controller.enabled(),head=active && active.controller;
       if(!head || head._minimalHeroDown)return;
@@ -806,6 +815,11 @@ if (!ROOT.LampaView) {
         };
       }
       head.down=function(){
+        const previous=menuReturn;menuReturn=undefined;
+        if(previous && down && yes('lampa_view_enabled')){
+          const current=homeSelection();
+          if(current?.activity===previous.activity && current.row===previous.row && current.card===previous.card)return down.apply(this,arguments);
+        }
         const activity=L.Activity.active();
         if(yes('lampa_view_enabled') && isAnimeHome(activity) && activity.activity?.component?.minimalAnimeTabs)return activity.activity.component.minimalAnimeTabs();
         const hero=yes('lampa_view_enabled') && yes('lampa_view_hero') && document.querySelector('.activity--active .pt-hero:not(.pt-hidden)');

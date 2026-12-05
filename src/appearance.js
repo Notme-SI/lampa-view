@@ -1,7 +1,7 @@
 import GLASS from './glass.css';
 import MATERIAL from './material.css';
 import iosChrome from './ios-chrome.js';
-import {colorSettingValue,installDarkBackground,relativeLuminance} from './dark-background.js';
+import {darkHexSetting,installDarkBackground,relativeLuminance} from './dark-background.js';
 import {text as t} from './i18n.js';
 const accentKey='lampa_view_dark_accent',defaultAccent='#d8c39a';
 const cardMotionKey='lampa_view_card_motion';
@@ -26,15 +26,15 @@ function normalizeAccent(value){
 const darkAccent=L=>normalizeAccent(L.Storage.get(accentKey,defaultAccent)) || defaultAccent;
 const hexRgb=hex=>hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
 
-function updateTvFocus(L){
- const body=document.body,style=body.style;
- if(!body.classList.contains('pt-tv'))return;
- const glass=body.dataset.lampaTheme==='glass',light=body.dataset.ptGlassTint==='light';
- const material=style.getPropertyValue(light?'--pt-material-light-tv-rgb':'--pt-material-rgb');
- const background=glass?(material || (light?'72,72,72':'30,30,30')).split(',').map(Number):
-  hexRgb(style.getPropertyValue('--pt-opaque-surface') || '#1e1e1e');
- const luminance=relativeLuminance(background),accent=hexRgb(darkAccent(L));
- function contrast(channels){const value=relativeLuminance(channels);return (Math.max(value,luminance)+.05)/(Math.min(value,luminance)+.05);}
+function updateDarkFocus(L){
+ const style=document.body.style;
+ const background=hexRgb(style.getPropertyValue('--pt-opaque-surface') || '#1e1e1e');
+ const accent=hexRgb(darkAccent(L));
+ function contrast(channels){
+  const ring=relativeLuminance(channels);
+  const selected=relativeLuminance(background.map((value,index)=>value*.84+channels[index]*.16));
+  return (Math.max(ring,selected)+.05)/(Math.min(ring,selected)+.05);
+ }
  let ring=accent;
  for(let step=1;contrast(ring)<3.1&&step<=10;step++){
   const darker=accent.map(value=>Math.round(value*(1-step/10)));
@@ -42,7 +42,9 @@ function updateTvFocus(L){
   ring=contrast(darker)>=3.1?darker:brighter;
  }
  const value='rgb('+ring.join(',')+')';
- if(style.getPropertyValue('--pt-tv-focus-surface')!==value)style.setProperty('--pt-tv-focus-surface',value);
+ if(style.getPropertyValue('--pt-dark-focus-surface')!==value)style.setProperty('--pt-dark-focus-surface',value);
+ const tint=ring.join(',');
+ if(style.getPropertyValue('--pt-dark-focus-rgb')!==tint)style.setProperty('--pt-dark-focus-rgb',tint);
 }
 
 function applyDarkAccent(L){
@@ -64,20 +66,11 @@ function applyDarkAccent(L){
 }
 
 export function darkAccentSetting(L){
- const label='Цвет выделения';
- const displayAccent=()=>darkAccent(L).toUpperCase();
- L.SettingsApi.addParam({
-  component:'lampa_view',param:{name:accentKey,type:'button',default:defaultAccent},
-  field:{name:t(label),description:t('Цвет кнопок и выделения в тёмной теме. Введите HEX.')},
-  onRender:colorSettingValue(L,accentKey,()=>{const hex=displayAccent();return [hex,hex];}),
-  onChange:()=>{
-   if(themeValue(L.Storage.get('lampa_view_theme','minimal'))!=='minimal')return;
-   L.Input.edit({name:accentKey,title:t(label),value:displayAccent(),free:true,nosave:true,nomic:true},value=>{
-    const raw=String(value ?? '').trim(),color=normalizeAccent(raw);
-    if(raw && !color){L.Noty?.show?.(t('Введите цвет в формате #RRGGBB.'));return;}
-    L.Storage.set(accentKey,color || defaultAccent);
-   });
-  },
+ darkHexSetting(L,{key:accentKey,label:'Цвет выделения',description:'Цвет кнопок и выделения в тёмной теме. Введите HEX.',
+  initial:defaultAccent,parse:normalizeAccent,choices:[
+   ['Бежевый',defaultAccent],['Голубой','#6dcfff'],['Мятный','#77e4b5'],['Лавандовый','#bbabf5'],
+   ['Розовый','#f299ba'],['Янтарный','#ffb764'],['Белый','#ffffff'],
+  ],
  });
 }
 
@@ -105,7 +98,7 @@ export default function appearance(L){
   if(active && L.Storage.get(glassToneKey,'dark')==='light')document.body.dataset.ptGlassTint='light';
   else delete document.body.dataset.ptGlassTint;
   updateBackground();
-  updateTvFocus(L);
+  updateDarkFocus(L);
   // The selected plugin theme owns the material. Restore the host preference
   // when disabled, without ever overwriting its saved settings.
   const glass=yes(L.Storage.get('lampa_view_enabled',true))?active:yes(nativeValue('glass_style',false)),opacity=nativeValue('glass_opacity','medium') || 'medium';
@@ -121,6 +114,6 @@ export default function appearance(L){
   updateChrome();
   document.dispatchEvent(new Event('minimal:interface-size'));document.dispatchEvent(new Event('minimal:hero-layout'));
  }
- applyDarkAccent(L);update();if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name===accentKey)applyDarkAccent(L);if([accentKey,'lampa_view_dark_surface'].includes(event.name))updateTvFocus(L);if(['lampa_view_theme','lampa_view_enabled','glass_style','glass_opacity',cardMotionKey,glassToneKey].includes(event.name))update();});
- return {update,chromePalette(color){updateTvFocus(L);if(color!==artworkColor){artworkColor=color;updateChrome();}}};
+ applyDarkAccent(L);update();if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name===accentKey)applyDarkAccent(L);if([accentKey,'lampa_view_dark_surface'].includes(event.name))updateDarkFocus(L);if(['lampa_view_theme','lampa_view_enabled','glass_style','glass_opacity',cardMotionKey,glassToneKey].includes(event.name))update();});
+ return {update,chromePalette(color){if(color!==artworkColor){artworkColor=color;updateChrome();}}};
 }

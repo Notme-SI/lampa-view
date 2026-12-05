@@ -9,7 +9,7 @@ const setting='[data-name="'+tint+'"]';
 const accent='[data-name="lampa_view_dark_accent"]';
 const surfaces='[data-name="lampa_view_dark_surface"]';
 const output=process.env.SCREENSHOT_DIR;
-const labels=['Чёрный','Тёмно-синий','Графитовый','Тёмно-зелёный','Фиолетовый','Бордовый','Свой цвет'];
+const labels=['Чёрный','Тёмно-синий','Графитовый','Тёмно-зелёный','Фиолетовый','Бордовый','Полуночный','Тёмно-коричневый','Свой цвет'];
 const viewport={width:960,height:540};
 
 async function seed(page){
@@ -165,7 +165,7 @@ async function run(browser,engine,mode){
   const swatches=await page.locator('.selectbox--open .pt-dark-color-swatch').evaluateAll(nodes=>nodes.map(node=>{
    const style=getComputedStyle(node);return {background:style.backgroundColor,image:style.backgroundImage,radius:style.borderRadius};
   }));
-  assert.deepEqual(swatches.slice(0,-1).map(swatch=>swatch.background),['rgb(0, 0, 0)','rgb(20, 45, 75)','rgb(48, 51, 66)','rgb(23, 54, 45)','rgb(50, 37, 71)','rgb(62, 34, 42)']);
+  assert.deepEqual(swatches.slice(0,-1).map(swatch=>swatch.background),['rgb(0, 0, 0)','rgb(20, 45, 75)','rgb(48, 51, 66)','rgb(23, 54, 45)','rgb(50, 37, 71)','rgb(62, 34, 42)','rgb(24, 28, 48)','rgb(53, 40, 32)']);
   assert.ok(swatches.slice(0,-1).every(swatch=>swatch.image==='none'));
   assert.match(swatches.at(-1).image,/^conic-gradient\(/);
   assert.equal(swatches.at(-1).radius,swatches[0].radius);
@@ -232,15 +232,29 @@ async function run(browser,engine,mode){
   await page.evaluate(({color,hex})=>Lampa.Storage.set(color,hex.toLowerCase()),{color,hex});
 
   const surfaceRow=page.locator(surfaces);
-  await surfaceRow.evaluate(node=>jQuery(node).trigger('hover:enter'));
-  await page.locator('.settings-input__title').getByText(/Цвет подложек/).waitFor();
+  const surfacesMenu=async()=>{
+   await surfaceRow.evaluate(node=>jQuery(node).trigger('hover:enter'));
+   await page.locator('.selectbox--open .selectbox__title').getByText('Цвет подложек',{exact:true}).waitFor();
+  };
+  await surfacesMenu();await choose(page,'Антрацит');
+  await preview(page,surfaces,'#151515','rgb(21, 21, 21)');
+  await surfacesMenu();await choose(page,'Свой цвет');
+  await page.locator('.settings-input__title').getByText(/Свой цвет/).waitFor();
   await submitHex(page,mode,'#F9EEDF');
   await page.locator('.settings-input .simple-keyboard-buttons__enter').click();
   await page.locator('.settings-input').waitFor({state:'detached'});
   await preview(page,surfaces,'#F9EEDF','rgb(249, 238, 223)');
   assert.equal((await measure(page)).body,custom.body);
   await preview(page,accent,'#D8C39A','rgb(216, 195, 154)');
-  await surfaceRow.evaluate(node=>jQuery(node).trigger('hover:enter'));
+  await surfacesMenu();await choose(page,'Серо-синий');
+  await preview(page,surfaces,'#293445','rgb(41, 52, 69)');
+  await surfacesMenu();
+  assert.equal(await page.locator('.selectbox--open .selectbox-item').filter({hasText:'Свой цвет'}).locator('.selectbox-item__subtitle').textContent(),'#F9EEDF');
+  await choose(page,'Свой цвет');
+  await submitHex(page,mode,'#F9EEDF');
+  await page.locator('.settings-input .simple-keyboard-buttons__enter').click();
+  await page.locator('.settings-input').waitFor({state:'detached'});
+  await surfacesMenu();await choose(page,'Свой цвет');
   await submitHex(page,mode,'#000000');
   await page.locator('.settings-input .simple-keyboard-buttons__cancel').click();
   await page.locator('.settings-input').waitFor({state:'detached'});

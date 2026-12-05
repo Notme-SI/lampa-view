@@ -126,26 +126,11 @@ body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-ani
 body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab:is(.focus,.hover,:hover,:focus-visible) {
  background:var(--pt-header-glass,var(--pt-panel))!important;
 }
-body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab[aria-selected="true"] {
- border-color:var(--pt-row-edge,var(--pt-accent))!important;
- box-shadow:inset 0 0 0 1px var(--pt-row-edge,var(--pt-accent))!important;
-}
-body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab:is(.focus,:focus-visible) {
- outline:2px solid var(--pt-text)!important;outline-offset:2px;
-}
 body.lampa_view.pt-anime-home[data-lampa-theme="minimal"]:not(.pt-mobile) .activity--active .minimal-anime-controls:has(+ .pt-hero:not(.pt-hidden)) {
  top:calc(var(--pt-header-space) + .55em);
 }
 body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab {
  color:var(--pt-text)!important;
-}
-body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab[aria-selected="true"] {
- color:var(--pt-accent-focus,var(--pt-text))!important;
-}
-body.lampa_view.pt-anime-home[data-lampa-theme="minimal"] .minimal-anime-tabs .minimal-anime-tab:is(.focus,:focus-visible) {
- background:var(--pt-dark-raised,var(--pt-panel))!important;
- border-color:transparent!important;box-shadow:none!important;
- outline:2px solid var(--pt-accent)!important;
 }
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > .scroll > .scroll__content,
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > :is(.layer--wheight,.layer--height) > .scroll > .scroll__content {padding-top:0!important}
@@ -280,7 +265,12 @@ body.lampa_view .main-search .head-backward__button>svg {width:1.3em!important;h
 body.lampa_view .main-search .search__keypad {padding:0;margin-bottom:1em;font-size:max(16px,1em)}
 body.lampa_view .main-search .search__keypad .simple-keyboard {margin-bottom:0}
 body.lampa_view .main-search .simple-keyboard--with-mic {gap:.75em;align-items:center}
-body.lampa_view .main-search .search :is(.simple-keyboard-input,.search__input) {box-sizing:border-box;min-width:0;min-height:var(--pt-search-height);height:var(--pt-search-height);font:inherit;font-size:max(16px,1em);line-height:1.35;padding:.6em 1em;border:1px solid var(--pt-shell-border);border-radius:1em;background:var(--pt-shell-surface)!important;color:var(--pt-text);margin:0}
+body.lampa_view :is(.main-search .search,.settings-input__content) :is(.simple-keyboard-input,.search__input,.settings-input__input) {
+ box-sizing:border-box;min-width:0;min-height:var(--pt-search-height,max(44px,2.9em));
+ font:inherit;font-size:max(16px,1em);line-height:1.35;padding:.6em 1em;
+ border:1px solid var(--pt-shell-border);border-radius:1em;background:var(--pt-shell-surface)!important;color:var(--pt-text);margin:0;
+}
+body.lampa_view .main-search .search :is(.simple-keyboard-input,.search__input) {height:var(--pt-search-height)}
 body.lampa_view .main-search .simple-keyboard--with-mic .simple-keyboard-input {flex:1 1 auto;width:0}
 body.lampa_view .main-search .simple-keyboard-input::placeholder {color:var(--pt-muted);opacity:.8}
 body.lampa_view .main-search .simple-keyboard-mic {box-sizing:border-box;flex:0 0 var(--pt-search-height);width:var(--pt-search-height);height:var(--pt-search-height);margin:0;border:1px solid var(--pt-shell-border);border-radius:50%}
@@ -427,9 +417,9 @@ body.lampa_view .pt-unified-input .settings-input__content {
  overflow:visible
 }
 body.lampa_view .pt-unified-input .settings-input__title {margin-bottom:.35em;overflow-wrap:anywhere}
-body.lampa_view .pt-unified-input .simple-keyboard-input {min-width:0}
-body.lampa_view .pt-unified-input input.simple-keyboard-input {height:1.65em}
-body.lampa_view.pt-mobile .pt-unified-input input.simple-keyboard-input {min-height:44px}
+body.lampa_view .pt-unified-input .simple-keyboard--with-mic {gap:.6em;align-items:center}
+body.lampa_view .pt-unified-input .simple-keyboard--with-mic .simple-keyboard-input {flex:1 1 auto;width:0}
+body.lampa_view .pt-unified-input .simple-keyboard-mic {flex:none}
 body.lampa_view .pt-unified-input textarea.simple-keyboard-input {max-height:min(11em,36vh);overflow:auto}
 body.lampa_view .pt-unified-input .pt-unified-input-actions {display:flex;justify-content:flex-start;gap:1em;padding-top:.35em}
 body.lampa_view .pt-unified-input-actions>button {font-family:inherit;border:0}
@@ -541,7 +531,17 @@ body.lampa_view.pt-tv .menu-modal .menu__item {height:auto;min-height:var(--pt-t
 body.lampa_view.pt-tv.pt-menu-pinned:is(.menu--open,.pt-menu-hover) .wrap__left .menu__item {padding-inline:.4em!important}
 body.lampa_view.pt-tv.pt-menu-pinned .wrap__left {padding:.2em!important;border-radius:.9em!important}
 body.lampa_view.pt-tv:not(.pt-mobile).menu--open .wrap__left {box-sizing:border-box;padding-block:calc(1.35 * var(--pt-tv-unit))!important}
-body.lampa_view.pt-tv:not(.pt-mobile) .head .head__action.open--search {min-width:0;margin-inline-end:9%}
+/* Leave the search at its compact width by shrinking the centered group.
+   The former trailing margin was 9% of the space after Menu and Back. */
+body.lampa_view.pt-tv:not(.pt-mobile) .head .head__body {
+ --pt-header-cap:min(var(--pt-header-width),max(var(--pt-header-min),var(--pt-header-room)));
+ --pt-header-leading:calc(var(--pt-header-action) + var(--pt-header-gap));
+ max-width:calc(.91 * var(--pt-header-cap) + .09 * var(--pt-header-leading));
+}
+body.lampa_view.pt-tv:not(.pt-mobile) .head .head__body:has(.head__backward.pt-back-visible) {
+ --pt-header-leading:calc(2 * (var(--pt-header-action) + var(--pt-header-gap)));
+}
+body.lampa_view.pt-tv:not(.pt-mobile) .head .head__action.open--search {min-width:0}
 body.lampa_view.pt-tv .card .pt-kind,body.lampa_view.pt-tv .card .pt-quality,body.lampa_view.pt-tv .card .card__quality {top:.5em;font-size:.62em;max-width:45%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.lampa_view.pt-tv .card .pt-kind {left:.4em}
 body.lampa_view.pt-tv .card .pt-quality,body.lampa_view.pt-tv .card .card__quality {right:.4em}
