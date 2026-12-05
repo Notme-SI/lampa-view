@@ -2982,6 +2982,22 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var responseGeneration=availabilityGeneration,responseSource=requestSource || currentSourceKey();
         var active=Lampa.Activity.active(),card=object && (object.movie || object.card) || active && active.activity && active.activity.component===comp && (active.movie || active.card) || (componentNow()===comp ? movie : null);
         var state=onlineState();
+        var unresolved=card && tmdbKind(card)==='tv' && state && state.veoveoUnnumberedDefault && state.veoveoUnnumberedDefault(str,providerUrl);
+        if(unresolved){
+          var lookupUrl=providerUrl,service=window.LampaView && window.LampaView.kinoapi;
+          var tmdb=Number(card.tmdb_id || (card.source==='tmdb'?card.id:0));
+          function finishVeoVeo(identity){
+            if(comp.destroyed || componentNow()!==comp || providerUrl!==lookupUrl || availabilityGeneration!==responseGeneration)return;
+            var kp=Number(identity && identity.id && identity.id.kinopoisk);
+            if(identity && identity.type==='tv' && identity.id && Number(identity.id.tmdb)===tmdb && Number.isSafeInteger(kp) && kp>0){
+              unresolved.searchParams.set('kinopoisk_id',kp);
+              return comp.request(unresolved.href);
+            }
+            return comp.parse('<div class="videos__line"></div>');
+          }
+          if(Number.isSafeInteger(tmdb) && tmdb>0 && service && service.enabled() && typeof service.title==='function')return service.title(card,finishVeoVeo);
+          return finishVeoVeo(null);
+        }
         if(!checkingFilmixAlias && /\/lite\/filmix(?:\?|$)/i.test(providerUrl) && typeof str==='string' && /videos__season/.test(str) && state && state.filmixSeasonAlias && typeof comp.parseJsonDate==='function'){
           var alias=state.filmixSeasonAlias(comp.parseJsonDate(str,'.videos__item'),providerUrl);
           if(alias){
@@ -3834,18 +3850,20 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       card.find('.nova-card__line').remove();
       card.append('<div class="nova-card__go">' + ICON.chevron + '</div>');
     } else {
-      var officialShow = serial && !item.unassigned && !!officialHeroArt();
-      var art = officialShow
+      var officialBanner = serial && !item.unassigned && officialHeroArt();
+      var art = officialBanner
         ? window.LampaView.officialEpisodePreview(movie, seasonNumber(), item.num)
         : ownArt(item);
       var isFallback = false;
-      if (!art && !officialShow) {
-        art = fallbackArt();
+      if (!art) {
+        art = fallbackArt() || officialBanner;
         isFallback = !!art;
       }
-      if (officialShow) thumb.addClass('nova-card__thumb--episode-preview');
-      paintThumb(thumb, art, isFallback);
-      if (!officialShow && (!art || isFallback)) watchThumb(item, thumb);
+      if (officialBanner) thumb.addClass('nova-card__thumb--episode-preview');
+      paintThumb(thumb, art, isFallback, officialBanner && !isFallback ? function () {
+        paintThumb(thumb, fallbackArt() || officialBanner, true);
+      } : null);
+      if (!officialBanner && (!art || isFallback)) watchThumb(item, thumb);
       if (item.viewed || isSeen(item)) {
         if (grid) thumb.append('<div class="nova-card__viewed">' + ICON.eye + '</div>');
         else card.find('.nova-card__side').append('<div class="nova-card__eye">' + ICON.eye + '</div>');

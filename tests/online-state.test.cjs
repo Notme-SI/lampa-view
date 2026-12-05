@@ -65,6 +65,21 @@ test('only Filmix routes sharing the same release can be checked for a duplicate
  }finally{w.close();}
 });
 
+test('only an unresolved VeoVeo DEFAULT movie with no coordinates is a fallback',()=>{
+ const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  w.eval(code);
+  const check=w.OnlineState.veoveoUnnumberedDefault,base='https://online.example.test/lite/veoveo';
+  const row={title:'Ставка на любовь (DEFAULT)',method:'play',translate:'DEFAULT',url:'/default.m3u8'};
+  assert.equal(check(tag(row),base+'?kinopoisk_id=0').pathname,'/lite/veoveo');
+  for(const id of ['s=1','kinopoisk_id=11658997','imdb_id=tt1234567','movieid=21'])assert.equal(check(tag(row),base+'?'+id),null);
+  assert.equal(check(tag(row),base.replace('veoveo','hdvb')),null);
+  assert.equal(check(tag({...row,e:0,s:1}),base),null);
+  assert.equal(check(tag({...row,translate:'Оригинал'}),base),null);
+  assert.equal(check(tag(row)+tag({...row,e:1}),base),null);
+ }finally{w.close();}
+});
+
 test('linked native timelines identify opaque hashes and newer active episodes without relying on a title hash',()=>{
  const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
  try{
@@ -214,6 +229,65 @@ test('Filmix removes a failing duplicate season without changing a saved season 
   comp.request(base);comp.parse(menu);
   await until(()=>parsed.length===4,'unknown alternate status is retained');
   assert.deepEqual(parsed[3],[-1,0,1,2]);assert.ok(probed>=4);assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+
+test('VeoVeo recovers an unresolved series only with a matching title ID and keeps films',async()=>{
+ const n=await native({built:true}),{w,L}=n;let s;
+ const fallback=tag({title:'Ставка на любовь (DEFAULT)',method:'play',translate:'DEFAULT',url:'/default.m3u8'});
+ const base='https://online.example.test/lite/veoveo?id=299981&serial=1';
+ try{
+  const requests=[],parsed=[];
+  const comp={changeBalanser(){},request(url){requests.push(url);},parse(body){parsed.push(body);}};
+  const kino=w.LampaView.kinoapi;let identity,available=false,reply;
+  kino.enabled=()=>available;
+  kino.title=(card,done)=>{reply=done;};
+  s=screen(n,{id:299981,provider:'veoveo',component:comp});await wait(150);
+  comp.request(base);comp.parse(fallback);
+  assert.deepEqual(parsed,['<div class="videos__line"></div>']);
+  available=true;
+  comp.request(base);comp.parse(fallback);
+  reply({type:'tv',id:{tmdb:17,kinopoisk:11658997}});
+  assert.equal(requests.length,2);assert.equal(parsed.length,2);
+  comp.request(base);comp.parse(fallback);
+  identity={type:'tv',id:{tmdb:299981,kinopoisk:11658997}};
+  reply(identity);
+  assert.equal(new URL(requests.at(-1)).searchParams.get('kinopoisk_id'),'11658997');
+  assert.equal(parsed.length,2);
+  const episode=tag({name:'1 серия',method:'play',s:1,e:1,url:'/episode.m3u8'});
+  comp.parse(episode);assert.equal(parsed.at(-1),episode);
+  comp.request(base);comp.parse(fallback);
+  comp.request('https://online.example.test/lite/hdvb');reply(identity);
+  assert.match(requests.at(-1),/hdvb/);assert.equal(parsed.at(-1),episode);
+  s.close();s=screen(n,{id:777,serial:false,provider:'veoveo',component:{changeBalanser(){},request(){},parse(body){parsed.push(body);}}});await wait(150);
+  s.component.request(base.replace('serial=1','serial=0'));s.component.parse(fallback);
+  assert.equal(parsed.at(-1),fallback);
+  assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+
+test('a show with official episode stills uses its own backdrop for uncovered and upcoming episodes',async()=>{
+ const n=await native({built:true}),{w,L}=n;let s;
+ try{
+  L.Api.img=file=>'https://artwork.example.test'+file;
+  const card={name:'Звёзды в джунглях',backdrop_path:'/show-273552.jpg',number_of_seasons:3,seasons:[{season_number:3,episode_count:3}]};
+  s=screen(n,{id:273552,season:3,episodes:[1,6],card});
+  s.body.append('<div class="online-prestige online-prestige--full selector" style="opacity:.5"><div class="online-prestige__title">Серия 10</div><div class="online-prestige__episode-number">10</div><div class="online-prestige__quality">6 декабря</div></div>');
+  await until(()=>s.root.find('.nova-card').length===3,'official, fallback and scheduled artwork cards');
+  const get=number=>s.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.nova-card__num').text().trim()==='Серия '+number);
+  const official=get(1),available=get(6),expected=get(10);
+  assert.match(official.find('img').attr('src'),/pic\/video/);
+  for(const entry of [available,expected]){
+   assert.match(entry.find('img').attr('src'),/show-273552\.jpg/);
+   assert.equal(entry.find('.nova-card__thumb--fallback').length,1);
+  }
+  assert.equal(available.hasClass('selector'),true);
+  assert.equal(expected.hasClass('nova-card--soon'),true);
+  assert.equal(expected.hasClass('selector'),false);
+  official.find('img')[0].dispatchEvent(new w.Event('error'));
+  assert.match(official.find('img').attr('src'),/show-273552\.jpg/);
+  assert.equal(official.find('.nova-card__thumb--fallback').length,1);
+  assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 

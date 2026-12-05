@@ -126,6 +126,17 @@ export function filmixSeasonAlias(rows,base){
   return canonical<0?null:{candidate,canonical,url:alias.href};
  }catch(error){return null;}
 }
+export function veoveoUnnumberedDefault(body,base){
+ let route;
+ try{route=new URL(base);}catch(error){return null;}
+ if(!/^https?:$/.test(route.protocol) || route.username || route.password || !/^\/lite\/veoveo$/i.test(route.pathname))return null;
+ const params=route.searchParams;
+ if(params.has('s') || params.has('season') || Number(params.get('movieid'))>0 || Number(params.get('kinopoisk_id'))>0 || /^(?:tt)?[1-9]\d*$/i.test(params.get('imdb_id') || ''))return null;
+ const rows=htmlRows(body),row=rows[0];
+ // A title-only match may return a movie instead of the series. Only reject
+ // VeoVeo's single DEFAULT movie entry with no episode or season coordinate.
+ return rows.length===1 && row.method==='play' && !row.similar && row.translate==='DEFAULT' && /\(DEFAULT\)\s*$/i.test(row.title || '') && row.episode==null && row.season==null?route:null;
+}
 export function folderRows(body){
  let json=body;
  if(typeof body==='string'){try{json=JSON.parse(body);}catch(error){json=null;}}
@@ -395,5 +406,5 @@ export default function onlineState(L){
   if(L.Timeline.read)L.Timeline.read();
  }
 
- return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,filmixSeasonAlias,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress,hasExactProgress};
+ return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,filmixSeasonAlias,veoveoUnnumberedDefault,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress,hasExactProgress};
 }
