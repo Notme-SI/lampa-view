@@ -552,7 +552,7 @@ test('logo metadata requests share the native API and deduplicate concurrent ful
 test('the film banner keeps native watch progress when changing voices and updates after a new timecode',async()=>{
  const n=await native({built:true}),{L}=n;let s;try{
   const hash=L.Utils.hash('Original');L.Timeline.update({hash,percent:55,time:3300,duration:6000});s=screen(n,{serial:false});await wait(190);
-  const fill=()=>s.root.find('.nova-hero__progress .time-line>div');assert.equal(fill().css('width'),'55%');assert.ok(s.root.find('.nova-btn__focus').length);assert.equal(s.root.find('.nova-card').length,0);
+  const fill=()=>s.root.find('.nova-hero__progress .time-line>div');assert.equal(fill().css('width'),'55%');assert.equal(s.root.find('.nova-btn[data-nova-focus="hero"]').length,1);assert.equal(s.root.find('.nova-card').length,0);
   selectMovie(s,L,2);await wait(90);assert.equal(fill().css('width'),'55%');L.Timeline.update({hash,percent:70,time:4200,duration:6000});await wait(140);assert.equal(fill().css('width'),'70%');s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });

@@ -854,11 +854,8 @@ body.lampa_view .nova-plus-root .nova-btn--movie .nova-btn__label {max-width:non
 body.lampa_view .minimal-torrent-banner,body.lampa_view .nova-plus-root .nova-hero {border-radius:1em;overflow:hidden;isolation:isolate;-webkit-clip-path:inset(0 round 1em);clip-path:inset(0 round 1em);-webkit-transform:translateZ(0);transform:translateZ(0)}
 body.lampa_view .minimal-torrent-banner__image,body.lampa_view .minimal-torrent-banner__shade {inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
 body.lampa_view .nova-plus-root .nova-hero__bg,body.lampa_view .nova-plus-root .nova-hero__shade {top:-1px;right:-1px;bottom:-1px;left:-1px}
-/* An independent focus layer avoids repainting a border over the banner image. */
 body.lampa_view .nova-plus-root .nova-hero .nova-btn {background:rgba(var(--pt-shade-rgb,18,21,25),.68)!important;border:0!important;box-shadow:none!important;outline:none!important}
 body.lampa_view .nova-plus-root .nova-hero .nova-btn.focus,body.lampa_view .nova-plus-root .nova-hero .nova-btn.hover,body.lampa_view .nova-plus-root .nova-hero .nova-btn:hover {background:rgba(var(--pt-selection-rgb,37,44,52),.78)!important;border:0!important;box-shadow:none!important}
-body.lampa_view .nova-plus-root .nova-btn__focus {display:none;position:absolute;inset:0;border:2px solid var(--pt-accent);border-radius:inherit;pointer-events:none}
-body.lampa_view .nova-plus-root .nova-hero .nova-btn.focus>.nova-btn__focus,body.lampa_view .nova-plus-root .nova-hero .nova-btn.hover>.nova-btn__focus,body.lampa_view .nova-plus-root .nova-hero .nova-btn:hover>.nova-btn__focus,body.lampa_view .nova-plus-root .nova-hero .nova-btn:focus-visible>.nova-btn__focus {display:block}
 /* Keep focus paint inside controls: exterior shadows can leave stale edge pixels
    when adjacent chips change focus in WebKit. Never animate the ring itself. */
 body.lampa_view .nova-plus-root .nova-btn,body.lampa_view .nova-plus-root .nova-chip,body.lampa_view .nova-plus-root .nova-group,body.lampa_view .full-start__button,body.lampa_view .simple-button,body.lampa_view .tc-info,body.lampa_view .alc-chip,body.lampa_view .alc-ap-voice,body.lampa_view .alc-ep{outline:none!important;transition-property:background-color,color!important;box-shadow:none!important}
@@ -1359,7 +1356,7 @@ body.lampa_view .minimal-detail-header .minimal-detail-episode-summary .minimal-
  border:0!important;border-radius:.2em;background:none!important;box-shadow:none!important;outline:none!important;
 }
 body.lampa_view[data-lampa-theme] .minimal-detail-header .minimal-detail-episode-summary
- .minimal-detail-watch-chip:is(.focus,body:not(.pt-arrow-navigation) :is(:hover,:focus-visible)) {
+ .minimal-detail-watch-chip:is(.focus,:focus-visible,body:not(.pt-arrow-navigation) :is(:hover,.hover,:active)) {
  outline:1px solid var(--pt-focus-color,var(--pt-accent))!important;outline-offset:-1px;
 }
 body.lampa_view .minimal-detail-episode-summary .minimal-detail-watch-chip::after {display:none}

@@ -3930,7 +3930,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function playButton() {
     if (!ui.play || !ui.play.length) {
       ui.play = $('<div class="nova-btn nova-btn--main selector" data-nova-focus="hero">' +
-        ICON.play + '<span class="nova-btn__label"></span><span class="nova-btn__focus" aria-hidden="true"></span></div>');
+        ICON.play + '<span class="nova-btn__label"></span></div>');
       bindPlay(ui.play);
     }
     return ui.play;

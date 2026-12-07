@@ -24,7 +24,7 @@ if(output)fs.mkdirSync(output,{recursive:true});
    const before=await page.screenshot({animations:'disabled',caret:'hide'});
    const buttons=await page.evaluate(()=>qaButtons.length);assert.ok(buttons>8,'test includes compact voice, source, season and watch controls');
    for(let repeat=0;repeat<3;repeat++)for(let i=0;i<buttons;i++){
-    const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,outlineOffset:s.outlineOffset,outlineColor:s.outlineColor,background:s.backgroundImage,season:n.matches('[data-nova-group="season"] .nova-chip'),radius:parseFloat(s.borderTopLeftRadius),height:n.offsetHeight,inline:n.getAttribute('style'),transform:s.transform,transition:s.transitionProperty,hero:!!n.closest('.nova-hero')};},i);
+    const style=await page.evaluate(i=>{qaSetFocus(i);const n=qaButtons[i],s=getComputedStyle(n);return {class:n.className,shadow:s.boxShadow,outline:s.outlineWidth,outlineStyle:s.outlineStyle,outlineOffset:s.outlineOffset,outlineColor:s.outlineColor,background:s.backgroundImage,season:n.matches('[data-nova-group="season"] .nova-chip'),radius:parseFloat(s.borderTopLeftRadius),height:n.offsetHeight,transition:s.transitionProperty};},i);
     if(style.class.includes('minimal-detail-studio')){
      assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'4px');
      assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
@@ -33,6 +33,10 @@ if(output)fs.mkdirSync(output,{recursive:true});
      assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'2px');
      assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
      if(style.class.includes('nova-chip--active'))assert.match(style.background,/216, 195, 154/);
+    }else if(!/pt-hero__dot|pt-hero__action|minimal-overview-action/.test(style.class)){
+     assert.equal(style.outlineStyle,'solid',JSON.stringify(style));
+     assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'-2px');
+     assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
     }else{
      assert.equal(style.outlineStyle,'none',JSON.stringify(style));assert.ok(style.shadow==='none' || style.shadow.includes('inset'),'focus shadow stays inside button');
     }
@@ -52,6 +56,21 @@ if(output)fs.mkdirSync(output,{recursive:true});
    assert.equal(await page.locator('#qa-controls .minimal-overview-focus').count(),0,'Description does not retain a separate ring layer');
    assert.equal(difference,0,'moving focus leaves no residual pixels (two-level font antialiasing tolerance)');
    if(output)await page.screenshot({path:path.join(output,name+'-button-focus.png')});
+   await page.evaluate(()=>{Lampa.Storage.set('lampa_view_theme','glass');qaSetFocus(0);});
+   const glassRing=await page.evaluate(()=>{const s=getComputedStyle(qaButtons[0]);return [s.outlineStyle,s.outlineColor,s.boxShadow];});
+   assert.deepEqual(glassRing,['solid','rgb(244, 244, 246)','none'],'Glass online actions have a single visible outline');
+   await page.evaluate(()=>{
+    document.body.classList.add('pt-arrow-navigation');
+    const header=document.createElement('div');header.className='minimal-detail-header';
+    const summary=document.createElement('div');summary.className='minimal-detail-episode-summary';
+    const button=document.createElement('button');button.className='full-start__rate minimal-detail-watch-chip';
+    button.textContent='Последний просмотр';summary.append(button);header.append(summary);document.querySelector('#qa-controls').append(header);
+   });
+   await page.keyboard.press('Tab');
+   const summaryRing=await page.locator('#qa-controls .minimal-detail-watch-chip').evaluate(node=>{
+    node.focus();const s=getComputedStyle(node);return [node.matches(':focus-visible'),s.outlineStyle,s.outlineWidth,s.boxShadow];
+   });
+   assert.deepEqual(summaryRing,[true,'solid','1px','none'],'The episode summary keeps its thin outline with native keyboard focus in arrow mode');
    assert.deepEqual(r.errors,[]);await r.context.close();console.log(name+': '+buttons+' button styles, rapid focus changes and pixel equality passed');
   }finally{await browser.close();}
  }

@@ -60,9 +60,15 @@ const {setup}=require('../fixtures/native-browser.cjs');
      await page.keyboard.press('Escape');
      await modal.waitFor({state:'detached'});
      assert.equal(await review.evaluate(n=>n.classList.contains('focus')),true);
-     const ring=await review.evaluate(n=>{const s=getComputedStyle(n);return [s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor,s.boxShadow];});
-     assert.ok(ring.slice(0,4).every(color=>color===ring[0]));
-     assert.match(ring[4],/inset/);
+     const ring=await review.evaluate(n=>{
+      const s=getComputedStyle(n);
+      return {style:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow,
+       edges:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor]};
+     });
+     assert.ok(ring.edges.every(color=>color===ring.edges[0]));
+     assert.equal(ring.style,'solid');
+     assert.ok(['1px','2px'].includes(ring.width));
+     assert.equal(ring.shadow,'none');
      await page.evaluate(()=>{
       const account=Lampa.Account;
       window.lampa_settings.account_use=true;
