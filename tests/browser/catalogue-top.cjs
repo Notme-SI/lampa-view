@@ -23,10 +23,20 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','glass'));
   const reading=await page.evaluate(()=>{
    const host=document.createElement('div');host.id='qa-reading';host.innerHTML='<div class="settings__content"></div><div class="selectbox__content"></div><div class="extensions"></div><div class="main-search"><div class="search"></div></div>';
-   document.body.appendChild(host);const nodes=[document.querySelector('.wrap__left'),...host.querySelectorAll('.settings__content,.selectbox__content,.extensions,.search')];
-   const result=nodes.map(n=>({fill:getComputedStyle(n).backgroundColor,filter:getComputedStyle(n).backdropFilter}));host.remove();return result;
+   document.body.appendChild(host);
+   const selectors=['.wrap__left','.settings__content','.selectbox__content','.extensions','.search'];
+   const result=Object.fromEntries(selectors.map(selector=>{
+    const node=host.querySelector(selector) || document.querySelector(selector),style=getComputedStyle(node);
+    return [selector,{fill:style.backgroundColor,filter:style.backdropFilter || style.webkitBackdropFilter}];
+   }));host.remove();return result;
   });
-  for(const surface of reading){const alpha=Number(surface.fill.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] || 1);assert.ok(mode==='tv'?alpha>=.94:alpha<.8,'Reading surface density '+JSON.stringify({mode,surface}));if(mode==='tv')assert.equal(surface.filter,'none');}
+  const opacity=surface=>Number(surface.fill.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] || 1);
+  const navigation=opacity(reading['.settings__content']);
+  assert.equal(opacity(reading['.wrap__left']),navigation,'Sidebar and settings share density');
+  assert.ok(mode==='tv'?navigation>=.68:navigation<.8,JSON.stringify({mode,reading}));
+  assert.equal(opacity(reading['.selectbox__content']),.9,'Dialog surface remains readable above other panels');
+  assert.equal(opacity(reading['.extensions']),opacity(reading['.search']),'Full-page panels share density');
+  if(mode==='tv')for(const [selector,surface] of Object.entries(reading))assert.equal(surface.filter,'none',selector+' has no filter while closed');
   assert.deepEqual(r.errors,[]);console.log(engine.name()+' '+mode+': six catalogues return to original top; panel density PASS');
  }finally{await r.context.close();}
 }}finally{await browser.close();}}})().catch(e=>{console.error(e);process.exitCode=1;});

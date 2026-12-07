@@ -20,7 +20,8 @@ const {setup}=require('../fixtures/native-browser.cjs');
       const poster=hero.nextElementSibling.querySelector('.card__view');
       const quality=document.createElement('span');quality.className='pt-quality';quality.textContent='WEB-DL';poster.appendChild(quality);
       const type=document.createElement('span');type.className='pt-kind';type.textContent='Мультфильм';poster.appendChild(type);
-      const result={ratingGlyph:parseFloat(getComputedStyle(poster.querySelector(".card__vote"),":after").fontSize),width:innerWidth,menu:rect(document.querySelector('.head .head__menu-icon')),settings:rect(document.querySelector('.head .open--settings')),search:rect(document.querySelector('.head .open--search')),hero:rect(hero),panel:rect(body),dots:rect(dots),poster:rect(poster),tags:[rect(type),rect(quality)],blur:[...document.querySelectorAll('.head *, .pt-hero *, .wrap__left')].some(n=>getComputedStyle(n).backdropFilter!=='none' && getComputedStyle(n).backdropFilter!==undefined),posterFilters:[type,quality,poster.querySelector('.card__vote')].map(n=>getComputedStyle(n).backdropFilter)};
+      const filter=node=>{const style=getComputedStyle(node);return style.backdropFilter||style.webkitBackdropFilter||'none';};
+      const result={ratingGlyph:parseFloat(getComputedStyle(poster.querySelector(".card__vote"),":after").fontSize),width:innerWidth,menu:rect(document.querySelector('.head .head__menu-icon')),settings:rect(document.querySelector('.head .open--settings')),search:rect(document.querySelector('.head .open--search')),hero:rect(hero),panel:rect(body),dots:rect(dots),poster:rect(poster),tags:[rect(type),rect(quality)],headerFilter:filter(document.querySelector('.head__body')),otherFilters:[...document.querySelectorAll('.head *:not(.head__body), .pt-hero *, .wrap__left')].filter(n=>filter(n)!=='none').map(n=>n.className),posterFilters:[type,quality,poster.querySelector('.card__vote')].map(filter)};
       quality.remove();type.remove();return result;
      });
      assert.ok(value.ratingGlyph>=8,'Rating source glyphs remain above the Android minimum');assert.ok(value.menu.height/value.width>.024 && value.menu.height/value.width<.03,'Moderate TV header: '+JSON.stringify({width,size,value}));
@@ -28,7 +29,9 @@ const {setup}=require('../fixtures/native-browser.cjs');
      assert.ok(value.settings.left>=value.search.right-1 && value.settings.right<=width,'Search leaves room for Settings');
      assert.ok(value.hero.width>value.width*.9,'Main area uses the TV width: '+JSON.stringify({engine:engine.name(),width,theme,size,value}));
      if(theme==='glass')assert.ok(value.dots.top>=value.panel.bottom+2,'TV dots do not overlap large description: '+JSON.stringify({width,size,value}));
-     assert.equal(value.blur,false,'The TV header never applies a live backdrop filter');
+     if(theme==='glass')assert.match(value.headerFilter,/^blur\(14px\)/,'Only the TV header capsule uses bounded glass blur');
+     else assert.equal(value.headerFilter,'none');
+     assert.deepEqual(value.otherFilters,[],'TV controls, the hero and the closed menu have no independent filters');
      for(const tag of value.tags)assert.ok(tag.left>=value.poster.left && tag.right<=value.poster.right+1,'Tags fit narrow TV posters');
      assert.deepEqual(value.posterFilters,['none','none','none'],'TV poster tags never sample the backdrop');
      assert.ok(value.tags[0].right<=value.tags[1].left+1,'Type and quality do not overlap: '+JSON.stringify({width,size,theme,value}));
@@ -56,7 +59,8 @@ const {setup}=require('../fixtures/native-browser.cjs');
     }
     assert.ok(panels.menu.right<panels.header.left && panels.settings.left>panels.header.right && panels.actions.left>panels.header.right,'The centered header leaves room for both aligned side panels '+JSON.stringify(panels));
     assert.ok(panels.dialog.width>0 && panels.dialog.width<=width*.32 && panels.dialog.top>=panels.header.bottom+1,JSON.stringify({width,theme,panels}));
-    assert.equal(panels.movingFilter,'none');
+    if(theme==='glass')assert.match(panels.movingFilter,/^blur\(14px\)/,'Remote motion does not reconfigure the fixed TV header material');
+    else assert.equal(panels.movingFilter,'none');
    }
    assert.deepEqual(r.errors,[]);console.log(engine.name()+' TV '+width+': compact shell, Settings, badges and carousel in both themes and all sizes passed');
   }finally{await r.context.close();}

@@ -4,8 +4,8 @@ const {setup}=require('../fixtures/native-browser.cjs');
 const settledTransform=require('../fixtures/settled-transform.cjs');
 
 async function run(browser,mode,theme){
- const staticFocus=mode==='tv' && theme==='glass';
- const focusedOffset=staticFocus?0:-3;
+ const insetFocus=mode==='tv' && theme==='glass';
+ const focusedOffset=-3;
  const r=await setup(browser,{mode,viewport:{width:1440,height:900}},{beforePlugin:page=>page.evaluate(()=>{
   Lampa.Params.init();Lampa.Search.init();Lampa.Listener.send('app',{type:'ready'});
  })});
@@ -55,11 +55,8 @@ async function run(browser,mode,theme){
    function sample(){const s=getComputedStyle(view),halo=getComputedStyle(view,'::after');frames.push({t:performance.now()-start,y:s.transform==='none'?0:new DOMMatrix(s.transform).m42,shadow:s.boxShadow,haloShadow:halo.boxShadow,haloOpacity:Number(halo.opacity),animations:view.getAnimations().filter(a=>a.playState==='running').length});if(performance.now()-start<280)requestAnimationFrame(sample);else resolve(frames);}
    sample();Lampa.Controller.toggle('qa-cards');
   }));
-  if(staticFocus)assert.ok(frames.every(f=>f.y===0 && !f.animations && [0,1].includes(f.haloOpacity)),'TV Glass draws a stable outline even during focus changes');
-  else{
-   assert.ok(frames.some(f=>f.y<0 && f.y>-3 && f.animations>0),'Actual rendered frames show a gradual lift: '+JSON.stringify(frames));
-   assert.ok(frames.some(f=>f.haloOpacity>0 && f.haloOpacity<1),'The halo fades across rendered frames');
-  }
+  assert.ok(frames.some(f=>f.y<0 && f.y>focusedOffset && f.animations>0),'Actual rendered frames show a gradual lift: '+JSON.stringify(frames));
+  assert.ok(frames.some(f=>f.haloOpacity>0 && f.haloOpacity<1),'The halo fades across rendered frames');
   assert.ok(frames.every(f=>f.shadow==='none'),'No layout repaints an animated poster shadow');
   assert.equal(new Set(frames.map(f=>f.haloShadow)).size,1,'The halo uses one fixed shadow throughout the fade');
   assert.ok(Math.abs(frames.at(-1).y-focusedOffset)<.01);
@@ -68,7 +65,7 @@ async function run(browser,mode,theme){
    await page.evaluate(motion=>Lampa.Storage.set('lampa_view_card_motion',motion),motion);
    await page.waitForFunction(motion=>document.body.dataset.ptCardMotion===motion,motion);
    const stopped=await film.locator('.card__view').evaluate(n=>{const s=getComputedStyle(n),halo=getComputedStyle(n,'::after');return {transform:s.transform,transition:s.transitionDuration,shadow:halo.boxShadow};});
-   assert.equal(stopped.transform,'none',motion+' stops movement with OS reduction');assert.equal(stopped.transition,'0s');assert.match(stopped.shadow,staticFocus?/2px inset$/:/rgba\(255, 255, 255, 0.18\)/);
+   assert.equal(stopped.transform,'none',motion+' stops movement with OS reduction');assert.equal(stopped.transition,'0s');assert.match(stopped.shadow,insetFocus?/2px inset$/:/rgba\(255, 255, 255, 0.18\)/);
   }
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_card_motion','on'));
   await settledTransform(page,'#qa-input .card .card__view',focusedOffset);
@@ -81,8 +78,8 @@ async function run(browser,mode,theme){
   assert.equal(await film.locator('.card__age').textContent(),'2020');
   assert.equal(await film.locator('.card__vote').evaluate(n=>getComputedStyle(n).opacity),'1','Our own rating remains visible');
   const paint=await film.locator('.card__view').evaluate(n=>({shadow:getComputedStyle(n,'::after').boxShadow,edge:getComputedStyle(n,'::after').backgroundImage}));
-  if(!staticFocus)assert.match(paint.shadow,/rgba\(255, 255, 255, 0.18\).*22px/);
-  assert.equal(paint.edge,'none');assert.match(paint.shadow,staticFocus?/2px inset$/:/1px inset/,'The selection edge follows the rounded poster');
+  if(!insetFocus)assert.match(paint.shadow,/rgba\(255, 255, 255, 0.18\).*22px/);
+  assert.equal(paint.edge,'none');assert.match(paint.shadow,insetFocus?/2px inset$/:/1px inset/,'The selection edge follows the rounded poster');
   assert.equal(await film.locator('.icon--history').evaluate(n=>getComputedStyle(n).display),'none','Selection never restores central Play');
   await page.waitForFunction(()=>{const label=document.querySelector('#qa-input .pt-card-watch__badge');return label && getComputedStyle(label).visibility==='visible';},null,{timeout:4000}).catch(async e=>{throw Error(e.message+' '+JSON.stringify(await page.evaluate(()=>({body:document.body.className,node:document.querySelector('#qa-input .card').outerHTML}))));});
   assert.equal(await film.locator('.pt-card-watch__time').textContent(),'15:15');

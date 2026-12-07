@@ -127,7 +127,13 @@ async function check(browser, engine, standalone) {
       await page.locator('.settings__content [data-name=' + name + ']').evaluate(node => Lampa.Utils.trigger(node, 'hover:enter'));
       await activate(page.locator('.settings-input button.settings-input__links'));
       const selected=page.locator('.selectbox-item').filter({hasText:saved});
-      await selected.waitFor();assert.ok(await hit(selected),'Saved URL choices stay above the common dialog');
+      await selected.waitFor();
+      const layering=await selected.evaluate(node=>{
+        const rect=node.getBoundingClientRect(),target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+        const layer=selector=>[...document.querySelectorAll(selector)].map(n=>({z:getComputedStyle(n).zIndex,classes:n.className}));
+        return {hit:node.contains(target),target:target?.className,rect:rect.toJSON(),select:layer('.selectbox'),input:layer('.settings-input')};
+      });
+      assert.ok(layering.hit,'Saved URL choices stay above the common dialog '+JSON.stringify(layering));
       await selected.evaluate(node=>Lampa.Utils.trigger(node,'hover:enter'));
       await input.waitFor({state:'visible'});
       assert.equal(await input.inputValue(),saved);

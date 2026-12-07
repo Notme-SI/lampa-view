@@ -24,13 +24,18 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
    assert.equal(await page.locator('.activity--active .minimal-project-title').isVisible(),true);
    const layout=await page.locator('.activity--active .minimal-project-header').evaluate(header=>{
     const identity=header.querySelector('.minimal-project-identity').getBoundingClientRect(),tabs=header.querySelector('.minimal-project-tabs').getBoundingClientRect(),art=header.querySelector('.minimal-project-art').getBoundingClientRect(),title=header.querySelector('.minimal-project-title').getBoundingClientRect();
-    const current=getComputedStyle(header.querySelector('[aria-pressed=true]')),other=getComputedStyle(header.querySelector('[aria-pressed=false]'));
-    return {identity:{right:identity.right,bottom:identity.bottom},tabs:{left:tabs.left,top:tabs.top},artBottom:art.bottom,titleTop:title.top,current:current.borderBottomColor,other:other.borderBottomColor};
+    const current=header.querySelector('[aria-pressed=true]'),other=header.querySelector('[aria-pressed=false]');
+    const underline=n=>getComputedStyle(n,'::after').backgroundColor;
+    const resting=underline(current),wasFocused=current.classList.contains('focus');
+    current.classList.add('focus');
+    const focused=underline(current);current.classList.toggle('focus',wasFocused);
+    return {identity:{right:identity.right,bottom:identity.bottom},tabs:{left:tabs.left,top:tabs.top},artBottom:art.bottom,titleTop:title.top,resting,focused,other:underline(other)};
    });
    if(mode==='mobile')assert.ok(layout.tabs.top>=layout.identity.bottom,'Narrow layout places tabs on their own row');
    else assert.ok(layout.tabs.left>=layout.identity.right || layout.tabs.top>=layout.identity.bottom,'Tabs wrap beneath the identity when both do not fit');
    assert.ok(layout.titleTop>=layout.artBottom,'The portrait or studio logo is above the name');
-   assert.notEqual(layout.current,layout.other,'An underline distinguishes the selected tab');
+   assert.notEqual(layout.resting,layout.other,'An underline distinguishes the selected tab');
+   assert.equal(layout.focused,layout.resting,'Focus does not cover the selected tab underline');
    const outline=await page.locator('.activity--active .minimal-project-tabs button').first().evaluate(n=>{
     n.classList.add('focus');
     const focused=getComputedStyle(n).backgroundColor;

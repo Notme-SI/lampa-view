@@ -263,7 +263,7 @@ async function run(browser,engine,mode){
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','glass'));
   const glass=await measure(page);
   assert.equal(glass.theme,'glass');assert.equal(glass.tint,undefined);assert.equal(await page.locator(setting).isVisible(),false);
-  if(mode==='tv'){assert.equal(glass.header.filter,'none');assert.equal(glass.panel.filter,'none');assert.match(glass.panel.bg,/0\.96\)$/);}
+  if(mode==='tv'){assert.match(glass.header.filter,/blur\(14px\)/);assert.match(glass.panel.filter,/blur\(14px\)/);assert.match(glass.panel.bg,/0\.68\)$/);}
   else{assert.match(glass.header.filter,/blur\(24px\)/);assert.match(glass.panel.filter,/blur\(24px\)/);}
   assert.match(glass.header.bg,/^rgba/);
   await shot(page,engine+'-'+mode+'-glass-settings');
@@ -271,7 +271,7 @@ async function run(browser,engine,mode){
   await detail(page);
   const materials=await measure(page);
   await shot(page,engine+'-'+mode+'-glass-detail');
-  if(mode==='tv')assert.equal(materials.detail.filter,'none');else assert.match(materials.detail.filter,/blur\(24px\)/);
+  assert.match(materials.detail.filter,mode==='tv'?/blur\(14px\)/:/blur\(24px\)/);
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','minimal'));
   assert.equal((await measure(page)).body,custom.body);
   for(const value of ['invalid','constructor','custom',null]){

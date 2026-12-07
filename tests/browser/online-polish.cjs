@@ -80,13 +80,18 @@ async function holiday(page,name){
      const poster=document.createElement('div');poster.className='card';poster.innerHTML='<span class="pt-quality">4K</span>';document.body.appendChild(poster);
      const material=n=>{const style=getComputedStyle(n);return [style.backgroundImage,style.backgroundColor,style.color,style.borderColor,style.fontWeight,style.backdropFilter];};
      const reference=material(poster.firstElementChild);poster.remove();
-     return {reference,badges:[...document.querySelectorAll('.nova-hero__quality,.nova-chip__badge,.nova-card__quality')].map(material)};
+     return {reference,badges:[...document.querySelectorAll('.nova-hero__quality,.nova-chip__badge,.nova-card__quality')]
+      .map(node=>({role:node.className,material:material(node)}))};
     });
     assert.ok(quality.badges.length>=2);
-    for(const badge of quality.badges)assert.deepEqual(badge,quality.reference);
-    const meta=await page.locator('.nova-hero__meta').evaluate(node=>({bg:getComputedStyle(node).backgroundColor,color:getComputedStyle(node).color}));assert.match(meta.bg,/0\.52/);assert.equal(meta.color,'rgb(245, 247, 250)');
+    for(const {role,material} of quality.badges){
+     const expected=[...quality.reference];
+     if(role.includes('nova-card__quality'))expected[3]='rgba(128, 128, 128, 0.5)';
+     assert.deepEqual(material,expected,role+' uses the matching dark quality material');
+    }
+    const meta=await page.locator('.nova-hero__meta').evaluate(node=>({bg:getComputedStyle(node).backgroundColor,color:getComputedStyle(node).color}));assert.equal(meta.bg,'rgb(0, 0, 0)');assert.equal(meta.color,'rgb(255, 255, 255)');
     const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const meta=node.closest('.nova-hero__meta'),a=node.getBoundingClientRect(),b=meta.getBoundingClientRect();return {top:a.top,bottom:b.bottom,parent:node.parentNode.className,metaParent:node.parentNode.parentNode.className,bg:getComputedStyle(node).backgroundColor,height:b.height,font:parseFloat(getComputedStyle(meta).fontSize)};});
-    assert.equal(season.parent,'nova-hero__seasons');assert.equal(season.metaParent,'nova-hero__meta');assert.match(season.bg,/0\.78/);assert.ok(season.top>season.bottom,'season has its own separate plate');assert.ok(season.height<season.font*2.4,'main facts stay one compact line');
+    assert.equal(season.parent,'nova-hero__seasons');assert.equal(season.metaParent,'nova-hero__meta');assert.equal(season.bg,meta.bg);assert.ok(season.top>season.bottom,'season has its own separate plate');assert.ok(season.height<season.font*2.4,'main facts stay one compact line');
     for(const key of ['source','voice']){
      await page.evaluate(key=>jQuery('[data-nova-focus='+key+']').last().trigger('hover:enter'),key);await page.waitForSelector('.selectbox--open');await page.waitForTimeout(320);
      if(key==='voice')assert.equal(await page.locator('.selectbox__title').textContent(),'Дубляж');

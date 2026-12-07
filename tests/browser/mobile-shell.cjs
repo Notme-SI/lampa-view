@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
  const r=await setup(browser,{viewport:{width:393,height:852},mode:'mobile',userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1'},{plugin:process.env.LAMPA_QA_PLUGIN,beforePlugin:page=>page.evaluate(()=>{
   Object.defineProperty(navigator,'standalone',{value:true});
   Lampa.Params.init();Lampa.Menu.ready();Lampa.Search.init();Lampa.Layer.init();Lampa.Storage.set('animation',false);
+  Lampa.Storage.set('lampa_view_artwork_tint_dark','100');Lampa.Storage.set('lampa_view_artwork_tint_glass','100');
   document.querySelector('.wrap').classList.add('layer--height','layer--width');
   document.querySelector('.wrap__content').classList.add('layer--height');
   const movies=['Red','Green'].map((title,i)=>({id:i+1,title:i?'Зелёный фильм':'Красный фильм',original_title:title,overview:'Описание фильма',poster_path:'/p.jpg',backdrop_path:'/'+title+'.jpg',source:'tmdb'}));
@@ -32,7 +33,10 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   const shade=document.querySelector('meta[name="theme-color"]')?.content;
   const rgb=shade?.match(/\d+/g)?.map(Number);
   return rgb?.length===3 && rgb[channel]>rgb[1-channel]+20 && document.documentElement.style.getPropertyValue('--pt-ios-canvas')===shade;
- },channel,{timeout:6000});
+ },channel,{timeout:6000}).catch(async error=>{
+  const state=await page.evaluate(()=>({color:document.querySelector('meta[name="theme-color"]')?.content,canvas:document.documentElement.style.getPropertyValue('--pt-ios-canvas'),scene:document.body.style.getPropertyValue('--pt-scene-rgb'),image:document.querySelector('.activity--active .pt-hero__image')?.naturalWidth}));
+  throw new Error(error.message+' '+JSON.stringify({engine:engine.name(),theme,channel,state}));
+ });
  await expectTint(0);
  assert.equal(await page.locator('meta[name=apple-mobile-web-app-status-bar-style]').getAttribute('content'),'black-translucent');
  assert.equal(await page.locator('html.pt-ios-standalone').count(),1);

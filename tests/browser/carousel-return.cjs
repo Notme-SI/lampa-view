@@ -2,7 +2,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE || 'playwright'),{setup}=require('../fixtures/native-browser.cjs');
 (async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch({headless:true});try{for(const mode of ['desktop','tv','mobile'])for(const theme of mode==='desktop'?['minimal']:['minimal','glass']){
  const viewport=mode==='mobile'?{width:390,height:844}:mode==='tv'?{width:960,height:540}:{width:2559,height:1410};
- const r=await setup(browser,{viewport,mode},{beforePlugin:page=>page.evaluate(()=>{
+ const phone=mode==='mobile' && {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1',hasTouch:true,isMobile:true};
+ const r=await setup(browser,{viewport,mode,...phone},{beforePlugin:page=>page.evaluate(()=>{
   const profile=document.createElement('div');profile.className='head__action selector open--profile';profile.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>';document.querySelector('.head__actions').appendChild(profile);const L=Lampa;L.Params.init();L.Layer.init();L.Search.init();L.DeviceInput.init();L.Controller.observe();L.Keypad.init();L.Keypad.enable();Navigator.follow('focus',e=>L.Controller.focus(e.elem));
   L.TMDB.image=()=> 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#174458"/><circle cx="1400" cy="90" r="70" fill="white"/><rect x="1480" y="800" width="100" height="80" fill="yellow"/></svg>');
   L.Api.main=(o,ok)=>ok(['Сейчас смотрят','История'].map((title,row)=>({title,url:'qa/'+row,results:Array.from({length:20},(_,i)=>({id:row*100+i+1,title:'Фильм '+i,overview:'A description of the film.',poster_path:'/p.jpg',backdrop_path:'/b.jpg',release_date:'2025-01-01',source:'tmdb'}))})));
@@ -13,7 +14,30 @@ const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE || 'playwright'),{
   if(mode==='mobile'){await page.setViewportSize({width:320,height:740});await page.waitForTimeout(180);const controls=await page.locator('.head__actions>.head__action').evaluateAll(nodes=>nodes.map(n=>({class:n.className,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right,width:n.getBoundingClientRect().width})).filter(n=>n.width>0));for(const n of controls)assert.ok(n.left>=0 && n.right<=320,'Native head controls fit the narrow phone: '+JSON.stringify(controls));await page.setViewportSize(viewport);await page.waitForTimeout(180);}
   await page.evaluate(()=>Lampa.Activity.push({component:'main',source:'tmdb'}));await page.waitForSelector('.activity--active .pt-hero__image[src]');await page.waitForTimeout(450);
   const geometry=()=>page.locator('.activity--active .pt-hero').evaluate(h=>({height:h.offsetHeight,row:h.nextElementSibling.offsetTop,width:h.offsetWidth,fit:getComputedStyle(h.querySelector('.pt-hero__image')).objectFit,image:[h.querySelector('.pt-hero__image').naturalWidth,h.querySelector('.pt-hero__image').naturalHeight]}));
-  const beforeMenu=await page.locator('.activity--active .pt-hero').evaluate(n=>n.getBoundingClientRect().top);const menuToggle=page.locator(mode==='mobile'?'.navigation-bar [data-action=menu]':'.head__menu-icon');await menuToggle.click();await page.waitForSelector('body.menu--open');await menuToggle.click();await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>document.body.classList.contains('menu--open')),false);assert.ok(Math.abs((await page.locator('.activity--active .pt-hero').evaluate(n=>n.getBoundingClientRect().top))-beforeMenu)<1,'Closing Menu must keep the carousel viewport');
+  const menuGeometry=()=>page.locator('.activity--active .pt-hero').evaluate(n=>{
+   const layers=[];
+   for(let p=n.parentElement;p && p!==document.documentElement;p=p.parentElement){
+    const style=getComputedStyle(p);
+    layers.push({name:p.className,top:p.getBoundingClientRect().top,scroll:p.scrollTop,transform:style.transform,padding:style.paddingTop});
+   }
+   return {top:n.getBoundingClientRect().top,layers,root:document.documentElement.className,pageTop:getComputedStyle(n).getPropertyValue('--pt-mobile-page-top'),rootScroll:document.scrollingElement?.scrollTop,focus:document.activeElement?.className};
+  });
+  const beforeMenu=await menuGeometry();
+  const menuToggle=page.locator(mode==='mobile'?'.navigation-bar [data-action=menu]':'.head__menu-icon');
+  const toggleMenu=async()=>{
+   if(mode!=='mobile')return menuToggle.click();
+   const hit=await menuToggle.evaluate(node=>{
+    const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   });
+   assert.ok(hit,'The mobile dock is the target at the centre of its button');
+   // WebKit's emulated mobile pointer can drift from the CSS hit coordinates.
+   return engine===webkit?menuToggle.dispatchEvent('click'):menuToggle.tap();
+  };
+  await toggleMenu();await page.waitForSelector('body.menu--open');await toggleMenu();
+  await page.waitForFunction(()=>!document.body.classList.contains('menu--open'));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const afterMenu=await menuGeometry();
+  assert.ok(Math.abs(afterMenu.top-beforeMenu.top)<1,'Closing Menu must keep the carousel viewport '+JSON.stringify({engine:engine.name(),mode,theme,beforeMenu,afterMenu}));
   const initial=await geometry();const zoom=await page.locator('.activity--active .pt-hero__image').evaluate(n=>({transform:getComputedStyle(n).transform,origin:getComputedStyle(n).transformOrigin}));
   assert.equal(zoom.transform,'none','Artwork keeps its source framing');
   if(mode==='mobile'){
@@ -69,16 +93,17 @@ const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE || 'playwright'),{
    await page.setViewportSize(viewport);await page.waitForTimeout(160);
   }
   // Re-enter from every available header control, including after visiting a row.
+  const heroFocus=selector=>page.evaluate(selector=>Navigator.getFocusedElement()?.matches('.activity--active '+selector) || false,selector);
   for(const selector of ['.head__menu-icon','.head__backward','.open--search']){
    const visible=await page.locator('.head '+selector).evaluate(n=>n.getBoundingClientRect().width>0 && getComputedStyle(n).visibility!=='hidden');if(!visible)continue;
    await page.evaluate(selector=>{Lampa.Controller.toggle('head');Lampa.Controller.collectionFocus(jQuery('.head '+selector),jQuery('.head'));},selector);
    await page.keyboard.press('ArrowDown');await page.waitForTimeout(50);
    assert.equal(await page.evaluate(()=>Lampa.Controller.enabled().name),'lampa_view_hero','Header Down first enters the hero on '+mode);
-   assert.equal(await page.locator('.activity--active .pt-hero__action.focus').count(),1,'Details receives initial focus');
-   await page.keyboard.press('ArrowRight');assert.equal(await page.locator('.activity--active .pt-hero__dot.focus').count(),1);
+   assert.ok(await heroFocus('.pt-hero__action'),'Details receives initial focus');
+   await page.keyboard.press('ArrowRight');assert.ok(await heroFocus('.pt-hero__dot'));
    const selected=await page.locator('.activity--active .pt-hero__dot.active').getAttribute('aria-label');
    await page.keyboard.press('ArrowRight');assert.notEqual(await page.locator('.activity--active .pt-hero__dot.active').getAttribute('aria-label'),selected);
-   await page.keyboard.press('ArrowUp');assert.equal(await page.locator('.activity--active .pt-hero__action.focus').count(),1);
+   await page.keyboard.press('ArrowUp');assert.ok(await heroFocus('.pt-hero__action'));
    await page.keyboard.press('ArrowDown');assert.notEqual(await page.evaluate(()=>Lampa.Controller.enabled().name),'lampa_view_hero','Down from Details enters the first collection');
   }
   await page.evaluate(()=>{Lampa.Storage.set('lampa_view_hero',false);Lampa.Controller.toggle('head');});

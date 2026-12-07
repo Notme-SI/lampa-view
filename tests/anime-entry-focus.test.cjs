@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),native=require('./fixtures/native-lampa.cjs');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const until=require('./fixtures/until.cjs');
 test('fresh anime entry focuses the saved catalogue button without selecting or scrolling a row on desktop and TV',async()=>{
  for(const screen of ['desktop','tv']){
   const n=await native({built:true,requestPipeline:true}),{w,L}=n;
@@ -13,7 +14,7 @@ test('fresh anime entry focuses the saved catalogue button without selecting or 
    Object.defineProperty(body,'offsetHeight',{value:2400,configurable:true});Object.defineProperty(body,'scrollHeight',{value:2400,configurable:true});Object.defineProperty(viewport,'offsetHeight',{value:800,configurable:true});Object.defineProperty(viewport,'clientHeight',{value:800,configurable:true});Object.defineProperty(viewport,'scrollHeight',{value:2400,configurable:true});viewport.getBoundingClientRect=()=>({top:0,bottom:800,left:0,width:1000,height:800});body.getBoundingClientRect=()=>({top:80+link.scroll.position(),left:0,width:1000,height:2400});wrapper.getBoundingClientRect=()=>({top:80+link.scroll.position(),left:0,width:1000,height:60});
    root.querySelectorAll('.minimal-anime-tab').forEach(button=>{Object.defineProperty(button,'offsetWidth',{value:140});Object.defineProperty(button,'offsetHeight',{value:44});});
    link.use({onAppend(row){row.render(true).getBoundingClientRect=()=>({top:900+link.scroll.position(),bottom:1300+link.scroll.position(),left:0,width:1000,height:400});row.use({onToggle(){rowToggles++;}});}});
-   await wait(mode==='shikimori'?3500:180);
+   await until(()=>link.items.length>0 && L.Controller.enabled()?.name==='minimal_anime_tabs','anime rows and source tabs');
    const selected=root.querySelector('[data-catalogue='+mode+']');assert.equal(L.Controller.enabled().name,'minimal_anime_tabs');assert.equal(w.Navigator.getFocusedElement(),selected);assert.equal(link.scroll.position(),0);assert.equal(rowToggles,0,'entry must not toggle the first row before focusing the buttons');
    assert.equal(selected.getAttribute('aria-selected'),'true');
    const other=root.querySelector('[data-catalogue='+(mode==='standard'?'shikimori':'standard')+']');
@@ -25,7 +26,7 @@ test('fresh anime entry focuses the saved catalogue button without selecting or 
    other.classList.remove('focus');
    assert.equal(w.getComputedStyle(other).outline,previousOutline);
    assert.equal(selected.getAttribute('aria-selected'),'true','Focus does not change the selected catalogue');
-   const reference=w.document.createElement('div');reference.className='pt-hero__action';root.appendChild(reference);const expected=w.getComputedStyle(reference);for(const button of root.querySelectorAll('.minimal-anime-tab')){assert.ok(button.classList.contains('pt-hero__action'));const actual=w.getComputedStyle(button);for(const property of ['paddingTop','paddingRight','fontSize','fontWeight'])assert.equal(actual[property],expected[property],property);assert.equal(actual.color,'var(--pt-text)');assert.equal(actual.borderRadius,'999px');}reference.remove();
+   const reference=w.document.createElement('div');reference.className='pt-hero__action';root.appendChild(reference);const expected=w.getComputedStyle(reference);for(const button of root.querySelectorAll('.minimal-anime-tab')){assert.ok(button.classList.contains('pt-hero__action'));const actual=w.getComputedStyle(button);for(const property of ['paddingTop','paddingRight','fontSize','fontWeight'])assert.equal(actual[property],expected[property],property);assert.equal(actual.color,'var(--pt-reading-ink)');assert.equal(actual.borderRadius,'999px');}reference.remove();
    L.Controller.enabled().controller.down();assert.equal(rowToggles,1);await wait(200);assert.ok(link.scroll.position()<0);L.Controller.enabled().controller.up();assert.equal(L.Controller.enabled().name,'minimal_anime_tabs');assert.equal(w.Navigator.getFocusedElement(),selected);assert.equal(link.scroll.position(),0);assert.deepEqual(n.errors,[]);
   }finally{n.close();}
  }
