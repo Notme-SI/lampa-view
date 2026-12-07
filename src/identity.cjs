@@ -56,6 +56,22 @@ function mediaURL(value) {
   if (typeof value !== 'string' || value.length > 10000 || /[\x00-\x1f]/.test(value)) return '';
   return /^https?:\/\//i.test(value) ? value : '';
 }
+function playbackSegments(item) {
+  const {skip, duration_ms} = item.segments || {};
+  if (!Array.isArray(skip) || skip.length > 8) return [];
+  const duration = Number.isFinite(duration_ms) && duration_ms > 0 ? duration_ms / 1000 : null;
+  const byKind = new Map();
+  for (const range of skip) {
+    const {start, end} = range || {};
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end > 18000 ||
+        duration !== null && end > duration + 2 || end <= start || end - start > 300) continue;
+    const kind = start <= 180 && end - start >= 15 ? 'intro' :
+      start >= 180 && start >= .7 * (duration || end) && end - start >= 10 ? 'credits' : '';
+    if (kind) byKind.set(kind, byKind.has(kind) ? null : {kind,start,end});
+  }
+  // Skip ambiguous candidates without suppressing a valid segment of the other kind.
+  return Array.from(byKind.values()).filter(Boolean).sort((a,b)=>a.start-b.start);
+}
 function context(card, video, list = [], limit = 22000, classify) {
   const entries = [];
   const add = item => {
@@ -64,7 +80,8 @@ function context(card, video, list = [], limit = 22000, classify) {
     const data = identity(card, item);
     const contentType = classify?.(item);
     if (['anime', 'movie', 'series'].includes(contentType)) data.content_type = contentType;
-    entries.push({url, identity: data});
+    const segments = data.kind === 'tv' && !item.torrent_hash ? playbackSegments(item) : [];
+    entries.push({url, identity:data, ...(segments.length?{segments}:{})});
   };
   add(video);
   // One launch must never overflow Windows' 32K environment variable limit.

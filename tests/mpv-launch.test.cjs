@@ -42,6 +42,21 @@ test('the chosen quality, rather than the old video URL, is scoped to its card',
  const f=fixture({quality:'https://host/high.mkv'});f.play({url:'https://host/low.mkv',quality:{low:'low',high:'high'},season:2,episode:4});f.tick();
  assert.equal(context(f.calls[0][1]).entries[0].url,'https://host/high.mkv');assert.equal(f.calls[0][1].at(-1),'https://host/high.mkv');
 });
+test('Kodik S3E4 sends validated boundaries scoped to one stream without requiring an HLS probe',()=>{
+ const chosen={url:'https://host/episode-4.m3u8?qa=%2F',season:3,episode:4,
+  segments:{skip:[{start:0,end:125},{start:1375,end:1467}],ad:[{start:60,end:100}]}};
+ const second={url:'https://host/episode-5.m3u8',season:3,episode:5,
+  segments:{skip:[{start:0,end:'bad'},{start:1410,end:1450}],duration_ms:1495000}};
+ const f=fixture({cardProvider:()=>({...card,id:146339})});
+ assert.equal(f.play(chosen),true);f.L.Player.playlist([chosen,second]);f.tick();
+ const [,args,options]=f.calls[0];
+ const {entries}=context(args,options);
+ assert.deepEqual(entries.map(row=>[row.identity.episode,row.url,row.segments]),[
+  [4,chosen.url,[{kind:'intro',start:0,end:125},{kind:'credits',start:1375,end:1467}]],
+  [5,second.url,[{kind:'credits',start:1410,end:1450}]]
+ ]);
+ assert.ok(!args.some(arg=>arg.startsWith('--chapters-file=')));
+});
 test('TV, other players, inner mode, disabled transport and unavailable spawn keep the native route',()=>{
  for(const options of [{tv:true},{disabled:true},{denied:true},{values:{player:'inner'}},{values:{player_nw_path:'C:\\vlc.exe'}}]){
    const f=fixture(options);assert.equal(f.play({url:'https://host/video.mkv'}),false);f.tick();assert.equal(f.calls.length,0);
@@ -265,5 +280,8 @@ test('six signed online links keep all six entries through the native Desktop en
  assert.equal(f.play(queue[2]),true);f.L.Player.playlist(queue);f.tick();
  const [exe,args,opts]=f.calls[0],data=JSON.parse(opts.env.MPV_PLUS_LAMPA_CONTEXT);
  assert.equal(data.entries.length,6);assert.deepEqual(data.entries.map(e=>e.identity.episode).sort((a,b)=>a-b),[1,2,3,4,5,6]);
- assert.equal(args.filter(arg=>arg.startsWith('https://')).length,6);assert.ok(args.includes('--playlist-start=2'));assert.ok(exe.length+args.join(' ').length<28000);assert.ok(!args.some(arg=>arg.startsWith('--script-opts-append=')));
+ assert.equal(args.filter(arg=>arg.startsWith('https://')).length,6);assert.ok(args.includes('--playlist-start=2'));assert.ok(exe.length+args.join(' ').length<28000);
+ assert.ok(!args.some(arg=>arg.startsWith('--script-opts-append=mpv_plus_lampa_context=')));
+ const token=args.find(arg=>arg.startsWith('--script-opts-append=mpv_plus_lampa_progress_token=')).split('=').at(-1);
+ assert.ok(args.some(arg=>arg.startsWith('--term-status-msg=['+token+'] ')));
 });

@@ -51,7 +51,7 @@ export default function badgeLayout(status){
    const rect=view.getBoundingClientRect();
    if(!rect.width || !rect.height || rect.bottom< -1200 || rect.top>window.innerHeight+1200 || rect.right< -1200 || rect.left>window.innerWidth+1200)continue;
    const width=view.clientWidth || rect.width,height=view.clientHeight || rect.height,scale=rect.width/width || 1,entries=[];
-   for(const [selector,corner] of [['.card__vote','br'],['.pt-quality,.card__quality','tr'],['.pt-kind','tl'],['.pt-series-status','tl'],['.card__marker','bl'],['.card__new-episode','bl'],['.pt-card-watch__badge','bl']])for(const el of view.querySelectorAll(selector)){
+   for(const [selector,corner] of [['.card__vote','br'],['.pt-quality,.card__quality','tr'],['.pt-kind','tl'],['.pt-series-status','tl'],['.pt-card-watch__badge','bl'],['.card__marker','bl'],['.card__new-episode','bl']])for(const el of view.querySelectorAll(selector)){
     if(el.hidden || el.classList.contains('hide') || getComputedStyle(el).display==='none')continue;
     if(el.classList.contains('pt-series-status')){
      el.style.fontSize='';el.style.transform='';
@@ -71,14 +71,19 @@ export default function badgeLayout(status){
     }
     const topTag=el.matches('.pt-kind,.pt-quality,.card__quality'),r=el.getBoundingClientRect();if(r.width && r.height)entries.push({el,corner,inset:(watch?8:topTag || corner[1]!=='r'?4:8)*insetScale,verticalInset:topTag?6*insetScale:undefined,width:r.width/scale,height:r.height/scale});
    }
-   // Native favorites keep their corner. The transient watch badge fits around them.
-   const occupied=[...view.querySelectorAll('.card__icon:not(.icon--history)')].map(el=>el.getBoundingClientRect())
-    .filter(box=>box.width && box.height).map(box=>({x:(box.left-rect.left)/scale,y:(box.top-rect.top)/scale,width:box.width/scale,height:box.height/scale}));
-   reads.push({node,key,view,width,height,entries,places:placeBadges(width,height,entries,occupied,4*insetScale,3*insetScale)});
+   const gap=3*insetScale,oldLift=parseFloat(view.style.getPropertyValue('--pt-watch-favorite-lift')) || 0;
+   const favorites=[...view.querySelectorAll('.card__icon:not(.icon--history)')].map(el=>el.getBoundingClientRect())
+    .filter(box=>box.width && box.height);
+   const watch=entries.find(entry=>entry.el.classList.contains('pt-card-watch__badge'));
+   const lift=watch && favorites.length?Math.ceil(watch.height+watch.inset+gap):0;
+   const occupied=favorites.map(box=>({x:(box.left-rect.left)/scale,y:(box.top-rect.top)/scale+oldLift-lift,width:box.width/scale,height:box.height/scale}));
+   reads.push({node,key,view,width,height,entries,lift,places:placeBadges(width,height,entries,occupied,4*insetScale,gap)});
   }
   // Read every card before writing styles; held remote navigation never enters here.
-  for(const {node,key,view,width,height,entries,places} of reads){
+  for(const {node,key,view,width,height,entries,lift,places} of reads){
    view.classList.add('minimal-badge-layout');
+   if(lift)view.style.setProperty('--pt-watch-favorite-lift',lift+'px');
+   else view.style.removeProperty('--pt-watch-favorite-lift');
    for(const entry of entries){
    const p=places.find(p=>p.el===entry.el);entry.el.style.visibility=p?'':'hidden';if(!p)continue;
    // Corners follow their poster immediately, even while remote navigation

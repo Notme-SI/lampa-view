@@ -5,6 +5,32 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function selectMovie(s,L,index){s.root.find('[data-nova-focus=movievoice]').trigger('hover:enter');L.Select.render().find('.selectbox-item').eq(index).trigger('hover:enter');}
 const tag=row=>'<div class="videos__item" data-json="'+JSON.stringify(row).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></div>';
 
+test('eight manual season marks survive replay and an explicit removal clears only its episode',async()=>{
+ const n=await native({built:true}),{L,w}=n;
+ try{
+  const card={id:289517,name:'Работа с призрачными перспективами',original_name:'꿀알바',source:'tmdb',media_type:'tv',
+   seasons:[{season_number:1,episode_count:8}]};
+  const hash=n=>L.Utils.hash('1'+n+card.original_name);
+  const online=w.LampaView.online;
+  L.Timeline.update({hash:hash(5),percent:83,time:1745,duration:2100});
+  online.setWatchedRows(card,Array.from({length:8},(_,i)=>({season:1,episode:i+1,hash:hash(i+1)})));
+  assert.equal(online.reader(card)(1,5,hash(5)).time,1745);
+  L.Timeline.view(hash(5)).handler(10,210,2100);
+  L.Timeline.update({hash:'different-release',card:'tv_289517',season:1,episode:5,percent:20,time:420,duration:2100,
+   updated:Date.now()+1000,received:true});
+  L.Timeline.read();
+  assert.equal(online.reader(card)(1,5,hash(5)).time,420);
+  assert.equal(online.reader(card)(1,5,hash(5)).percent,100);
+  assert.equal(online.lastWatched(card).percent,100);
+  assert.equal(online.seasonWatched(card,1,8),true);
+  online.setWatched(card,1,5,false,hash(5));
+  assert.equal(online.reader(card)(1,5,hash(5)).percent,0);
+  assert.equal(online.reader(card)(1,5,hash(5)).time,0);
+  assert.equal(online.reader(card)(1,8,hash(8)).percent,100);
+  assert.equal(online.seasonWatched(card,1,8),false);
+ }finally{n.close();}
+});
+
 test('Kodik TV part labels keep the Apothecary release in its third season',()=>{
  const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
  try{w.eval(code);const card={name:'Монолог фармацевта',original_name:'Kusuriya no Hitorigoto',first_air_date:'2023-10-22'};
@@ -271,15 +297,17 @@ test('a show with official episode stills uses its own backdrop for uncovered an
  try{
   L.Api.img=file=>'https://artwork.example.test'+file;
   const card={name:'Звёзды в джунглях',backdrop_path:'/show-273552.jpg',number_of_seasons:3,seasons:[{season_number:3,episode_count:3}]};
-  s=screen(n,{id:273552,season:3,episodes:[1,6,7,8,9],card});
-  s.body.append('<div class="online-prestige online-prestige--full selector" style="opacity:.5"><div class="online-prestige__title">Серия 10</div><div class="online-prestige__episode-number">10</div><div class="online-prestige__quality">6 декабря</div></div>');
-  await until(()=>s.root.find('.nova-card').length===6,'official, fallback and scheduled artwork cards');
+  s=screen(n,{id:273552,season:3,episodes:[1,6,7,8,9,10,12],card});
+  s.body.append('<div class="online-prestige online-prestige--full selector" style="opacity:.5"><div class="online-prestige__title">Серия 11</div><div class="online-prestige__episode-number">11</div><div class="online-prestige__quality">13 декабря</div></div>');
+  await until(()=>s.root.find('.nova-card').length===8,'official, fallback and scheduled artwork cards');
   const get=number=>s.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.nova-card__num').text().trim()==='Серия '+number);
-  const official=get(1),available=get(7),expected=get(10);
+  const official=get(1),available=get(12),expected=get(11);
   assert.match(official.find('img').attr('src'),/pic\/video/);
   const newStills=[6,8,9].map(number=>get(number).find('img').attr('src'));
   assert.ok(newStills.every(url=>url.includes('is1-ssl.mzstatic.com')));
   assert.equal(new Set(newStills).size,3);
+  assert.match(get(7).find('img').attr('src'),/thumbs\.dfs\.ivi\.ru\/.*b5e99924874ffd9314cad12559e6b2/);
+  assert.match(get(10).find('img').attr('src'),/thumbs\.dfs\.ivi\.ru\/.*1c0fc6cdd04646875001af6841a306/);
   for(const entry of [available,expected]){
    assert.match(entry.find('img').attr('src'),/show-273552\.jpg/);
    assert.equal(entry.find('.nova-card__thumb--fallback').length,1);
@@ -322,6 +350,18 @@ test('Russian reality episode grids use exact official fallback metadata and omi
   assert.equal(presentation(reality,3,future,[0,1,2,3],'ru').gridOverviews,true);
   assert.equal(presentation({...reality,genres:[{id:18}]},3,book,firstEight,'ru').gridOverviews,true);
   assert.equal(presentation({...reality,origin_country:['US']},3,book,firstEight,'ru').gridOverviews,true);
+  const jungle={...reality,source:'tmdb',id:273552}, e7={air_date:'2026-11-15',season_number:3,still_path:null};
+  const june={air_date:'2026-06-07',season_number:3,still_path:null};
+  const alternate=presentation(jungle,3,{7:june,70:e7},[7,70],'ru').book;
+  assert.equal(alternate[7].still_path,undefined);
+  assert.equal(alternate[7].lampa_official_art_checked,true);
+  assert.match(alternate[70].still_path,/b5e99924874ffd9314cad12559e6b2/);
+  assert.equal(presentation(jungle,3,{70:e7,71:e7},[70,71],'ru').book[70].still_path,undefined);
+  assert.equal(presentation(jungle,3,{70:{...e7,lampa_grouped:true}},[70],'ru').book[70].still_path,null);
+  assert.equal(presentation(jungle,2,{70:e7},[70],'ru').book[70].still_path,null);
+  assert.equal(presentation({...jungle,id:99},3,{70:e7},[70],'ru').book[70].still_path,null);
+  assert.match(presentation(jungle,8,{7:{...e7,season_number:8}},[7],'ru').book[7].still_path,/b5e99924874ffd9314cad12559e6b2/);
+  assert.equal(presentation(jungle,8,{7:{...e7,season_number:8,air_date:''}},[7],'ru').book[7].still_path,undefined);
 
   w.LampaView.animeBase.seasonBook=(card,season,done)=>done({season_number:season,episodes:delivered});
   s=screen(n,{id:299981,season:3,episodes:firstEight,card:{...reality,name:'Ставка на любовь'}});

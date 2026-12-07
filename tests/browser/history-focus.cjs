@@ -59,7 +59,7 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   await page.locator('#qa-movie .card__view').evaluate(view=>view.insertAdjacentHTML('beforeend','<div class="card__icons"><div class="card__icons-inner"><div class="card__icon icon--book"></div></div></div>'));
   await page.waitForFunction(()=>{
    const view=document.querySelector('#qa-movie .card__view'),icon=view.querySelector('.icon--book').getBoundingClientRect(),badge=view.querySelector('.pt-card-watch__badge').getBoundingClientRect();
-   return icon.height>0 && (icon.top>badge.bottom || icon.right<badge.left || icon.left>badge.right);
+   return icon.height>0 && badge.top>=icon.bottom;
   });
   const bookmark=()=>page.locator('#qa-movie .icon--book').evaluate(node=>{
    const icon=node.getBoundingClientRect(),poster=node.closest('.card__view').getBoundingClientRect();
@@ -72,7 +72,10 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
     Lampa.Timeline.read();
    },[percent,time]);
    await page.waitForTimeout(140);
-   assert.ok((await bookmark()).every((position,index)=>Math.abs(position-anchor[index])<.25),'Delayed watch data keeps the bookmark anchored to the poster');
+   const [left,bottom]=await bookmark();
+   assert.ok(Math.abs(left-anchor[0])<.25 && bottom>0,'Delayed watch data keeps the bookmark in its left column');
+   if(percent)assert.ok(await page.locator('#qa-movie .pt-card-watch__badge').evaluate(badge=>
+    badge.getBoundingClientRect().top>=badge.parentElement.querySelector('.icon--book').getBoundingClientRect().bottom),'History stays under the bookmark');
   }
   await page.evaluate(()=>{document.querySelector('#qa-release').remove();document.querySelector('#qa-movie').remove();});
 

@@ -49,12 +49,18 @@ export default function torrentHistory(L,root=window){
   if(migrated.length)L.Storage.set('torrents_view',previous.concat(migrated));
  }
  function fileProgress(){
-  for(const [line,{caption,duration}] of files){
+  const online=root.LampaView?.online,readers=new Map();
+  for(const [line,{caption,duration,card,season,episode}] of files){
    if(!line.isConnected){files.delete(line);continue;}
    const hash=line.getAttribute('data-hash');
-   const view=hash?L.Timeline.view(hash):null,percent=Number(view?.percent)||0;
+   if(online && card && !readers.has(card))readers.set(card,online.reader(card));
+   const recorded=hash?L.Timeline.view(hash):null;
+   const view=readers.get(card)?.(season,episode,hash) || recorded,percent=Number(view?.percent)||0;
    const complete=percent>=WATCHED_PERCENT;
    line.classList.toggle('pt-torrent-complete',complete);
+   line.classList.toggle('hide',!percent);
+   const fill=line.firstElementChild,width=(complete?100:percent)+'%';
+   if(fill && fill.style.width!==width)fill.style.width=width;
    if(!caption)continue;
    const elapsed=Number(view?.time),total=Number(view?.duration)||duration;
    const time=Number.isFinite(elapsed) && elapsed>0?watchClock(elapsed):'';
@@ -122,7 +128,7 @@ export default function torrentHistory(L,root=window){
   const episode=book?.episodes?.find(row=>Number(row.episode_number)===Number(element?.episode));
   const minutes=Number(episode?.runtime) || (event.items?.length===1?Number(params?.movie?.runtime):0);
   const duration=Number(element?.timeline?.duration) || minutes*60 || 0;
-  files.set(line,{caption,duration});
+  files.set(line,{caption,duration,card:params?.movie,season:Number(element?.season)||0,episode:Number(element?.episode)||0});
   schedule();
  });
  L.Storage.listener?.follow('change',event=>{if(event.name==='torrents_view' || event.name==='language')schedule();});

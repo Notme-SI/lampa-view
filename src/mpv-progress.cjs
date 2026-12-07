@@ -1,6 +1,7 @@
 'use strict';
 
 const {profileScope} = require('./timeline-meta.cjs');
+const {WATCHED_PERCENT} = require('./watch-threshold.js');
 
 function normalizeURL(value) {
   try { return decodeURI(decodeURI(value)); } catch (error) { return value; }
@@ -32,17 +33,21 @@ function progressChannel(L, root, entries, enabled) {
     else torrents.set(key,item);
   }
   const buffers = {stdout:'', stderr:''};
-  const decoder = typeof root.TextDecoder === 'function' ? new root.TextDecoder() : null;
-  let latest = null, savedAt = 0, savedPosition = '', ended = false;
+  const decoders = typeof root.TextDecoder === 'function' ? {
+    stdout:new root.TextDecoder(), stderr:new root.TextDecoder()
+  } : {};
+  const completed = new Set(), postCredits = new Set();
+  let latest = null, savedAt = 0, savedPosition = '', ended = false, exitTimer;
 
-  function save() {
-    if (!latest || !enabled() || scope !== profileScope(L)) return;
-    const {video, time, duration} = latest;
+  function save(report = latest) {
+    if (!report || !enabled() || scope !== profileScope(L)) return;
+    const {video, time, duration} = report;
     const timeline = video.timeline;
     if (!timeline || timeline.stop_recording || typeof timeline.handler !== 'function') return;
-    const signature = [timeline.hash, time, duration].join('|');
+    const cap = postCredits.has(video) && !completed.has(video) ? WATCHED_PERCENT-1 : 100;
+    const percent = Math.min(cap, Math.round(time / duration * 100));
+    const signature = [timeline.hash, time, duration, percent].join('|');
     if (signature === savedPosition) return;
-    const percent = Math.min(100, Math.round(time / duration * 100));
     Object.assign(timeline, {percent, time, duration});
     timeline.handler(percent, time, duration);
     if (typeof video.viewed === 'function') video.viewed(time);
@@ -53,11 +58,27 @@ function progressChannel(L, root, entries, enabled) {
   function line(value) {
     const start = value.indexOf(marker);
     if (start < 0) return;
-    const match = value.slice(start + marker.length).match(/^(\d+(?:\.\d+)?)\|(\d+(?:\.\d+)?)\|(.+)$/);
+    const match = value.slice(start + marker.length).match(/^(?:(completed|post-credits)\|)?(\d+(?:\.\d+)?)\|(\d+(?:\.\d+)?)\|(.+)$/);
     if (!match) return;
-    const time = Number(match[1]), duration = Number(match[2]);
-    const video = videos.get(normalizeURL(match[3])) || torrents.get(torrentKey(match[3]));
+    const time = Number(match[2]), duration = Number(match[3]);
+    const video = videos.get(normalizeURL(match[4])) || torrents.get(torrentKey(match[4]));
     if (!video || !Number.isFinite(time) || time <= 0 || !Number.isFinite(duration) || duration <= 0 || time > duration + 2) return;
+    if (completed.has(video)) return;
+    if (match[1] === 'completed') {
+      if (Math.abs(time - duration) > .5) return;
+      completed.add(video);
+      if (latest?.video === video) { latest = null; savedAt = 0; }
+      save({video,time:duration,duration});
+      return;
+    }
+    if (match[1] === 'post-credits') {
+      if (time >= duration) return;
+      postCredits.add(video);
+      if (latest?.video && latest.video !== video) { save({video,time,duration}); return; }
+      latest = {video,time,duration};
+      save();
+      return;
+    }
     if (latest && latest.video !== video) { save(); savedAt = 0; }
     latest = {video, time:Math.min(time, duration), duration};
     if (!savedAt || Date.now() - savedAt >= 5000) save();
@@ -67,7 +88,7 @@ function progressChannel(L, root, entries, enabled) {
     if (ended) return;
     let text;
     if (typeof chunk === 'string') text = chunk;
-    else if (decoder) text = decoder.decode(chunk);
+    else if (decoders[stream]) text = decoders[stream].decode(chunk,{stream:true});
     else text = Array.from(chunk || [], byte => String.fromCharCode(byte)).join('');
     const rows = (buffers[stream] + text).split(/[\r\n]/);
     buffers[stream] = rows.pop().slice(-20000);
@@ -76,20 +97,25 @@ function progressChannel(L, root, entries, enabled) {
 
   function finish() {
     if (ended) return;
-    Object.values(buffers).forEach(line);
+    clearTimeout(exitTimer);
+    for (const stream of Object.keys(buffers)) line(buffers[stream]+(decoders[stream]?.decode() || ''));
     save();
     ended = true;
     videos.clear();torrents.clear();
   }
 
   return {
+    token,
     args:['--terminal=yes', '--msg-color=no', '--term-osd=no', '--term-status-msg=' + marker + '${=time-pos}|${=duration}|${path}'],
     attach(child) {
       if (!child) return;
       for (const stream of ['stdout', 'stderr']) {
         if (child[stream] && typeof child[stream].on === 'function') child[stream].on('data', chunk => receive(stream, chunk));
       }
-      if (typeof child.on === 'function') { child.on('exit', finish); child.on('close', finish); }
+      if (typeof child.on === 'function') {
+        child.on('exit', () => { if (!ended) exitTimer = setTimeout(finish, 250); });
+        child.on('close', finish);
+      }
     },
     finish
   };

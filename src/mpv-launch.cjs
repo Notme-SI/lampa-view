@@ -231,6 +231,16 @@ function install(L, root, cardFor, enabled, text = value => value, context = C.c
           });
           payload=JSON.stringify(encodeContext);
         }
+        if(payload && encode(payload).length>30000){
+          // Prefer the selected file's known boundaries to optional markers
+          // on adjacent entries when the native environment is already full.
+          for(const entry of encodeContext.entries.slice(1).reverse()){
+            if(!entry.segments)continue;
+            delete entry.segments;
+            payload=JSON.stringify(encodeContext);
+            if(encode(payload).length<=30000)break;
+          }
+        }
         const urls=queue.map(item=>encodeMediaURL(item.url));
         let metadata=encodeContext?option(encodeContext,encode,false):'',spawnOptions;
         const commandLength=path.length+urls.reduce((size,url)=>size+url.length+3,0)+600;
@@ -242,6 +252,7 @@ function install(L, root, cardFor, enabled, text = value => value, context = C.c
         if(commandLength>28000)throw Error('External playlist exceeds the native command-line limit');
         const progress = progressChannel(L, root, video.torrent_hash ? [selected, ...playlist] : queue, enabled);
         const args = [...(metadata ? [metadata] : []), '--force-window=immediate', ...progress.args, ...(start ? ['--playlist-start=' + start] : [])];
+        if (plus) args.push('--script-opts-append=mpv_plus_lampa_progress_token=' + progress.token);
         if (!plus && L.Storage.field('player_external_fullscreen') !== false) args.push('--fullscreen');
         const timeline = selected.timeline;
         const fresh = timeline?.hash && L.Timeline?.view?.(timeline.hash, timeline);

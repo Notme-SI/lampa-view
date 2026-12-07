@@ -3852,7 +3852,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     } else {
       var officialBanner = serial && !item.unassigned && officialHeroArt();
       var art = officialBanner
-        ? window.LampaView.officialEpisodePreview(movie, seasonNumber(), item.num)
+        ? !item.soon && window.LampaView.officialEpisodePreview(movie, seasonNumber(), item.num)
         : ownArt(item);
       var isFallback = false;
       if (!art) {
@@ -6680,21 +6680,25 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function paintEpisodeThumb(thumb, episode, item) {
-    if (!episode.lampa_grouped && thumb.hasClass('nova-card__thumb--loaded') && !thumb.hasClass('nova-card__thumb--fallback')) return;
+    var official = episode.lampa_official_art_checked && thumb.hasClass('nova-card__thumb--episode-preview');
+    if (!official && !episode.lampa_grouped && thumb.hasClass('nova-card__thumb--loaded') && !thumb.hasClass('nova-card__thumb--fallback')) return;
+    if (official && !episode.still_path) {
+      paintThumb(thumb, fallbackArt() || officialHeroArt(), true);
+      return;
+    }
     if (!episode.still_path) {
       var service = window.LampaView && window.LampaView.kinoapi;
       var card = movie, season = seasonNumber();
       if (!service || !service.episodeStill || item.soon || episode.lampa_grouped ||
           Number(episode.episode_number) !== Number(item.num) || Number(episode.season_number || season) !== Number(season)) return;
-      if (window.LampaView.officialEpisodePreview && window.LampaView.officialEpisodePreview(card, season, item.num)) return;
       return service.episodeStill(card, season, episode, function (url) {
         if (url && movie === card && seasonNumber() === season) paintEpisodeThumb(thumb, {still_path:url}, item);
       });
     }
     var art = image(episode.still_path, get('minimal_banner_quality', 'high') === 'medium' ? 'w500' : 'w780');
     if (!art) return;
-    var previous = thumb.find('img').attr('src');
-    var fallback = thumb.hasClass('nova-card__thumb--fallback');
+    var previous = official ? fallbackArt() || officialHeroArt() : thumb.find('img').attr('src');
+    var fallback = official || thumb.hasClass('nova-card__thumb--fallback');
     thumb.attr('data-nova-episode-art', '1');
     paintThumb(thumb, art, false, function () {
       thumb.removeAttr('data-nova-episode-art');

@@ -1,6 +1,7 @@
 import {profileScope} from './timeline-meta.cjs';
 
 const MAX_SEASONS=60,MAX_EPISODES=500;
+export const MANUAL_WATCH='lv-watched-v1:';
 const prefix=(season,episode)=>String(season)+(season>10?':':'')+episode;
 
 function signedHash(value){
@@ -16,15 +17,23 @@ export default function timelineIndex(L,file){
  function read(revision){
   const records=L.Storage.get(file(),{}) || {},scope=profileScope(L);
   if(L.Storage.listener && current && scope===current.scope && revision===current.revision && records===current.records)return current;
-  const linked=new Map(),legacy=new Set();
+  const linked=new Map(),legacy=new Set(),manual=new Map();
   for(const [key,value] of Object.entries(records)){
    if(!value)continue;
+   if(key.startsWith(MANUAL_WATCH)){
+    const end=key.lastIndexOf(':',key.lastIndexOf(':')-1);
+    if(end<MANUAL_WATCH.length)continue;
+    const prefix=key.slice(0,end+1);
+    if(!manual.has(prefix))manual.set(prefix,[]);
+    manual.get(prefix).push(key);
+    continue;
+   }
    if(!value.card){legacy.add(key);continue;}
    if(String(key)===String(hash('',Number(value.season)||0,Number(value.episode)||0)))continue;
    if(!linked.has(value.card))linked.set(value.card,[]);
    linked.get(value.card).push([key,value]);
   }
-  current={scope,revision,records,linked,legacy,id:++sequence};
+  current={scope,revision,records,linked,legacy,manual,id:++sequence};
   return current;
  }
 

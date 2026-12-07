@@ -182,6 +182,40 @@ test('mpv auto-next recognizes renamed TorrServer stream paths without accepting
  assert.deepEqual(writes,[{percent:50,time:1500}]);channel.finish();
 });
 
+test('mpv+ confirms the exact completed episode and drains records remaining after exit',()=>{
+ const writes=[],bindings={};
+ const item=(episode,url)=>({url,timeline:{hash:episode,handler:(percent,time,duration)=>writes.push({episode,percent,time,duration})}});
+ const first=item('one','http://example/серия-1'),next=item('two','http://example/серия-2');
+ const channel=progressChannel({},globalThis,[first,next],()=>true);
+ channel.attach({stdout:{on:(_,receive)=>bindings.receive=receive},on:(name,fn)=>bindings[name]=fn});
+ const marker='['+channel.token+'] ';
+ bindings.receive(marker+'28|36|'+first.url+'\n');
+ bindings.receive(marker+'completed|32|36|'+first.url+'\n');
+ bindings.receive(marker+'completed|36|36|http://example/foreign\n');
+ bindings.receive(marker+'3|45|'+next.url+'\n');
+ assert.equal(writes.length,2);
+ bindings.exit();
+ const final=Buffer.from(marker+'completed|36|36|'+first.url+'\n');
+ const split=final.indexOf(Buffer.from('с'))+1;
+ bindings.receive(final.subarray(0,split));
+ bindings.receive(final.subarray(split));
+ bindings.receive(marker+'29|36|'+first.url+'\n');
+ bindings.close();
+ assert.deepEqual(writes.filter(row=>row.episode==='one').at(-1),{episode:'one',percent:100,time:36,duration:36});
+ assert.deepEqual(writes.filter(row=>row.episode==='two').at(-1),{episode:'two',percent:7,time:3,duration:45});
+});
+
+test('a scene after the credits stays incomplete even past the watched threshold',()=>{
+ const writes=[];
+ const url='http://example/post-credits';
+ const channel=progressChannel({},globalThis,[{url,timeline:{hash:'one',handler:(percent,time)=>writes.push({percent,time})}}],()=>true);
+ let receive;
+ channel.attach({stdout:{on:(_,fn)=>receive=fn}});
+ const send=(kind,time)=>receive('['+channel.token+'] '+kind+time+'|100|'+url+'\n');
+ send('',89);send('post-credits|',96);send('',99);channel.finish();
+ assert.deepEqual(writes,[{percent:89,time:89},{percent:89,time:96},{percent:89,time:99}]);
+});
+
 
 test('EOF is saved before native auto-next and a stale close checkpoint cannot undo completion',()=>{
  const d=new JSDOM('<video></video>',{runScripts:'outside-only'}),w=d.window;try{

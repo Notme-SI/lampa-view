@@ -2,7 +2,7 @@ import {WATCHED_PERCENT} from './watch-threshold.js';
 import tmdbGet from './tmdb.js';
 import cardInfo from './card-info.js';
 import {linkFor} from './timeline-meta.cjs';
-import timelineIndex from './timeline-index.js';
+import timelineIndex,{MANUAL_WATCH} from './timeline-index.js';
 // Selected metadata/progress fixes adapted from the user-provided community interface.
 // Read the host's timeline; opening the online screen never rewrites watch history.
 const number=value=>Number.isFinite(Number(value))?Math.max(0,Number(value)):0;
@@ -180,6 +180,25 @@ export default function onlineState(L){
  const index=timelineIndex(L,file),hash=index.hash;
  const info=L.Storage && L.Storage.get?cardInfo(L):null;
  const names=card=>Array.from(new Set([card.original_title,card.original_name,card.title,card.name,...(info?info.names(card):[])].filter(value=>typeof value==='string' && value.trim()).map(value=>value.trim())));
+ // A manual mark is a separate native Timeline record. Playback and server
+ // checkpoints can keep their real position without replacing the mark.
+ function manualPrefix(card){
+  const identity=linkFor(L,card,1,1);
+  if(identity)return MANUAL_WATCH+identity.card+':';
+  const title=names(card)[0];
+  return title?MANUAL_WATCH+'title-'+L.Utils.hash(title)+':':'';
+ }
+ function manualKey(card,season,episode){
+  const prefix=manualPrefix(card);
+  return prefix?prefix+number(season)+':'+number(episode):'';
+ }
+ function manuallyWatched(records,key){
+  const mark=key && records[key];
+  return number(typeof mark==='number'?mark:mark?.percent)>=WATCHED_PERCENT;
+ }
+ function writeManual(records,key,watched){
+  if(key && manuallyWatched(records,key)!==watched)writeTimeline({hash:key,percent:watched?100:0,time:0,duration:0});
+ }
  function linkedRecords(card,snapshot){
   const identity=linkFor(L,card,1,1);
   return identity?snapshot.linked.get(identity.card) || []:[];
@@ -189,6 +208,7 @@ export default function onlineState(L){
  }
  function reader(card){
   const snapshot=index.read(revision),{records}=snapshot,titles=names(card),identity=linkFor(L,card,1,1);
+  const prefix=manualPrefix(card);
   const linked=new Map();
   for(const [key,value] of linkedRecords(card,snapshot)){
    const coordinate=number(value.season)+':'+number(value.episode),old=linked.get(coordinate);
@@ -201,6 +221,12 @@ export default function onlineState(L){
     if(!raw || typeof raw!=='object' || raw.card && identity && raw.card!==identity.card)continue;
     const row={hash:key,found:true,percent:Math.min(100,number(raw.percent)),time:number(raw.time),duration:number(raw.duration),updated:stamp(raw.updated)};
     if(!best || row.updated>best.updated || row.updated===best.updated && row.percent>best.percent)best=row;
+   }
+   const key=prefix && prefix+number(season)+':'+number(episode);
+   if(manuallyWatched(records,key)){
+    const mark=records[key];
+    return {...best,hash:best?.hash || keys[0],found:true,percent:100,time:best?.time || 0,
+     duration:best?.duration || 0,updated:Math.max(best?.updated || 0,stamp(mark.updated))};
    }
    return best || {found:false,percent:0,time:0,duration:0,updated:0};
   };
@@ -225,6 +251,16 @@ export default function onlineState(L){
   }
   for(const title of titles){
    for(const {key,season,episode} of index.legacyEpisodes(title,snapshot,limit))consider(key,season,episode,records[key]);
+  }
+  const prefix=manualPrefix(card);
+  for(const key of snapshot.manual.get(prefix) || []){
+   if(!manuallyWatched(records,key))continue;
+   const mark=records[key];
+   const [season,episode]=key.slice(prefix.length).split(':').map(Number);
+   if(!Number.isInteger(season) || season<=0 || !Number.isInteger(episode) || episode<=0)continue;
+   const coordinate=season+':'+episode,old=episodes.get(coordinate);
+   episodes.set(coordinate,{key:old?.key || hash(titles[0] || '',season,episode),season,episode,
+    percent:100,time:old?.time || 0,duration:old?.duration || 0,updated:Math.max(old?.updated || 0,stamp(mark.updated))});
   }
   let latest=null;
   for(const record of episodes.values()){
@@ -326,7 +362,11 @@ export default function onlineState(L){
   if(!L.Timeline || !L.Timeline.update)return;
   const records=L.Storage.get(file(),{}) || {},keys=names(card).map(title=>hash(title,season,episode));
   if(explicit)keys.push(explicit);
+  for(const [key,row] of linkedRecords(card,index.read(revision))){
+   if(number(row.season)===season && number(row.episode)===episode)keys.push(key);
+  }
   clearLast(card,season,episode);
+  writeManual(records,manualKey(card,season,episode),false);
   for(const key of new Set(keys))if(records[key] || key===explicit)writeTimeline({hash:key,percent:0,time:0,duration:0});
   revision++;snapshots.clear();
   if(L.Timeline.read)L.Timeline.read();
@@ -337,6 +377,11 @@ export default function onlineState(L){
   if(titles.length)keys.add(hash(titles[0],season,episode));
   if(explicit)keys.add(explicit);
   for(const title of titles){const key=hash(title,season,episode);if(records[key])keys.add(key);}
+  if(!watched)for(const [key,row] of linkedRecords(card,index.read(revision))){
+   if(number(row.season)===season && number(row.episode)===episode)keys.add(key);
+  }
+  const marker=manualKey(card,season,episode),wasManual=manuallyWatched(records,marker);
+  writeManual(records,marker,watched);
   if(watched && season && !batching){
    const saved={...(L.Storage.get('online_watched_last',{}) || {})};
    for(const title of titles.slice(0,2)){const key=L.Utils.hash(title);saved[key]={...saved[key],season,episode};}
@@ -344,7 +389,7 @@ export default function onlineState(L){
   }else if(!watched)clearLast(card,season,episode);
   for(const key of keys){
    const raw=records[key],percent=typeof raw==='number'?raw:number(raw && raw.percent);
-   if(watched || percent>=WATCHED_PERCENT){const duration=number(raw && raw.duration);writeTimeline({hash:key,percent:watched?100:0,time:watched?number(raw && raw.time):0,duration});}
+   if(watched || wasManual || percent>=WATCHED_PERCENT){const duration=number(raw && raw.duration);writeTimeline({hash:key,percent:watched?100:0,time:watched?number(raw && raw.time):0,duration});}
   }
   revision++;snapshots.clear();
   if(!batching && L.Timeline.read)L.Timeline.read();
@@ -401,6 +446,8 @@ export default function onlineState(L){
   // Zero via the native API so the active profile and its normal sync are kept.
   // Never clear the complete timeline store or another title's history.
   clearLast(card);
+  const prefix=manualPrefix(card);
+  if(prefix)for(const key of Object.keys(records))if(key.startsWith(prefix))writeManual(records,key,false);
   for(const key of keys){const row=records[key];if(row && (typeof row==='number'?row:row.percent || row.time))writeTimeline({hash:key,percent:0,time:0,duration:0});}
   revision++;snapshots.clear();
   if(L.Timeline.read)L.Timeline.read();
