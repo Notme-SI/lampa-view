@@ -701,16 +701,18 @@ body.lampa_view .card .pt-card-watch .time-line {display:block;flex:1 1 0%;align
 body.lampa_view .card .pt-card-watch .time-line>div {display:block;height:3px;min-height:3px;background:var(--pt-accent)!important}
 body.lampa_view .card .pt-card-watch--complete .time-line,body.lampa_view .card .pt-card-watch--complete .pt-card-watch__time {display:none!important}
 /* Match the native type/quality tags, with room for the rating at the right. */
-body.lampa_view .card__view>.pt-card-watch__badge {position:absolute;left:var(--pt-score-inset);bottom:var(--pt-score-inset);z-index:6;display:flex;align-items:center;gap:.3em;width:max-content;max-width:calc(100% - 2 * var(--pt-score-inset) - var(--pt-score-width) - var(--pt-score-gap));padding:.24em .48em;box-sizing:border-box;border-radius:.6em;font-size:.62em;line-height:1.22;font-weight:500;pointer-events:none;visibility:hidden}
+body.lampa_view .card__view>.pt-card-watch__badge {position:absolute;left:var(--pt-score-inset);bottom:var(--pt-score-inset);z-index:6;display:flex;align-items:center;gap:.3em;width:max-content;max-width:calc(100% - 2 * var(--pt-score-inset) - var(--pt-score-width) - var(--pt-score-gap));padding:.24em .48em;box-sizing:border-box;border-radius:.6em;font-size:.62em;line-height:1.22;font-weight:500;pointer-events:none;visibility:var(--pt-watch-badge-visibility,hidden)}
 body.lampa_view .card__view>.pt-card-watch__badge[hidden] {display:none!important}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__copy {display:block;min-width:0}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__label {white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
-body.lampa_view .pt-card-watch__badge .pt-card-watch__icon {flex:0 0 .8em;width:.8em;height:.8em}
-body.lampa_view .pt-card-watch__badge .pt-card-watch__icon svg {transform:scale(1.14)}
+body.lampa_view .pt-card-watch__badge .pt-card-watch__icon {flex:0 0 1.05em;width:1.05em;height:1.05em}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__label:empty,body.lampa_view .pt-card-watch__badge .pt-card-watch__time:empty {display:none}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__time {display:block;margin:.2em 0 0;font-size:1em;line-height:1.22;font-weight:400}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__label:empty+.pt-card-watch__time {margin-top:0}
-body.lampa_view .card.focus .pt-card-watch__badge,body.lampa_view .card.hover .pt-card-watch__badge,body.lampa_view .card.pt-card-pointer .pt-card-watch__badge,body.lampa_view .card.pt-card-touch .pt-card-watch__badge {visibility:visible}
+body.lampa_view .card:is(.focus,.hover,.pt-card-pointer,.pt-card-touch):not(body.pt-touch-captions .card:not(.pt-card-touch)) .card__view:has(>.pt-card-watch__badge:not([hidden])) {
+ --pt-watch-badge-visibility:visible;
+ --pt-watch-favorite-offset:var(--pt-watch-favorite-lift,0px);
+}
 body.lampa_view .card .pt-card-watch>.card-watched.pt-card-watch--empty {display:none!important}
 /* One compact release pill below Series, shared by desktop and TV. */
 body.lampa_view .pt-series-status {position:absolute;left:auto;right:4px;top:2.6em;z-index:4;display:block;width:auto;max-width:calc(100% - 8px);font-size:.55em;line-height:1;white-space:nowrap;padding:.3em .4em;border:1px solid #ffffff25;border-radius:.35em;background:#000b;color:var(--pt-warm-text,#d4e2e6);pointer-events:none;box-sizing:border-box}
@@ -720,7 +722,7 @@ body.lampa_view .card__view .pt-quality,body.lampa_view .card__view .pt-kind {ma
 /* Native history/play marker, in the same understated pill as metadata.
    Favorites sit along the lower edge, leaving faces and top metadata uncovered. */
 body.lampa_view .card__view .card__icons {inset:0!important;display:block!important;width:auto;max-width:none;pointer-events:none}
-body.lampa_view .card__view .card__icons-inner {position:static;display:flex;flex-flow:row wrap;align-items:flex-end;align-content:flex-end;justify-content:flex-start;gap:4px;height:100%;box-sizing:border-box;padding:0 calc(var(--pt-score-width) + var(--pt-score-inset) + var(--pt-score-gap)) calc(var(--pt-score-inset) + var(--pt-watch-favorite-lift,0px)) 4px;background:none!important;border-radius:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lampa_view .card__view .card__icons-inner {position:static;display:flex;flex-flow:row wrap;align-items:flex-end;align-content:flex-end;justify-content:flex-start;gap:4px;height:100%;box-sizing:border-box;padding:0 calc(var(--pt-score-width) + var(--pt-score-inset) + var(--pt-score-gap)) calc(var(--pt-score-inset) + var(--pt-watch-favorite-offset,0px)) 4px;background:none!important;border-radius:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.lampa_view .card__view .card__icon {position:relative}
 body.lampa_view .card__view .card__icon:not(.icon--history) {flex:none}
 body.lampa_view .card__view .card__icon:not(.icon--history) {box-sizing:border-box;width:1.9em;height:1.9em;font-size:.65em;border:1px solid var(--pt-poster-badge-border);border-radius:.35em;background-color:var(--pt-poster-badge);background-size:72% 72%;background-position:center;background-repeat:no-repeat;box-shadow:var(--pt-poster-badge-edge)}

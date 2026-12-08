@@ -9,7 +9,7 @@ import {animeSeasonTitle,groupedAnimeRelease} from './anime-release.js';
 import {animeBroadcastRanges,animeTarget,broadcastEpisode} from './anime-index.js';
 import {isAnime} from './metadata.js';
 import watchHistory,{latestEpisode} from './watch-history.js';
-export const watchedCheckIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>';
+export const watchedCheckIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>';
 const day=value=>String(value || '').slice(0,10);
 function absoluteAnimeId(card){
  const target=animeTarget(card);

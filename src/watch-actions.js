@@ -90,12 +90,16 @@ export function watchActions(L,root,card,link,episodeSummary){
  chip.type='button';chip.className='full-start__rate minimal-detail-watch-chip';
  chip.setAttribute('aria-haspopup','dialog');episode.className='minimal-detail-watch-episode';state.className='minimal-detail-watch-state';
  const copy=episodeSummary?document.createElement('span'):chip;
+ const icon=document.createElement('span');
+ icon.setAttribute('aria-hidden','true');icon.innerHTML=watchedCheckIcon;
  if(episodeSummary){
-  const icon=document.createElement('span'),title=document.createElement('strong');
-  icon.className='minimal-episode-summary__icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=watchedCheckIcon;
+  const title=document.createElement('strong');
+  icon.className='minimal-episode-summary__icon';
   title.className='minimal-detail-watch-heading';title.textContent=lampaViewText('Последний просмотр');
   copy.className='minimal-episode-summary__copy';copy.appendChild(title);
   chip.appendChild(icon);chip.appendChild(copy);
+ }else{
+  icon.className='pt-card-watch__icon';icon.hidden=true;chip.appendChild(icon);
  }
  copy.appendChild(episode);copy.appendChild(state);status.appendChild(chip);
  const ratings=info.querySelector('.full-start-new__rate-line');
@@ -116,11 +120,13 @@ export function watchActions(L,root,card,link,episodeSummary){
   const displayPercent=episodeSummary && summary.percent>0?Math.round(summary.percent):percent;
   const detail=episodeSummary?[summary.time,displayPercent?displayPercent+'%':''].filter(Boolean).join(' · '):
    percent?[percent+'%',summary.time].filter(Boolean).join(' · '):'';
-  const signature=JSON.stringify([value,detail]);
+  const movieComplete=summary.complete==='movie';
+  const signature=JSON.stringify([value,detail,movieComplete]);
   if(signature===rendered)return;
   rendered=signature;
   const selectable=chip.classList.contains('selector');
   status.hidden=!value;
+  if(!episodeSummary)icon.hidden=!movieComplete;
   episode.textContent=value;
   state.hidden=!detail;state.textContent=detail;
   chip.style.setProperty('--pt-watch-percent',percent+'%');

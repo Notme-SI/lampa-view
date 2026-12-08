@@ -181,10 +181,11 @@ async function open(page,movie){
      });
      assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),mobile?'Просмотр':'Сезон 2 · Серия 1');
      assert.equal(await watchLabel.textContent(),mobile?'50% · 30:30':'30:30 · 50%');
+     if(mobile)assert.equal(await chip.locator(':scope > .pt-card-watch__icon').isVisible(),false,'A partially watched film has no completion check');
      assert.ok(await matchesEpisodeStyle(),'Progress uses the same typography as the episode');
      if(mobile)assert.ok(await chip.evaluate(node=>{
       const bounds=node.getBoundingClientRect();
-      return bounds.right<=window.innerWidth && Array.from(node.children).every(child=>{
+      return bounds.right<=window.innerWidth && Array.from(node.children).filter(child=>child.getClientRects().length).every(child=>{
        const text=child.getBoundingClientRect();
        return text.left>=bounds.left && text.right<=bounds.right;
       });
@@ -209,6 +210,13 @@ async function open(page,movie){
      assert.equal(await watchButton.getAttribute('aria-label'),'Продолжить');
      const completed=mobile?'Фильм просмотрен':'Сезон 2 · Серия 1';
      assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),completed);
+     if(mobile)assert.ok(await chip.evaluate(node=>{
+      const icon=node.querySelector(':scope > .pt-card-watch__icon'),svg=icon.firstElementChild;
+      const label=node.querySelector('.minimal-detail-watch-episode');
+      const mark=svg.getBoundingClientRect(),text=label.getBoundingClientRect();
+      return mark.width>0 && mark.right<text.left && Math.abs(mark.top+mark.height/2-text.top-text.height/2)<=1 &&
+       getComputedStyle(svg).stroke===getComputedStyle(label).color;
+     }),'The watched film check precedes the label, centered and in the same color');
      if(!mobile)assert.equal(await chip.locator('.minimal-detail-watch-heading').textContent(),'Последний просмотр');
      if(!mobile){
       const clearance=await chip.evaluate(node=>{

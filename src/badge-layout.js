@@ -71,13 +71,19 @@ export default function badgeLayout(status){
     }
     const topTag=el.matches('.pt-kind,.pt-quality,.card__quality'),r=el.getBoundingClientRect();if(r.width && r.height)entries.push({el,corner,inset:(watch?8:topTag || corner[1]!=='r'?4:8)*insetScale,verticalInset:topTag?6*insetScale:undefined,width:r.width/scale,height:r.height/scale});
    }
-   const gap=3*insetScale,oldLift=parseFloat(view.style.getPropertyValue('--pt-watch-favorite-lift')) || 0;
+   const gap=3*insetScale;
    const favorites=[...view.querySelectorAll('.card__icon:not(.icon--history)')].map(el=>el.getBoundingClientRect())
     .filter(box=>box.width && box.height);
+   const oldLift=favorites.length?parseFloat(getComputedStyle(view).getPropertyValue('--pt-watch-favorite-offset')) || 0:0;
    const watch=entries.find(entry=>entry.el.classList.contains('pt-card-watch__badge'));
-   const lift=watch && favorites.length?Math.ceil(watch.height+watch.inset+gap):0;
-   const occupied=favorites.map(box=>({x:(box.left-rect.left)/scale,y:(box.top-rect.top)/scale+oldLift-lift,width:box.width/scale,height:box.height/scale}));
-   reads.push({node,key,view,width,height,entries,lift,places:placeBadges(width,height,entries,occupied,4*insetScale,gap)});
+   let lift=watch && favorites.length?Math.ceil(watch.height+watch.inset+gap):0;
+   const occupied=offset=>favorites.map(box=>({x:(box.left-rect.left)/scale,y:(box.top-rect.top)/scale+oldLift-offset,width:box.width/scale,height:box.height/scale}));
+   let places=placeBadges(width,height,entries,occupied(lift),4*insetScale,gap);
+   if(lift && !places.some(place=>place.el===watch.el)){
+    lift=0;
+    places=placeBadges(width,height,entries.filter(entry=>entry!==watch),occupied(0),4*insetScale,gap);
+   }
+   reads.push({node,key,view,width,height,entries,lift,places});
   }
   // Read every card before writing styles; held remote navigation never enters here.
   for(const {node,key,view,width,height,entries,lift,places} of reads){
