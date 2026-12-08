@@ -80,11 +80,11 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
       const svg=icon.firstElementChild,label=icon.nextElementSibling.querySelector('.pt-card-watch__label');
       const symbol=svg.getBoundingClientRect(),text=label.getBoundingClientRect();
       return {stroke:parseFloat(svg.getAttribute('stroke-width')),size:parseFloat(getComputedStyle(svg).height)/parseFloat(getComputedStyle(label).fontSize),
-       centerOffset:Math.abs(symbol.top+symbol.height/2-text.top-text.height/2),
+       offset:getComputedStyle(icon).top,centerOffset:symbol.top+symbol.height/2-text.top-text.height/2,
        iconColor:getComputedStyle(svg).color,textColor:getComputedStyle(label).color};
      });
-     assert.ok(mark.stroke>1.8 && mark.size>=1 && mark.centerOffset<=1 && mark.iconColor===mark.textColor,
-      'The larger check follows the caption color and is vertically centered: '+JSON.stringify(mark));
+     assert.ok(mark.stroke>1.8 && mark.size>=1 && mark.offset==='1.5px' && mark.centerOffset>0 && mark.centerOffset<=2 && mark.iconColor===mark.textColor,
+      'The check follows the caption color and sits slightly lower for optical alignment: '+JSON.stringify(mark));
     }
    }
   }

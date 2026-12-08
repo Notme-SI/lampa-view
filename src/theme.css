@@ -705,7 +705,7 @@ body.lampa_view .card__view>.pt-card-watch__badge {position:absolute;left:var(--
 body.lampa_view .card__view>.pt-card-watch__badge[hidden] {display:none!important}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__copy {display:block;min-width:0}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__label {white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}
-body.lampa_view .pt-card-watch__badge .pt-card-watch__icon {flex:0 0 1.05em;width:1.05em;height:1.05em}
+body.lampa_view .pt-card-watch__badge .pt-card-watch__icon {position:relative;top:1.5px;flex:0 0 1.05em;width:1.05em;height:1.05em}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__label:empty,body.lampa_view .pt-card-watch__badge .pt-card-watch__time:empty {display:none}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__time {display:block;margin:.2em 0 0;font-size:1em;line-height:1.22;font-weight:400}
 body.lampa_view .pt-card-watch__badge .pt-card-watch__label:empty+.pt-card-watch__time {margin-top:0}
