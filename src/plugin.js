@@ -164,7 +164,7 @@ if (!ROOT.LampaView) {
   let catalogueControl;
   function updateCatalogueControl(search=document.querySelector('.head__actions .open--search')){
     const activity=L.Activity.active?.();
-    const action=isAnimeHome(activity)?{anime:true,open(button,restore){chooseAnimeCatalogue(L,activity,restore);}}:activity?.activity?.component?.minimalCatalogueFilter;
+    const action=isAnimeHome(activity)?{anime:true,open(button,restore){chooseAnimeCatalogue(L,activity,restore,button);}}:activity?.activity?.component?.minimalCatalogueFilter;
     voiceControl ||= headerVoice(L,icon('mic'),()=>yes('lampa_view_enabled'));
     voiceControl(search);
     catalogueControl ||= headerCatalogue(L);

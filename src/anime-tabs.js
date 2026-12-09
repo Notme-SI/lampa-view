@@ -1,9 +1,9 @@
 import {text as t} from './i18n.js';
 import {animeMode} from './catalogue.js';
 
-export function chooseAnimeCatalogue(L,activity,restore){
- const mode=animeMode(L,activity);
- L.Select.show({title:t('Каталог аниме'),items:[
+export function chooseAnimeCatalogue(L,activity,restore,trigger){
+ const mode=animeMode(L,activity),root=L.Select.render()?.[0];
+ const options={title:t('Каталог аниме'),items:[
   {title:t('Основной каталог'),value:'standard',selected:mode==='standard'},
   {title:'Shikimori',value:'shikimori',selected:mode==='shikimori'}
  ],onSelect({value}){
@@ -11,7 +11,17 @@ export function chooseAnimeCatalogue(L,activity,restore){
   L.Storage.set('minimal_anime_catalogue',value);
   L.Activity.replace({minimal_anime_catalogue:value,page:1});
   restore();
- },onBack:restore});
+ },onBack:restore};
+ const closed=event=>{
+  if(event.active!==options)return;
+  root?.classList.remove('pt-anime-catalogue-select');
+  trigger?.setAttribute('aria-expanded','false');
+  L.Select.listener.remove('hide',closed);
+ };
+ root?.classList.add('pt-anime-catalogue-select');
+ trigger?.setAttribute('aria-expanded','true');
+ L.Select.listener.follow('hide',closed);
+ L.Select.show(options);
 }
 
 // The catalogue still owns its loading and empty states.

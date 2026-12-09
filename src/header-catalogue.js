@@ -26,6 +26,7 @@ export default function headerCatalogue(L){
   const title=t(action.anime?'Каталог аниме':'Фильтры');
   if(!button.firstElementChild || button.dataset.mode!==(action.anime?'anime':'filters')){
    button.dataset.mode=action.anime?'anime':'filters';
+   button.setAttribute('aria-expanded','false');
    button.innerHTML=action.anime?animeIcon:filterIcon;
    button.appendChild(count);
   }

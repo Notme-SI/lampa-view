@@ -11,15 +11,36 @@ export default function menuLayout(L,enabled,icon){
  function measureNavigation(){
   const extra=((parseFloat(getComputedStyle(document.body).fontSize)||16)*5).toFixed(3)+'px';
   if(document.body.style.getPropertyValue('--pt-panel-extra-width')!==extra)document.body.style.setProperty('--pt-panel-extra-width',extra);
-  const height=observedBar?.getBoundingClientRect().height;
-  if(height && enabled() && document.body.classList.contains('pt-mobile'))document.body.style.setProperty('--pt-mobile-nav-height',Math.ceil(height)+'px');
+  const mobile=enabled() && document.body.classList.contains('pt-mobile');
+  const bar=observedBar?.isConnected && !observedBar.matches('[hidden],.hide')?observedBar:null;
+  const height=bar?.getBoundingClientRect().height || 0;
+  const shortcut=bar?.querySelector('[data-action=settings]:not([hidden],.hide,[disabled],[aria-disabled=true])');
+  const docked=mobile && height>0 && shortcut?.getClientRects().length>0;
+  document.querySelectorAll('.head__actions .open--settings').forEach(button=>{
+   if(docked && !button.classList.contains('pt-head-settings-docked')){
+    button.classList.add('pt-head-settings-docked');
+    if(button.classList.contains('selector')){button.dataset.ptRestoreSelector='';button.classList.remove('selector');}
+    if(document.activeElement===button)button.blur();
+   }else if(!docked && button.classList.contains('pt-head-settings-docked')){
+    button.classList.remove('pt-head-settings-docked');
+    if(button.hasAttribute('data-pt-restore-selector')){delete button.dataset.ptRestoreSelector;button.classList.add('selector');}
+   }
+  });
+  if(mobile)document.body.style.setProperty('--pt-mobile-nav-height',Math.ceil(height)+'px');
   else document.body.style.removeProperty('--pt-mobile-nav-height');
   frame.update(height || 0);
  }
  function viewportChanged(){if(!viewportFrame)viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;measureNavigation();});}
  const resize=window.ResizeObserver?new ResizeObserver(viewportChanged):null;
+ const dockChanges=new MutationObserver(viewportChanged);
  function observeNavigation(bar){
-  if(bar!==observedBar){resize?.disconnect();observedBar=bar;if(bar)resize?.observe(bar);}
+  if(bar!==observedBar){
+   resize?.disconnect();dockChanges.disconnect();observedBar=bar;
+   if(bar){
+    resize?.observe(bar);
+    dockChanges.observe(bar,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','disabled','aria-disabled','data-action']});
+   }
+  }
   measureNavigation();
  }
  function updateIcons(){
