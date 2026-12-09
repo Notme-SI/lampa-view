@@ -1,7 +1,7 @@
 import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
-import {bannerFields,paintBannerFields} from './watch-banner.js';
+import {bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import {cardReleaseQuality} from './online-quality.js';
 
 export function bannerCountries(card,language='ru',L){
@@ -51,12 +51,13 @@ export default function torrentBanner(L,loadLogo){
   const known=cardReleaseQuality(card);
   paintBannerFields(meta,bannerFields(card,{
    season:season>0?lampaViewText('Сезон {0}',[season]):'',
-   quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
+   viewing:true,quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
   }));
   if(known)meta.dataset.qualityLevel='title-release';
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
   if(meta.textContent)text.appendChild(meta);
+  paintWatchCorners(text,card);
   banner.appendChild(text);
   left.prepend(banner);
   if(loadLogo)loadLogo(card,path=>{

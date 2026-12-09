@@ -88,6 +88,13 @@ body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root .pt-watch-he
  background:var(--pt-poster-surface,#161513)!important;color:var(--pt-text)!important;
  font:inherit;font-weight:650;line-height:1.16;text-shadow:none;
 }
+body.lampa_view[data-lampa-theme] .pt-watch-corners {
+ display:flex;align-items:end;justify-content:space-between;gap:.45em;margin-top:.32em;
+}
+body.lampa_view[data-lampa-theme] .pt-watch-corners .card__vote {
+ position:static;inset:auto;margin:0 0 0 auto;min-width:3.3em;width:auto;padding-inline:.46em;
+}
+body.lampa_view[data-lampa-theme] .pt-watch-corners .pt-watch-value--duration {margin-right:auto}
 body.lampa_view[data-lampa-theme] .pt-torrent-banner-copy {
  position:absolute;z-index:2;inset:auto .55em .55em;display:grid;gap:.35em;min-width:0;
 }
@@ -157,7 +164,10 @@ body.lampa_view[data-lampa-theme][data-lampa-theme] .pt-film-play:is(.focus,.hov
  outline:2px solid var(--pt-watch-focus,currentColor)!important;outline-offset:2px;
 }
 body.lampa_view[data-lampa-theme] .pt-film-play .nova-btn__label {display:none!important}
-body.lampa_view[data-lampa-theme] .pt-film-play svg {width:1.35em;height:1.35em;margin:0}
+body.lampa_view[data-lampa-theme] .nova-plus-root .pt-film-play>svg {
+ width:clamp(37px,4.2vw,48px)!important;height:clamp(37px,4.2vw,48px)!important;
+ max-width:none;max-height:none;margin:0;
+}
 body.lampa_view[data-lampa-theme] .pt-film-play-time {
  position:absolute;inset:50% auto auto calc(100% + .32em);transform:translateY(-50%);
  padding:.12em .4em;border-radius:.45em;background:var(--pt-poster-surface,#161513);
@@ -167,7 +177,7 @@ body.lampa_view[data-lampa-theme] .pt-watch-hero:has(>.pt-movie-watch__block--pl
 body.lampa_view[data-lampa-theme] .pt-watch-hero.nova-hero--compact:has(>.pt-movie-watch__block--play) {min-height:6rem}
 @media (max-width:580px) {
  body.lampa_view[data-lampa-theme] .pt-watch-hero:has(>.pt-movie-watch__block--play) .nova-hero__bg {
-  box-sizing:border-box;min-height:18rem;
+  box-sizing:border-box;min-height:21rem;
  }
 }
 body.lampa_view[data-lampa-theme] .pt-filmix-matches-title {

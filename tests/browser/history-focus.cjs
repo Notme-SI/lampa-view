@@ -113,7 +113,7 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   await page.locator('#qa-native-season').evaluate(n=>n.remove());
 
   await stage(page,false);
-  const facts=page.locator('.nova-hero__meta .pt-watch-value--duration');
+  const facts=page.locator('.nova-hero .pt-watch-corners .pt-watch-value--duration');
   assert.match(await facts.textContent(),/02:25/,'The film banner contains the available runtime');
   assert.equal(await page.locator('.pt-movie-watch__facts,.pt-movie-watch__overview').count(),0,'The action has no extra metadata area');
   await page.evaluate(()=>{qaRoot.remove();document.querySelector('.nova-plus-root')?.remove();});

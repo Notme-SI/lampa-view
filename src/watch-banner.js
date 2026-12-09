@@ -11,8 +11,10 @@ export function bannerRating(card){
  return {value:value.toFixed(1),source};
 }
 
+function seriesCard(card){return card.media_type!=='movie' && !!(card.name || card.first_air_date || card.media_type==='tv');}
+
 export function bannerType(card){
- const serial=card.media_type!=='movie' && !!(card.name || card.first_air_date || card.media_type==='tv');
+ const serial=seriesCard(card);
  if(serial && /^(?:mini[ -]?series|limited series|мини[ -]?сериал)$/i.test(String(card.type || '').trim()))return t('Мини-сериал');
  if(isAnime(card))return t('Аниме');
  const animated=[...(card.genre_ids || []),...(card.genres || [])].some(genre=>Number(genre?.id || genre)===16);
@@ -26,7 +28,7 @@ export function bannerYear(card){
 
 export function bannerDuration(card){
  const minutes=Math.floor(Number(card.runtime));
- if(card.media_type==='tv' || !Number.isFinite(minutes) || minutes<=0)return '';
+ if(seriesCard(card) || !Number.isFinite(minutes) || minutes<=0)return '';
  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
 }
 
@@ -48,9 +50,23 @@ export function paintBannerFields(target,fields){
  target.replaceChildren(fragment);
 }
 
-export function bannerFields(card,{season,detail,quality,countries}={}){
- const rating=bannerRating(card);
- return [bannerType(card),season,detail,quality,
-  {kind:'rating',text:rating && rating.value+' '+rating.source},
-  bannerYear(card),countries,{kind:'duration',text:bannerDuration(card)}];
+export function paintWatchCorners(container,card){
+ container.querySelector(':scope > .pt-watch-corners')?.remove();
+ const rating=bannerRating(card),duration=bannerDuration(card);
+ if(!rating && !duration)return;
+ const corners=document.createElement('div');corners.className='pt-watch-corners';
+ if(duration){
+  const time=document.createElement('span');time.className='pt-watch-value pt-watch-value--duration';time.textContent=duration;corners.appendChild(time);
+ }
+ if(rating){
+  const score=document.createElement('span');score.className='card__vote';score.dataset.ratingSource=rating.source;
+  score.setAttribute('aria-label',rating.value+' '+rating.source);score.textContent=rating.value;corners.appendChild(score);
+ }
+ container.appendChild(corners);
+}
+
+export function bannerFields(card,{season,detail,quality,countries,viewing=false}={}){
+ const rating=!viewing && bannerRating(card);
+ return [bannerType(card),season,detail,quality,rating?rating.value+' '+rating.source:'',
+  bannerYear(card),countries,viewing?null:{kind:'duration',text:bannerDuration(card)}];
 }

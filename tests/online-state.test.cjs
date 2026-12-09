@@ -283,7 +283,7 @@ function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,comp
  Object.assign(component,{render:()=>root});L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component}});L.Listener.send('activity',{type:'start'});return {root,body,movie,filter,component,played:()=>played,close(){L.Listener.send('activity',{type:'destroy'});root.remove();}};
 }
 
-test('Filmix opens only an externally identified singleton and keeps title-only results for manual selection',async()=>{
+test('Filmix opens only an externally identified singleton and hides unconfirmed folders in a film',async()=>{
  const n=await native({built:true}),{w}=n;let s;
  const base='https://online.example.test/lite/filmix?title=The+Odyssey&tmdb_id=1368337';
  const a={method:'link',similar:true,text:'Одиссея / The Odyssey',year:2026,img:'/a.jpg',url:'/lite/filmix?postid=187924'};
@@ -301,16 +301,16 @@ test('Filmix opens only an externally identified singleton and keeps title-only 
   function similar(rows){return JSON.stringify({type:'similar',data:rows});}
   open([a,b].map(tag).join(''));
   assert.deepEqual(requests,[base]);
-  assert.deepEqual(Array.from(comp.parseJsonDate(parsed[0]),row=>[row.text,row.year,row.img]),[[a.text,'2026','/a.jpg'],[b.text,'2026','']]);
+  assert.equal(parsed[0],'<div class="videos__line"></div>');
   open(similar([]));
   assert.deepEqual(requests,[base]);
   assert.equal(parsed[0],'<div class="videos__line"></div>');
   open(similar([{...a,url:a.url+'&tmdb_id=1368337'}]));
   assert.deepEqual(requests,[base]);
-  assert.equal(comp.parseJsonDate(parsed[0]).length,1);
+  assert.equal(comp.parseJsonDate(parsed[0]).length,0);
   open(similar([{...a,tmdb_id:'1368337'},b]));
   assert.deepEqual(requests,[base]);
-  assert.equal(comp.parseJsonDate(parsed[0]).length,2);
+  assert.equal(comp.parseJsonDate(parsed[0]).length,0);
   open(similar([{...a,tmdb_id:'1368337'}]));
   assert.deepEqual(requests,[base,'https://online.example.test'+a.url]);
   assert.equal(parsed.length,0);
@@ -751,8 +751,9 @@ test('film facts stay on the banner while the compact main button retains select
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{id:996,serial:false});Object.assign(s.movie,{release_date:'2026-07-29',runtime:145,production_countries:[{iso_3166_1:'US',name:'United States of America'}],vote_average:8.5});await wait(220);
   const root=s.root,button=root.find('[data-nova-focus=hero]');
-  assert.match(root.find('.nova-hero__meta').text(),/2026 · США · 02:25/);
-  assert.equal(root.find('.pt-watch-value--rating').text(),'8.5 TMDB');
+  assert.match(root.find('.nova-hero__meta').text(),/2026 · США/);
+  assert.doesNotMatch(root.find('.nova-hero__meta').text(),/02:25|8\.5/);
+  assert.equal(root.find('.pt-watch-corners .card__vote').attr('aria-label'),'8.5 TMDB');
   assert.equal(root.find('.pt-watch-value--duration').text(),'02:25');
   assert.equal(root.find('.pt-movie-watch__facts,.nova-hero__season-label').length,0);
   assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);

@@ -66,6 +66,8 @@ export function showWatchState(L,card){
  update();
 }
 
+export const watchPlayOutline='<path d="M7 4.5a.75.75 0 0 0-1.15.64v13.72a.75.75 0 0 0 1.15.64l11-6.86a.75.75 0 0 0 0-1.28Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+
 // Reuse the installed online provider's own handler and card metadata.
 export function onlineButton(root){
  return Array.from(root.querySelectorAll('.buttons--container>.full-start__button')).find(button=>{
@@ -80,7 +82,7 @@ export function watchActions(L,root,card,link,episodeSummary){
  const playIcon=play.querySelector('svg');
  if(playIcon){
   playIcon.setAttribute('viewBox','0 0 24 24');playIcon.setAttribute('aria-hidden','true');
-  playIcon.innerHTML='<path d="M7 4.5a.75.75 0 0 0-1.15.64v13.72a.75.75 0 0 0 1.15.64l11-6.86a.75.75 0 0 0 0-1.28Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+  playIcon.innerHTML=watchPlayOutline;
  }
  const unbindBookmark=bindBookmark(L,root,card);
  const $=window.jQuery;

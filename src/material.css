@@ -334,7 +334,8 @@ body.lampa_view.pt-tv.pt-theme-glass[data-pt-scene] .wrap {
 
 /* Match the header material on each independent poster label. No filter on
    the full poster: only the small label rectangles sample the artwork. */
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge),
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .pt-watch-corners .card__vote {
  background:var(--pt-poster-glass,var(--pt-header-glass))!important;border:0!important;
  box-shadow:none!important;text-shadow:none;
  backdrop-filter:var(--pt-poster-glass-filter,var(--pt-glass-filter))!important;-webkit-backdrop-filter:var(--pt-poster-glass-filter,var(--pt-glass-filter))!important;

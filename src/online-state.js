@@ -144,17 +144,20 @@ export function folderRows(body){
  if(typeof body!=='string' || !/\bvideos__season\b|\bsimilar\b/.test(body))return [];
  return htmlRows(body).filter(row=>row.method==='link');
 }
-export function filmixMatches(body,card,providerUrl){
+export function filmixMatches(body,card,providerUrl,movieCard=false){
  let base;
  try{base=new URL(providerUrl,document.baseURI);}catch(error){return null;}
  if(!/^https?:$/.test(base.protocol) || base.username || base.password || !/^\/lite\/filmix$/i.test(base.pathname))return null;
  let json=body;
  if(typeof body==='string'){try{json=JSON.parse(body);}catch(error){json=null;}}
- const similar=json?.type==='similar',folders=folderRows(body);
- if(!similar && !folders.some(row=>row?.similar))return null;
+ const similar=json?.type==='similar',seasonList=json?.type==='season';
+ const html=movieCard && !json?htmlRows(body):null;
+ if(html?.some(row=>/^(play|call)$/.test(row.method)) || movieCard && !similar && !seasonList && json && availability(json).state==='ok')return null;
+ const folders=html?html.filter(row=>row.method==='link'):folderRows(body);
+ if(!similar && !(movieCard && (seasonList || folders.length || availability(body).state==='empty')) && !folders.some(row=>row?.similar))return null;
  const rows=[];
  for(const raw of folders){
-  if(raw?.method!=='link' || !similar && !raw.similar || typeof raw.url!=='string' || !raw.url.trim())continue;
+  if(raw?.method!=='link' || !movieCard && !similar && !raw.similar || typeof raw.url!=='string' || !raw.url.trim())continue;
   const title=String(raw.text || raw.title || raw.name || '').trim();
   if(!title)continue;
   let url;

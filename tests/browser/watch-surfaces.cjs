@@ -25,7 +25,7 @@ async function run(browser,mode,theme,profile,progress){
    const source=root.querySelector('[data-nova-focus=source]'),facts=root.querySelector('.nova-hero__date')?.textContent.trim() || '';
    const bar=root.querySelector('.nova-plus__bar').getBoundingClientRect();
    return { onBanner:box.top>=hero.top && box.bottom<=hero.bottom, below:bar.top>=hero.bottom-1, compact:bar.width<hero.width-10, sound:source.textContent, facts, playGap:box.height-node.querySelector('[data-nova-focus=hero]').getBoundingClientRect().height, hasOverview:root.textContent.includes('Длинное описание фильма'),
-   quality:root.querySelector('[data-quality-level=video]')?.textContent,rating:root.querySelector('.pt-watch-value--rating')?.textContent,coincident:box.right<=document.documentElement.clientWidth+1};
+   quality:root.querySelector('[data-quality-level=video]')?.textContent,rating:root.querySelector('.pt-watch-corners .card__vote')?.getAttribute('aria-label'),coincident:box.right<=document.documentElement.clientWidth+1};
   });
   assert.ok(review.onBanner && review.below && review.compact,JSON.stringify(review));
   assert.equal(review.hasOverview,false);
