@@ -847,7 +847,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function scrollTo(element, gentle) {
     // Pointer hover must not re-center a page the user is scrolling by hand.
     // Directional remote navigation explicitly calls pressMark().
-    if (handNow() && !pressNow()) return;
+    if (restoringEpisodePosition || (handNow() && !pressNow())) return;
     if (wideOn() && wideFollow(element)) return;
     var node = element instanceof jQuery ? element[0] : element;
     if (!node) return;
@@ -997,6 +997,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   var note_sig = '';
   var busy = false;
   var cardListVersion = 0;
+  var lateEpisodeNumber = null;
+  var episodeGesture = null;
+  var episodeGestureUntil = 0;
+  var episodeOrderTimer = 0;
+  var restoringEpisodePosition = false;
   var episodeSeats = new WeakMap();
   var playingEpisode = null;
 
@@ -1435,6 +1440,17 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return hand_at > 0 && Date.now() - hand_at < 1200;
   }
 
+  function episodeScrollBox() {
+    return ui.list?.[0]?.closest('.scroll');
+  }
+
+  function episodeGestureIdle() {
+    episodeGestureUntil = Date.now() + 140;
+    if (!lateEpisodeNumber) return;
+    clearTimeout(episodeOrderTimer);
+    episodeOrderTimer = setTimeout(schedule, 150);
+  }
+
   function handWatch() {
     var names = ['touchmove', 'wheel', 'mousewheel', 'pointermove', 'pointerdown'];
     names.forEach(function (name) {
@@ -1444,6 +1460,24 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         try { window.addEventListener(name, handMark, true); } catch (err) {}
       }
     });
+    window.addEventListener('touchstart', function (event) {
+      var box = episodeScrollBox();
+      if (box?.contains(event.target)) episodeGesture = box;
+    }, { passive: true, capture: true });
+    function endEpisodeGesture(event) {
+      if (!episodeGesture || event.touches?.length) return;
+      episodeGesture = null;
+      episodeGestureIdle();
+    }
+    window.addEventListener('touchend', endEpisodeGesture, true);
+    window.addEventListener('touchcancel', endEpisodeGesture, true);
+    window.addEventListener('blur', endEpisodeGesture);
+    window.addEventListener('wheel', function (event) {
+      if (episodeScrollBox()?.contains(event.target)) episodeGestureIdle();
+    }, { passive: true, capture: true });
+    window.addEventListener('scroll', function (event) {
+      if (event.target === episodeScrollBox() && Date.now() < episodeGestureUntil) episodeGestureIdle();
+    }, { passive: true, capture: true });
   }
 
   function lockFocus(key, span) {
@@ -3360,6 +3394,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return (parseFloat(found[1]) || 1) < 0.9;
   }
 
+  function numberFromOrigin(origin, episodeText, fallback) {
+    var native = origin.data('nova-native-actions')?.element?.episode;
+    var stored = origin.attr('data-minimal-episode');
+    if (native != null && Number.isInteger(Number(native)) && Number(native) >= 0) return Number(native);
+    if (stored != null) return Number(stored);
+    return /\d/.test(episodeText) ? digits(episodeText) : fallback;
+  }
+
   function readCard(node, index, readProgress, season, isSeries) {
     var origin = $(node);
     var px = origin.hasClass('onl-online-prestige--folder') || origin.hasClass('onl-online-prestige--full') ? 'onl-' : '';
@@ -3388,11 +3430,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
 
     var soon = soonCard(origin);
-    var nativeAction=origin.data('nova-native-actions'),nativeFile=nativeAction && nativeAction.element,nativeValue=nativeFile && nativeFile.episode,nativeEpisode=Number(nativeValue);
-    var unassigned=!!(nativeFile && nativeFile.lampa_unassigned_episode);
-    var episodeText=origin.find('.' + px + 'online-prestige__episode-number').text();
-    var stored=origin.attr('data-minimal-episode');
-    var episodeNum = unassigned?null:nativeValue!=null && Number.isInteger(nativeEpisode) && nativeEpisode>=0?nativeEpisode:stored!=null?Number(stored):/\d/.test(episodeText)?digits(episodeText):index+1;
+    var unassigned = !!origin.data('nova-native-actions')?.element?.lampa_unassigned_episode;
+    var episodeText = origin.find('.' + px + 'online-prestige__episode-number').text();
+    var episodeNum = unassigned ? null : numberFromOrigin(origin, episodeText, index + 1);
     var progress = unassigned || isSeries && episodeNum===0 && additionalEpisodeSource() && !hash?{}:readProgress(season, isSeries ? episodeNum : 0, hash);
     if (progress.found) percent = progress.percent;
 
@@ -3411,7 +3451,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       line: line,
       viewed: origin.find('.' + px + 'online-prestige__viewed').length > 0,
       num: episodeNum,
-      numbered: origin.find('.' + px + 'online-prestige__episode-number').length > 0,
+      numbered: !!episodeText.trim(),
       title: origin.find('.' + px + 'online-prestige__title').text().trim(),
       meta: meta,
       time: soon
@@ -3712,8 +3752,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }, 60);
   }
 
-  function watchNumber(item, slot) {
-    if (!item || !item.origin || !slot || !slot.length) return;
+  function watchNumber(item) {
+    var card = item.card;
+    var version = cardListVersion;
     var timer = null;
     var tries = 0;
     var observer = null;
@@ -3725,15 +3766,21 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
 
     function take() {
-      var value = 0;
-      try { value = digits(item.origin.find('.' + (item.px || '') + 'online-prestige__episode-number').text()); } catch (e) { value = 0; }
-      if (!value) return false;
+      if (version !== cardListVersion || item.card !== card) {
+        stop();
+        return true;
+      }
+      var episodeText = item.origin.find('.' + item.px + 'online-prestige__episode-number').text();
+      if (!/\d/.test(episodeText)) return false;
       stop();
-      var changed = item.num !== value || !item.numbered;
-      item.num = value;
-      item.numbered = true;
-      slot.text(episodeNumber(value));
-      if (changed) { signature = ''; schedule(); }
+      if (numberFromOrigin(item.origin, episodeText, item.num) === item.num) {
+        item.numbered = true;
+        if (ui.play?.length && pickResume(items) === item) updateHeroAction(ui.play, item);
+      } else {
+        lateEpisodeNumber = { version: version, list: ui.list[0], source: currentSourceKey(),
+          season: seasonNumber(), voice: groups.voice?.subtitle };
+        schedule();
+      }
       return true;
     }
 
@@ -3792,12 +3839,17 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return line;
   }
 
-  function buildCard(item, compact, grid, readEpisodeBook) {
-    var card = $('<div class="nova-card selector">' +
-      '<div class="nova-card__thumb"><img alt="" loading="lazy" decoding="async"><div class="nova-card__num"><span></span></div><div class="nova-card__line"></div></div>' +
+  function buildCard(item, compact, grid, readEpisodeBook, existing) {
+    var card = existing || $('<div class="nova-card selector"></div>');
+    if (existing) {
+      var focus = card.hasClass('focus') ? ' focus' : '';
+      var hover = card.hasClass('hover') ? ' hover' : '';
+      card.attr('class', 'nova-card selector' + focus + hover);
+      card.off('hover:enter hover:focus hover:hover hover:long contextmenu.novaActions');
+    }
+    card.html('<div class="nova-card__thumb"><img alt="" loading="lazy" decoding="async"><div class="nova-card__num"><span></span></div><div class="nova-card__line"></div></div>' +
       '<div class="nova-card__body"><div class="nova-card__title"></div><div class="nova-card__meta"></div></div>' +
-      '<div class="nova-card__side"><div class="nova-card__quality"></div><div class="nova-card__time"></div></div>' +
-      '</div>');
+      '<div class="nova-card__side"><div class="nova-card__quality"></div><div class="nova-card__time"></div></div>');
 
     card.attr('data-nova-focus', 'item:' + item.index);
     if (!serial) card.addClass('nova-card--file');
@@ -3820,7 +3872,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (serial && !item.folder && !item.unassigned) {
       var slot = card.find('.nova-card__num > span');
       slot.text(item.num===0?lampaViewText("Дополнительный выпуск"):episodeNumber(displayEpisodeNumber(item)));
-      if (!item.numbered) watchNumber(item, slot);
     } else card.find('.nova-card__num').remove();
 
     var badge = shortQuality(item.quality);
@@ -3880,6 +3931,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     item.card = card;
     wideDress(card, item, readEpisodeBook);
+    if (serial && !item.folder && !item.unassigned && !item.numbered) watchNumber(item);
     if (!serial && !nav && !item.folder) {
       card.addClass('nova-card--movie');
       card.find('.nova-card__title').text(movie.title || movie.name || item.title);
@@ -4377,6 +4429,22 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     wideHeroTune();
   }
 
+  function updateHeroAction(button, target) {
+    var started = target.percent > 0 && target.percent < SEEN_PERCENT;
+    var label = watchLabel(started, target) + episodeSuffix(target);
+    if (started && target.position > 0) {
+      var seconds = Math.floor(target.position);
+      var minutes = Math.floor(seconds / 60);
+      var hours = Math.floor(minutes / 60);
+      label += ' · ' + (hours ? hours + ':' + ('0' + minutes % 60).slice(-2) : minutes) + ':' + ('0' + seconds % 60).slice(-2);
+    }
+    button.toggleClass('nova-btn--movie', !serial);
+    if (button.attr('aria-label') !== label) {
+      button.find('.nova-btn__label').text(label);
+      button.attr('aria-label', label);
+    }
+  }
+
   function buildHero() {
     if (!heroEnabled()) {
       ui.hero_box.empty();
@@ -4434,14 +4502,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     ui.hero.find('.nova-hero__actions').prepend(button);
 
-    var started = target.percent > 0 && target.percent < SEEN_PERCENT;
     if (withArt) heroMetadata(target);
-
-    var label = watchLabel(started,target) + episodeSuffix(target);
-    if(started && target.position>0){var seconds=Math.floor(target.position),minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);label+=' · '+(hours?hours+':'+('0'+minutes%60).slice(-2):minutes)+':'+('0'+seconds%60).slice(-2);}
-    button.toggleClass('nova-btn--movie', !serial);
-    button.find('.nova-btn__label').text(label);
-    button.attr('aria-label', label);
+    updateHeroAction(button, target);
 
     var hint = [];
     var source = splitSourceName(sourceTitle()).name;
@@ -5482,9 +5544,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     redraw();
   }
 
-  function stamp() {
+  function stamp(list) {
     return [
-      items.length,
+      list.length,
       nav ? 'nav' : 'files',
       sourceTitle(),
       groups.season ? JSON.stringify(groups.season.items) : '',
@@ -5493,10 +5555,74 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       viewMode(),
       ui_open,
       ui_all_sources ? 1 : 0,
-      items.length ? items[0].title : '',
-      items.map(function (item) { return item.num + ':' + item.quality + ':' + (item.unassigned?1:0); }).join(','),
-      items.filter(function (i) { return isSeen(i); }).length
+      list.length ? list[0].title : '',
+      list.map(function (item) { return item.num + ':' + item.quality + ':' + (item.unassigned?1:0); }).join(','),
+      list.filter(function (i) { return isSeen(i); }).length
     ].join('|');
+  }
+
+  function episodePosition(previous, next) {
+    var box = episodeScrollBox();
+    if (!box) return null;
+    var frame = box.getBoundingClientRect();
+    var strip = ui.list[0].parentNode.getBoundingClientRect();
+    var horizontal = ui.list.hasClass('nova__list--row');
+    var surviving = new Set(next.map(function (item) { return item.origin[0]; }));
+    var visible = previous.find(function (item) {
+      if (!item.card?.[0]?.isConnected || !surviving.has(item.origin[0])) return false;
+      var rect = item.card[0].getBoundingClientRect();
+      return rect.bottom > frame.top && rect.top < frame.bottom &&
+        (!horizontal || (rect.right > strip.left && rect.left < strip.right));
+    });
+    if (!visible) return null;
+    var rect = visible.card[0].getBoundingClientRect();
+    return { origin: visible.origin[0], box: box, horizontal: horizontal,
+      y: rect.top - frame.top, x: rect.left - strip.left };
+  }
+
+  function restoreEpisodePosition(position, item) {
+    var card = item?.card?.[0];
+    if (!position || !card?.isConnected || episodeScrollBox() !== position.box) return;
+    var box = position.box;
+    var frame = box.getBoundingClientRect();
+    var rect = card.getBoundingClientRect();
+    var scale = frame.height / box.offsetHeight || 1;
+    var delta = (rect.top - frame.top - position.y) / scale;
+    if (Math.abs(delta) >= 1) {
+      var scroll = activeScroll(card);
+      var body = ui.root.closest('.scroll__body')[0];
+      if (scroll?.shift && body?.style.transform) scroll.shift(delta);
+      else box.scrollTop += delta;
+    }
+    if (position.horizontal && ui.list.hasClass('nova__list--row')) {
+      var strip = ui.list[0].parentNode.getBoundingClientRect();
+      var shift = (rect.left - strip.left - position.x) / scale;
+      wideRowShift(ui.list, wideDragClamp(ui.list, 'x', wideDragNow(ui.list, 'x') - shift));
+    }
+  }
+
+  function sameEpisodeOrder(before, after) {
+    return before.length === after.length && after.every(function (item, index) {
+      return item.origin[0] === before[index].origin[0];
+    });
+  }
+
+  function updateEpisodeNumbers(previous, list, displayed) {
+    var grid = ui.list.hasClass('nova__list--grid');
+    var readEpisodeBook = wideEpisodeReader(displayed);
+    list.forEach(function (item, index) {
+      var old = previous[index];
+      if (old.num === item.num) {
+        Object.assign(old, item, { variants: item.variants });
+        list[index] = old;
+      } else if (old.card?.[0]?.isConnected) {
+        var card = old.card;
+        old.card = null;
+        buildCard(item, false, grid, readEpisodeBook, card);
+      }
+    });
+    signature = stamp(list);
+    buildHero();
   }
 
   function draw() {
@@ -5564,8 +5690,28 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     nav = files.length === 0;
     serial = !!(movie.name || movie.number_of_seasons) && !nav;
 
-    var previousItems=items;
-    if(previousItems.length)rememberEpisodeList();
+    var previousItems = items;
+    var correction = lateEpisodeNumber;
+    var lateNumber = correction && correction.version === cardListVersion && correction.list === ui.list?.[0] &&
+      correction.source === currentSourceKey() && correction.season === seasonNumber() && correction.voice === groups.voice?.subtitle;
+    if (!lateNumber) lateEpisodeNumber = null;
+
+    var previousOrder = lateNumber ? wideOrderList(previousItems) : null;
+    var nextOrder = lateNumber ? wideOrderList(list) : null;
+    var orderChanged = lateNumber && !sameEpisodeOrder(previousOrder, nextOrder);
+    if (orderChanged) {
+      if (episodeGesture && episodeGesture === episodeScrollBox()) return;
+      var idleIn = episodeGestureUntil - Date.now();
+      if (idleIn > 0) {
+        clearTimeout(episodeOrderTimer);
+        episodeOrderTimer = setTimeout(schedule, idleIn);
+        return;
+      }
+    }
+
+    var position = orderChanged ? episodePosition(previousOrder, nextOrder) : null;
+    var focusedEpisode = position && previousItems.find(function (item) { return item.card?.[0] === last; });
+    if (previousItems.length) rememberEpisodeList();
     items = list;
     wideAnimePrepare(list);
     var currentComp=componentNow(),continuations=currentComp && currentComp.lampaViewContinuations;
@@ -5618,10 +5764,16 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         readCounts();
       }
     }
-    var mark = stamp();
-
-    if (signature === mark && ui.list && ui.list.children().length &&
-        list.length===previousItems.length && list.every(function(item,index){return item.origin[0]===previousItems[index].origin[0];})) {
+    var mark = stamp(list);
+    if (lateNumber) {
+      lateEpisodeNumber = null;
+      // Preserve mounted nodes when the numbering correction leaves the list order intact.
+      if (!orderChanged && sameEpisodeOrder(previousItems, list) && signature === stamp(previousItems)) {
+        updateEpisodeNumbers(previousItems, list, wideOrderList(list));
+        return;
+      }
+    }
+    if (signature === mark && ui.list && ui.list.children().length && sameEpisodeOrder(previousItems, list)) {
       list.forEach(function(item,index){Object.assign(previousItems[index],item);});
       items=previousItems;
       return;
@@ -5710,6 +5862,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       // Preserve immediate focus and resume at deep positions.
       if(keep<16 && resumeIndex<16)firstBatch=16;
     }
+    var anchorIndex = position ? displayList.findIndex(function (item) { return item.origin[0] === position.origin; }) : -1;
+    if (anchorIndex >= firstBatch) firstBatch = Math.min(displayList.length, anchorIndex + 8);
     mountCards(firstBatch);
     if(seat && typeof seat.shift==='number' && ui.list.hasClass('nova__list--row'))wideRowShift(ui.list,wideDragClamp(ui.list,'x',seat.shift));
     if(index<displayList.length)setTimeout(mountMoreCards,16);
@@ -5730,7 +5884,16 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!fallback && button && button.length && !locked && !ui_open) fallback = button;
     if (!fallback) fallback = ui.list.find('.nova-card').first();
 
-    restoreFocus(fallback);
+    if (focusedEpisode) {
+      var retained = list.find(function (item) { return item.origin[0] === focusedEpisode.origin[0]; });
+      if (retained) ui_focus = focusKey(retained);
+    }
+    if (anchorIndex >= 0) {
+      restoringEpisodePosition = true;
+      try { restoreFocus(fallback); }
+      finally { restoringEpisodePosition = false; }
+      restoreEpisodePosition(position, displayList[anchorIndex]);
+    } else restoreFocus(fallback);
     if (locked) lockRelease();
     switchDone();
     busy = false;
@@ -5810,6 +5973,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function detach() {
+    lateEpisodeNumber = null;
+    episodeGesture = null;
+    episodeGestureUntil = 0;
+    clearTimeout(episodeOrderTimer);
     if (observer) observer.disconnect();
     observer = null;
     observed = null;
