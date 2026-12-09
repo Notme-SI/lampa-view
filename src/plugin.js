@@ -70,7 +70,7 @@ import aniNet,{ANINET_SETTING,ANINET_HIDE_NATIVE} from './aninet.js';
 import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
-import {bannerRating,bannerType,bannerYear,bannerDuration,bannerLine} from './watch-banner.js';
+import {bannerRating,bannerType,bannerYear,bannerDuration,bannerFields,paintBannerFields} from './watch-banner.js';
 import {cardReleaseQuality} from './online-quality.js';
 import torrentSearch from './torrent-search.js';
 import installTrakt from './trakt.js';
@@ -544,7 +544,7 @@ if (!ROOT.LampaView) {
         const showMeta=status=>{
           const season=Number(status?.season || card.last_episode_to_air?.season_number || card.season_number);
           const release=status?releaseCaption(status,0):'';
-          metaText.text(bannerLine(item,{
+          paintBannerFields(metaText[0],bannerFields(item,{
            season:season>0?lampaViewText('Сезон {0}',[season]):'',detail:release,
            quality:cardReleaseQuality(card),countries:bannerCountries(card,L.Storage.get('language','ru'),L)
           }));
@@ -771,7 +771,7 @@ if (!ROOT.LampaView) {
     initialized=true; L=ROOT.Lampa; $=ROOT.jQuery;
     L.Storage.set('lampa_view_enabled',true);loadLogo=logoLoader(L);
     P.bannerCountries=card=>bannerCountries(card,L.Storage.get('language','ru'),L);
-    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;
+    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.paintBannerFields=paintBannerFields;
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
     P.russianShowPresentation=russianShowPresentation;

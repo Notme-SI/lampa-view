@@ -283,6 +283,43 @@ function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,comp
  Object.assign(component,{render:()=>root});L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component}});L.Listener.send('activity',{type:'start'});return {root,body,movie,filter,component,played:()=>played,close(){L.Listener.send('activity',{type:'destroy'});root.remove();}};
 }
 
+test('Filmix opens only an externally identified singleton and keeps title-only results for manual selection',async()=>{
+ const n=await native({built:true}),{w}=n;let s;
+ const base='https://online.example.test/lite/filmix?title=The+Odyssey&tmdb_id=1368337';
+ const a={method:'link',similar:true,text:'Одиссея / The Odyssey',year:2026,img:'/a.jpg',url:'/lite/filmix?postid=187924'};
+ const b={method:'link',similar:true,text:'The Odyssey',year:2026,url:'/lite/filmix?postid=186606'};
+ try{
+  const requests=[],parsed=[];
+  const comp={
+   changeBalanser(){},reset(){},request(url){requests.push(url);},
+   parse(body){parsed.push(body);},
+   parseJsonDate(body){return Array.from(w.jQuery('<div>').html(body).find('.videos__item'),node=>JSON.parse(node.getAttribute('data-json')));}
+  };
+  s=screen(n,{id:1368337,serial:false,episodes:[],component:comp,provider:'filmix',card:{original_title:'The Odyssey',title:'Одиссея',release_date:'2026-07-17'}});
+  await wait(180);
+  function open(body){requests.length=0;parsed.length=0;comp.request(base);comp.parse(body);}
+  function similar(rows){return JSON.stringify({type:'similar',data:rows});}
+  open([a,b].map(tag).join(''));
+  assert.deepEqual(requests,[base]);
+  assert.deepEqual(Array.from(comp.parseJsonDate(parsed[0]),row=>[row.text,row.year,row.img]),[[a.text,'2026','/a.jpg'],[b.text,'2026','']]);
+  open(similar([]));
+  assert.deepEqual(requests,[base]);
+  assert.equal(parsed[0],'<div class="videos__line"></div>');
+  open(similar([{...a,url:a.url+'&tmdb_id=1368337'}]));
+  assert.deepEqual(requests,[base]);
+  assert.equal(comp.parseJsonDate(parsed[0]).length,1);
+  open(similar([{...a,tmdb_id:'1368337'},b]));
+  assert.deepEqual(requests,[base]);
+  assert.equal(comp.parseJsonDate(parsed[0]).length,2);
+  open(similar([{...a,tmdb_id:'1368337'}]));
+  assert.deepEqual(requests,[base,'https://online.example.test'+a.url]);
+  assert.equal(parsed.length,0);
+  const video=tag({method:'play',url:'/fixture.mp4',text:a.text});
+  comp.parse(video);assert.equal(parsed[0],video);assert.equal(s.played(),0);
+  assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+
 test('Filmix removes a failing duplicate season without changing a saved season or specials',async()=>{
  const n=await native({built:true}),{w,L}=n;let s;
  try{
@@ -713,8 +750,15 @@ test('episode list retains the episode label and late rating when switching from
 test('film facts stay on the banner while the compact main button retains selected playback',async()=>{
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{id:996,serial:false});Object.assign(s.movie,{release_date:'2026-07-29',runtime:145,production_countries:[{iso_3166_1:'US',name:'United States of America'}],vote_average:8.5});await wait(220);
-  const root=s.root,button=root.find('[data-nova-focus=hero]');assert.match(root.find('.nova-hero__date').text(),/2026 · США · 02:25/);assert.equal(root.find('.pt-movie-watch__facts').length,0);assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);assert.equal(root.find('.nova-hero__season-label').length,0);assert.equal(button.text(),'Смотреть');
-  selectMovie(s,L,2);await wait(90);root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.equal(root.find('[data-nova-focus=hero]').text(),'Смотреть');assert.deepEqual(n.errors,[]);
+  const root=s.root,button=root.find('[data-nova-focus=hero]');
+  assert.match(root.find('.nova-hero__meta').text(),/2026 · США · 02:25/);
+  assert.equal(root.find('.pt-watch-value--rating').text(),'8.5 TMDB');
+  assert.equal(root.find('.pt-watch-value--duration').text(),'02:25');
+  assert.equal(root.find('.pt-movie-watch__facts,.nova-hero__season-label').length,0);
+  assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);
+  assert.equal(button.attr('aria-label'),'Смотреть');
+  selectMovie(s,L,2);await wait(90);root.find('[data-nova-focus=hero]').trigger('hover:enter');
+  assert.equal(s.played(),3);assert.equal(root.find('[data-nova-focus=hero]').attr('aria-label'),'Смотреть');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 

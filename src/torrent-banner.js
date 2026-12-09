@@ -1,7 +1,7 @@
 import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
-import {bannerLine} from './watch-banner.js';
+import {bannerFields,paintBannerFields} from './watch-banner.js';
 import {cardReleaseQuality} from './online-quality.js';
 
 export function bannerCountries(card,language='ru',L){
@@ -49,10 +49,10 @@ export default function torrentBanner(L,loadLogo){
   const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
   const season=Number(active.season || active.season_number);
   const known=cardReleaseQuality(card);
-  meta.textContent=bannerLine(card,{
+  paintBannerFields(meta,bannerFields(card,{
    season:season>0?lampaViewText('Сезон {0}',[season]):'',
    quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
-  });
+  }));
   if(known)meta.dataset.qualityLevel='title-release';
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);

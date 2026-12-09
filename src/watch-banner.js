@@ -30,12 +30,27 @@ export function bannerDuration(card){
  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
 }
 
-export function joinBannerFields(fields){
- return [...new Set(fields.map(part=>String(part || '').trim()).filter(Boolean))].join(' · ');
+export function paintBannerFields(target,fields){
+ const fragment=document.createDocumentFragment(),visible=new Set();
+ for(const field of fields){
+  const element=field?.nodeType===1?field:null;
+  const text=String((element?element.textContent:field?.text ?? field) || '').trim();
+  if(!text || /^[·|,\s]+$/.test(text) || visible.has(text))continue;
+  if(visible.size)fragment.append(' · ');
+  visible.add(text);
+  if(element)fragment.appendChild(element);
+  else if(field?.kind){
+   const badge=document.createElement('span');
+   badge.className='pt-watch-value pt-watch-value--'+field.kind;
+   badge.textContent=text;fragment.appendChild(badge);
+  }else fragment.append(text);
+ }
+ target.replaceChildren(fragment);
 }
 
-export function bannerLine(card,{season,detail,quality,countries}={}){
+export function bannerFields(card,{season,detail,quality,countries}={}){
  const rating=bannerRating(card);
- return joinBannerFields([bannerType(card),season,detail,quality,
-  rating && rating.value+' '+rating.source,bannerYear(card),countries,bannerDuration(card)]);
+ return [bannerType(card),season,detail,quality,
+  {kind:'rating',text:rating && rating.value+' '+rating.source},
+  bannerYear(card),countries,{kind:'duration',text:bannerDuration(card)}];
 }

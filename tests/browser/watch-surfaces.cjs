@@ -25,14 +25,14 @@ async function run(browser,mode,theme,profile,progress){
    const source=root.querySelector('[data-nova-focus=source]'),facts=root.querySelector('.nova-hero__date')?.textContent.trim() || '';
    const bar=root.querySelector('.nova-plus__bar').getBoundingClientRect();
    return { onBanner:box.top>=hero.top && box.bottom<=hero.bottom, below:bar.top>=hero.bottom-1, compact:bar.width<hero.width-10, sound:source.textContent, facts, playGap:box.height-node.querySelector('[data-nova-focus=hero]').getBoundingClientRect().height, hasOverview:root.textContent.includes('Длинное описание фильма'),
-   quality:root.querySelector('[data-quality-level=video]')?.textContent,rating:root.querySelector('.pt-watch-banner-rating')?.getAttribute('aria-label'),coincident:box.right<=document.documentElement.clientWidth+1};
+   quality:root.querySelector('[data-quality-level=video]')?.textContent,rating:root.querySelector('.pt-watch-value--rating')?.textContent,coincident:box.right<=document.documentElement.clientWidth+1};
   });
   assert.ok(review.onBanner && review.below && review.compact,JSON.stringify(review));
   assert.equal(review.hasOverview,false);
   assert.ok(review.playGap<=1,JSON.stringify(review));
   assert.match(review.sound,/Test/);
   if(bare){assert.equal(review.facts,'');assert.equal(review.rating,undefined);}
-  else{assert.match(review.facts,/2026/);assert.match(review.facts,/США/);assert.equal(review.rating,'8.5 · Trakt');}
+  else{assert.match(review.facts,/2026/);assert.match(review.facts,/США/);assert.equal(review.rating,'8.5 Trakt');}
   await root.locator('[data-nova-focus=source]').evaluate(node=>jQuery(node).trigger('hover:enter'));
   assert.match(await page.locator('.nova-source-option').first().textContent(),/4K/);
   await page.evaluate(()=>Lampa.Select.close());
