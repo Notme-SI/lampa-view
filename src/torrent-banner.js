@@ -1,6 +1,8 @@
 import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
+import {bannerRating,bannerType} from './watch-banner.js';
+import {cardReleaseQuality} from './online-quality.js';
 
 export function bannerCountries(card,language='ru',L){
  const countries=(card.production_countries || []).length?card.production_countries:(card.origin_country || []);
@@ -45,9 +47,27 @@ export default function torrentBanner(L,loadLogo){
   if(path){image.src=/^(https?:|data:image\/)/i.test(path)?path:L.Api.img(path,artworkSize(L,card.backdrop_path?'backdrop':'poster'));image.onerror=()=>image.remove();banner.appendChild(image);}
   const shade=document.createElement('div');shade.className='minimal-torrent-banner__shade';banner.appendChild(shade);
   const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
-  const year=String(card.release_date || card.first_air_date || '').slice(0,4),rating=Number(card.vote_average);
+  const year=String(card.release_date || card.first_air_date || '').slice(0,4),rating=bannerRating(card);
   const countries=bannerCountries(card,L.Storage.get('language','ru'),L);
-  [rating>0?rating.toFixed(1):'',[ /^\d{4}$/.test(year)?year:'',countries].filter(Boolean).join(', ')].filter(Boolean).forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.appendChild(span);});banner.appendChild(meta);
+  const badge=(container,value,className='')=>{
+   if(!value)return;
+   const node=document.createElement('span');node.className='pt-watch-badge '+className;node.textContent=value;container.appendChild(node);
+   return node;
+  };
+  const top=document.createElement('div');top.className='pt-watch-banner-types';
+  badge(top,bannerType(card));
+  const season=Number(active.season || active.season_number);
+  if(season>0)badge(top,lampaViewText('Сезон {0}',[season]));
+  banner.appendChild(top);
+  const known=badge(banner,cardReleaseQuality(card),'pt-watch-banner-quality');
+  if(known)known.dataset.qualityLevel='title-release';
+  badge(meta,[/^\d{4}$/.test(year)?year:'',countries].filter(Boolean).join(' · '));
+  if(meta.childElementCount)banner.appendChild(meta);
+  if(rating){
+   const score=badge(banner,rating.value,'pt-watch-banner-rating');
+   score.setAttribute('aria-label',rating.value+' · '+rating.source);
+   const source=document.createElement('small');source.textContent=rating.source;score.appendChild(source);
+  }
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';banner.appendChild(title);
   left.prepend(banner);
   if(loadLogo)loadLogo(card,path=>{

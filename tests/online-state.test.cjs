@@ -713,7 +713,7 @@ test('episode list retains the episode label and late rating when switching from
 test('film facts show native countries and runtime below the year while the main button retains selected playback',async()=>{
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{id:996,serial:false});Object.assign(s.movie,{release_date:'2026-07-29',runtime:145,production_countries:[{iso_3166_1:'US',name:'United States of America'}],vote_average:8.5});await wait(220);
-  const root=s.root,button=root.find('[data-nova-focus=hero]');assert.equal(root.find('.nova-hero__year').text(),'2026, США');assert.equal(root.find('.nova-hero__runtime').text(),'02:25');assert.equal(root.find('.nova-hero__meta .nova-hero__runtime').length,1);assert.equal(root.find('.nova-hero > .nova-hero__runtime').length,0);assert.equal(root.find('.nova-hero__season-label').length,0);assert.equal(button.text(),'Смотреть');
+  const root=s.root,button=root.find('[data-nova-focus=hero]');assert.equal(root.find('.pt-movie-watch__facts').text(),'2026 · США · 02:25');assert.equal(root.find('.nova-hero__runtime').length,0);assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);assert.equal(root.find('.nova-hero__season-label').length,0);assert.equal(button.text(),'Смотреть');
   selectMovie(s,L,2);await wait(90);root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.equal(root.find('[data-nova-focus=hero]').text(),'Смотреть');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
@@ -1033,7 +1033,7 @@ test('source setting updates the open title, survives reopening and reload, and 
  }finally{view?.close();reopened?.close();n.close();reloaded?.close();}
 });
 
-test('Filmix shows one default SD label separately from availability and prefers provider quality',async()=>{
+test('Filmix omits unknown quality and prefers explicit provider quality',async()=>{
  const n=await native({built:true}),{L}=n;
  let view;
  try{
@@ -1044,11 +1044,11 @@ test('Filmix shows one default SD label separately from availability and prefers
   view.root.find('[data-nova-focus=source]').trigger('hover:enter');
   const menu=L.Select.render(),filmix=()=>menu.find('[data-nova-provider^=filmix]');
   assert.equal(filmix().length,1);
-  assert.equal(filmix().find('.nova-source-option__quality').text(),'SD');
+  assert.equal(filmix().find('.nova-source-option__quality').length,0);
   assert.equal(filmix().find('.nova-source-option__status').length,0);
   comp.request('https://online.example.test/lite/filmix?id=73223');
   comp.doesNotAnswer();
-  assert.equal(filmix().find('.nova-source-option__quality').text(),'SD');
+  assert.equal(filmix().find('.nova-source-option__quality').length,0);
   assert.equal(filmix().attr('data-nova-availability'),'error');
   L.Select.hide();
   view.filter.set('sort',[{title:'Kodik',source:'kodik',selected:true},{title:'Filmix ~ SD',source:'filmix'},{title:'Filmix ~ 1080p',source:'filmix_snack',ghost:true}]);

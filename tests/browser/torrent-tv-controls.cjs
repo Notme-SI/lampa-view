@@ -5,7 +5,7 @@ const {setup}=require('../fixtures/native-browser.cjs');
 
 (async()=>{
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
-  const browser=await engine.launch({headless:true});
+  const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});
   try{
    const r=await setup(browser,{viewport:{width:1280,height:720},mode:'tv'}),{page}=r;
    await page.waitForTimeout(180);

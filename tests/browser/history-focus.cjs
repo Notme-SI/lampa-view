@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixtures/online-browser.cjs');
-(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch({headless:true});try{
+(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});try{
  for(const mode of ['desktop','tv']){
   const r=await setup(browser,{viewport:{width:1020,height:800},mode}),{page}=r;
   if(mode==='tv')await page.evaluate(()=>document.body.classList.add('platform--android','light--version','advanced--animation'));
@@ -113,8 +113,9 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   await page.locator('#qa-native-season').evaluate(n=>n.remove());
 
   await stage(page,false);
-  const runtime=await page.locator('.nova-hero__runtime').evaluate(node=>{const r=node.getBoundingClientRect(),m=node.closest('.nova-hero__meta').getBoundingClientRect(),h=node.closest('.nova-hero').getBoundingClientRect();return {gap:r.top-m.bottom,right:r.right,edge:h.right,bottom:r.bottom,height:h.bottom};});
-  assert.ok(runtime.gap>=2,'Runtime has a real gap below facts: '+JSON.stringify(runtime));assert.ok(runtime.right<=runtime.edge && runtime.bottom<=runtime.height);
+  const facts=page.locator('.pt-movie-watch__facts');
+  assert.match(await facts.textContent(),/02:25/,'Runtime is shown in the film facts');
+  assert.equal(await page.locator('.nova-hero__runtime').count(),0,'The banner does not duplicate runtime');
   await page.evaluate(()=>{qaRoot.remove();document.querySelector('.nova-plus-root')?.remove();});
   await stage(page,true,2,false,12);await page.evaluate(()=>jQuery('[data-nova-focus=direction]').last().trigger('hover:enter'));
   assert.equal(await page.locator('.nova-episode-nav').count(),0);

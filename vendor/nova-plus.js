@@ -1173,7 +1173,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function sourceBadge(item,parts){
-    return knownQuality(item.source || item.title) || shortQuality(item.quality) || parts.badge || (filmix(item)?'SD':'');
+    return shortQuality(item.quality) || parts.badge || knownQuality(item.source || item.title);
   }
 
   function sourceChoices(){
@@ -4003,7 +4003,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function watchLabel(started,item) {
     var history = window.LampaView && window.LampaView.hasViewingHistory;
-    var continuing=history?history(movie):started;
+    var continuing=started || !!(history && history(movie));
     if(serial && item.num===0 && additionalEpisodeSource())continuing=isStarted(item);
     return continuing ? text('nova_continue', 'nova_plus_continue') : text('nova_watch', 'nova_plus_watch');
   }
@@ -4379,24 +4379,30 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var meta = ui.hero.find('.nova-hero__meta').empty();
     ui.hero.children('.nova-hero__quality').remove();
     var badge = target ? shortQuality(target.quality) : '';
-    if (badge) ui.hero.append($('<div class="nova-badge nova-hero__quality"></div>').text(badge));
-    if (movie.vote_average) meta.append($('<div class="nova-hero__rating"></div>').text(parseFloat(movie.vote_average + '').toFixed(1)));
+    if (badge) ui.hero.append($('<div class="nova-badge nova-hero__quality pt-watch-badge"></div>').text(badge).attr('data-quality-level','video'));
+    var view = window.LampaView || {};
+    ui.hero.children('.pt-watch-banner-types,.pt-watch-banner-rating').remove();
+    var type = view.bannerType && view.bannerType(movie);
+    var top=$('<div class="pt-watch-banner-types"></div>').appendTo(ui.hero);
+    if(type)$('<span class="pt-watch-badge"></span>').text(type).appendTo(top);
+    var rating = view.bannerRating && view.bannerRating(movie);
+    if(rating)ui.hero.append($('<div class="nova-hero__rating pt-watch-badge pt-watch-banner-rating"></div>').text(rating.value).attr('aria-label',rating.value+' · '+rating.source).append($('<small></small>').text(rating.source)));
     var year = String(movie.release_date || movie.first_air_date || '').slice(0, 4);
     var countries = '';
     try { if (window.LampaView.bannerCountries) countries = window.LampaView.bannerCountries(movie); } catch (e) {}
-    var date = $('<div class="nova-hero__date"></div>');
+    var date = $('<div class="nova-hero__date pt-watch-badge"></div>');
     var countryYear = [year, countries].filter(Boolean).join(', ');
     if (countryYear) date.append($('<span class="nova-hero__year"></span>').text(countryYear));
-    if (tmdbKind(movie) === 'movie') {
+    if (tmdbKind(movie) === 'movie' && !movieWatchLayout()) {
       var duration = fallbackTime() || (target && target.time) || '';
       if (duration) meta.append($('<span class="nova-hero__runtime"></span>').text(duration));
-    } else if(!wideAnimePending()) {
+    } else if(tmdbKind(movie)==='tv' && !wideAnimePending()) {
       var arc=currentContinuation() || wideAnimeCurrent(),number=arc?arc.number:(seasonNumber()),api=window.LampaView && window.LampaView.episodeMetadata;
-      var seasonBadges=$('<span class="nova-hero__seasons"></span>').appendTo(meta);
-      $('<span class="nova-hero__season-label"></span>').text(seasonTitle(number)).appendTo(seasonBadges);
+      var seasonBadges=$('<span class="nova-hero__seasons"></span>').appendTo(top);
+      $('<span class="nova-hero__season-label pt-watch-badge"></span>').text(seasonTitle(number)).appendTo(seasonBadges);
       var alternate=!arc && alternateSeasons();
       var name=!alternate && api && api.seasonName?api.seasonName(arc?{seasons:[{season_number:number,name:arc.name}]}:movie,number,movie):'';
-      if(name)seasonBadges.append($('<span class="nova-hero__season-name"></span>').text(name));
+      if(name)seasonBadges.append($('<span class="nova-hero__season-name pt-watch-badge"></span>').text(name));
       if(alternate){
         var context=wideMetadataContext(),owner=root && root[0];
         wideBook(number,function(book,grouped){
@@ -4404,11 +4410,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           var rows=Object.keys(book).map(function(key){return book[key];}),mapped=rows[0] && rows[0].lampa_season_name;
           if(mapped===undefined && rows.length && rows.every(function(e){return e.season_number===rows[0].season_number;}))mapped=api && api.seasonName?api.seasonName(movie,rows[0].season_number):'';
           if(mapped && api && api.seasonName)mapped=api.seasonName({seasons:[{season_number:number,name:mapped}]},number,movie);
-          if(mapped)seasonBadges.find('.nova-hero__season-label').after($('<span class="nova-hero__season-name"></span>').text(mapped));
+          if(mapped)seasonBadges.find('.nova-hero__season-label').after($('<span class="nova-hero__season-name pt-watch-badge"></span>').text(mapped));
         });
       }
     }
-    if (date.children().length) meta.append(date);
+    if (date.children().length && !movieWatchLayout()) meta.append(date);
   }
 
   function heroProgress(target, season) {
@@ -4450,6 +4456,35 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       button.find('.nova-btn__label').text(label);
       button.attr('aria-label', label);
     }
+  }
+
+  function movieWatchLayout(){
+    return movie && tmdbKind(movie)==='movie' && wideOn() && !!window.LampaView;
+  }
+
+  function movieWatchBlock(target,button){
+    var block=ui.movieWatch;
+    if(!movieWatchLayout()){
+      if(block)block.remove();
+      ui.movieWatch=null;
+      ui.root.removeClass('pt-movie-watch');
+      return;
+    }
+    ui.root.addClass('pt-movie-watch');
+    if(!block){
+      block=ui.movieWatch=$('<section class="pt-movie-watch__block"><div class="pt-movie-watch__facts"></div><p class="pt-movie-watch__overview"></p><div class="pt-movie-watch__action"></div></section>');
+    }
+    if(!block.parent().is(ui.rows))ui.rows.append(block);
+    var year=String(movie.release_date || '').slice(0,4),view=window.LampaView;
+    var duration=fallbackTime() || target && target.time;
+    var countries=view.bannerCountries && view.bannerCountries(movie);
+    var facts=[/^\d{4}$/.test(year)?year:'',countries,duration].filter(Boolean).join(' · ');
+    block.find('.pt-movie-watch__facts').text(facts);
+    block.find('.pt-movie-watch__overview').text(movie.overview || '');
+    var action=block.find('.pt-movie-watch__action');
+    if(target && action[0]!==button[0].parentNode)action.append(button);
+    if(target)action.children('.nova-note,.nova-loading').remove();
+    block.toggleClass('pt-movie-watch__block--available',!!target);
   }
 
   function buildHero() {
@@ -4500,6 +4535,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
 
     ui.hero.find('.nova-hero__descr').hide();
+    movieWatchBlock(target,button);
 
     if (!target) {
       button.detach();
@@ -4507,7 +4543,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       return null;
     }
 
-    ui.hero.find('.nova-hero__actions').prepend(button);
+    if(!movieWatchLayout())ui.hero.find('.nova-hero__actions').prepend(button);
 
     if (withArt) heroMetadata(target);
     updateHeroAction(button, target);
@@ -5359,6 +5395,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     ui.hero_box.empty();
     ui.hero = null;
     ui.hero_kind = '';
+    if(ui.movieWatch)ui.movieWatch.detach();
     ui.rows.empty();
 
     if (!ui.load) {
@@ -5374,7 +5411,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     listFree();
     ui.list.empty();
-    ui.root.prepend(ui.load);
+    if(movieWatchLayout()){
+      buildHero();
+      if(groups.sort && groups.sort.length)buildRows();
+      ui.movieWatch.find('.pt-movie-watch__action').append(ui.load);
+    }else ui.root.prepend(ui.load);
     loadingText();
 
     clearInterval(loading_timer);
@@ -5409,11 +5450,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function notePanel(native) {
     var mark = noteStamp(native);
-    var alive = ui.root && ui.root.parent().length && ui.list && ui.list.find('.nova-note').length;
+    var alive = ui.root && ui.root.parent().length && ui.root.find('.nova-note').length;
 
     if (alive && note_sig === mark) {
       hostTimerStop(native);
-      return ui.list.find('.nova-note').first();
+      return ui.root.find('.nova-note').first();
     }
 
     note_sig = mark;
@@ -5525,8 +5566,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       actions.append(clarify);
     }
 
-    ui.list.empty().append(note);
-    if (ui.strip) ui.strip.show();
+    if(movieWatchLayout() && ui.movieWatch){
+      ui.list.empty();
+      ui.movieWatch.find('.pt-movie-watch__action').empty().append(note);
+    }else ui.list.empty().append(note);
+    if (ui.strip) ui.strip.toggle(!movieWatchLayout());
     try { if (typeof wideNoteFit === 'function') wideNoteFit(); } catch (e) {}
     refreshCollection();
 
@@ -7076,7 +7120,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var meta = ui.hero.find('.nova-hero__meta');
     if (meta.length) {
-      if (!meta.parent().is(ui.hero)) meta.appendTo(ui.hero);
+      if (movieWatchLayout())meta.hide();
+      else if (!meta.parent().is(ui.hero)) meta.appendTo(ui.hero);
     }
 
     var hint = ui.hero.find('.nova-hero__hint');
@@ -7685,7 +7730,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var opening = wideSwapOn() && !same;
     var shift = same ? (parseFloat(previous.children('.nova-plus__pane').attr('data-nova-y')) || 0) : 0;
     var manual = same && previous.attr('data-nova-manual') === '1';
-    var noteNode = ui.list && ui.list.find('.nova-note').first();
+    var noteNode = ui.root && ui.root.find('.nova-note').first();
     var noteState = !!(noteNode && noteNode.length);
     if (noteNode && noteNode.length) noteNode.css('display', wideSwapOn() ? 'none' : '');
     if (ui.root) ui.root.toggleClass('nova-plus--note-source', noteState && wideSwapOn());
@@ -7742,6 +7787,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     wide_sig = sig;
     wideMark();
 
+    if(ui.movieWatch)ui.movieWatch.detach();
     ui.rows.empty();
     var panel = $('<div class="nova-plus__panel"></div>');
     ui.rows.append(panel);
@@ -7890,6 +7936,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
 
     if (widePosBottom()) panel.append(bar);
+    if(movieWatchLayout() && ui.movieWatch)ui.rows.append(ui.movieWatch);
     // Season buttons and the larger-season menu share one lower row.
     panel.children('[data-nova-group=season]').insertAfter(bar);
 
@@ -7950,7 +7997,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function wideNoteNodes() {
     var out = [];
     if (!inSkin() || !ui.list) return out;
-    ui.list.find('.nova-note .nova-btn.selector').each(function () { if (shown(this)) out.push(this); });
+    ui.root.find('.nova-note .nova-btn.selector').each(function () { if (shown(this)) out.push(this); });
     return out;
   }
 
@@ -8079,13 +8126,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function heroFocused() {
     if (!inSkin() || !last || !ui.hero_box) return false;
-    return ui.hero_box.find(last).length > 0;
+    return ui.hero_box.find(last).length > 0 || !!(ui.movieWatch && ui.movieWatch.find(last).length);
   }
 
   function wideHeroButtons() {
     var out = [];
     if (!ui.hero_box) return out;
-    ui.hero_box.find('.nova-btn.selector').each(function () { if (shown(this)) out.push(this); });
+    var buttons=ui.hero_box.find('.nova-btn.selector');
+    if(ui.movieWatch)buttons=buttons.add(ui.movieWatch.find('.nova-btn--main.selector'));
+    buttons.each(function () { if (shown(this)) out.push(this); });
     return out;
   }
 
@@ -8187,6 +8236,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (rowsFocused()) {
       var below = wideStep(wideItems(), 'down');
       if (below) return focusNode(below);
+      if(movieWatchLayout() && wideToHero(false))return true;
       var seats = wideNoteNodes();
       if (seats.length) {
         lockRelease();
@@ -8225,6 +8275,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       return wideToRows(true) || wideToHero(true);
     }
 
+    if(movieWatchLayout() && heroFocused())return wideToRows(true);
     if (rowsFocused()) {
       var above = wideStep(wideItems(), 'up');
       if (above) return focusNode(above);

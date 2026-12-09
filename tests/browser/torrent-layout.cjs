@@ -41,18 +41,60 @@ async function verify(page,mobile){
 
 (async()=>{
  for(const [name,engine]of [['chromium',chromium],['webkit',webkit]]){
-  const browser=await engine.launch({headless:true});
-  try{for(const mobile of [true,false]){
+  if(process.env.LAMPA_QA_WEBKIT_IOS_ONLY && name!=='webkit')continue;
+  const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});
+  try{for(const mobile of process.env.LAMPA_QA_WEBKIT_IOS_ONLY?[true]:[true,false]){
    const r=await setup(browser,mobile?{viewport:{width:393,height:852},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1',mode:'mobile'}:{viewport:{width:1440,height:900},mode:'desktop'});
    const {page}=r;
    await page.evaluate(mobile=>{
     const L=Lampa;L.DeviceInput.init();L.Controller.observe();if(mobile){const screen=L.Platform.screen;L.Platform.screen=type=>type==='mobile' || type!=='tv'&&screen(type);document.body.classList.add('true--mobile','touch-device','orientation--portrait');L.NavigationBar.init();}
     window.qaStarts=[];L.Torrent.start=row=>window.qaStarts.push(row.Title);
     L.Parser.get=(p,ok)=>setTimeout(()=>ok({Results:Array.from({length:40},(_,i)=>({Title:'Гангстерленд / MobLand (2025) WEB-DL [H.264/1080p] (сезон 1, серия '+(i+1)+' из 40) TVShows AC-3 E-AC-3 5.1 RUS/ENG',ffprobe:[{codec_type:'subtitle',tags:{language:'rus'}}],Tracker:'rutor',PublishDate:'2025-04-01',Size:4520453079,Seeders:435-i,Peers:109,MagnetUri:'magnet:?xt=urn:btih:'+String(i).padStart(40,'0')}))}),0);
-    L.Activity.push({component:'torrents',movie:{id:99,title:'Гангстерленд',name:'Гангстерленд',original_name:'MobLand',number_of_seasons:1,seasons:[{season_number:1,episode_count:40}],source:'tmdb',first_air_date:'2025-01-01',genres:[]},search:'MobLand',url:'',page:1});L.Layer.update();
+    L.Activity.push({component:'torrents',season:1,movie:{id:99,title:'Гангстерленд',name:'Гангстерленд',original_name:'MobLand',number_of_seasons:1,seasons:[{season_number:1,episode_count:40}],source:'tmdb',first_air_date:'2025-01-01',genres:[],vote_average:8.1,minimal_rating_source:'TMDB',release_quality:'4K'},search:'MobLand',url:'',page:1});L.Layer.update();
    },mobile);
    await page.waitForTimeout(350);
    const unpinned=await verify(page,mobile);
+   const banner=page.locator('.activity--active .minimal-torrent-banner');
+   assert.equal(await banner.locator('.pt-watch-banner-rating').getAttribute('aria-label'),'8.1 · TMDB');
+   assert.equal(await banner.locator('[data-quality-level=title-release]').textContent(),'4K');
+   assert.match(await banner.locator('.pt-watch-banner-types').textContent(),/Сезон\s*1/);
+   const info=page.locator('.activity--active .torrent-item .tc-info').first();
+   if(mobile)await info.evaluate(button=>{
+    const scroll=button.closest('.scroll'),box=scroll.getBoundingClientRect();
+    const target=button.getBoundingClientRect();
+    if(target.bottom>box.bottom)scroll.scrollTop+=target.bottom-box.bottom+12;
+   });
+   if(mobile){
+    const point=await info.evaluate(button=>{
+     const r=button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,el=document.elementFromPoint(x,y);
+     return {x,y,hit:el===button||button.contains(el),cover:el?.className};
+    });
+    assert.ok(point.hit,'The mobile details button receives a touch at its center: '+JSON.stringify(point));
+    if(name==='webkit'){
+     const visual=await info.evaluate(button=>{
+      window.qaDetailsEvents=[];
+      for(const type of ['pointerdown','pointerup','touchstart','touchend','click']){
+       document.addEventListener(type,event=>{
+        const contact=event.changedTouches?.[0] || event;
+        qaDetailsEvents.push({type,details:event.target.closest('.tc-info')===button,target:event.target.className,trusted:event.isTrusted,x:contact.clientX,y:contact.clientY});
+       },{capture:true,once:true});
+      }
+      return {width:visualViewport.width,scale:visualViewport.scale};
+     });
+     const ratio=page.viewportSize().width/visual.width;
+     const sent={x:point.x*ratio,y:point.y*ratio};
+     await page.touchscreen.tap(sent.x,sent.y);
+     const events=await page.evaluate(()=>qaDetailsEvents);
+     console.log('iPhone WebKit details',JSON.stringify({point,visual,ratio,sent,events}));
+     assert.ok(events.some(event=>event.type==='pointerdown' && event.details && event.trusted));
+     assert.ok(events.some(event=>event.type==='click' && event.details && event.trusted));
+    }else await page.touchscreen.tap(point.x,point.y);
+   }else await info.click({timeout:7500});
+   await page.locator('.tc-full-details').waitFor({state:'visible',timeout:4500});
+   assert.equal(await page.evaluate(()=>qaStarts.length),0,'Release details do not start playback');
+   await page.evaluate(()=>Lampa.Controller.back());
+   await page.locator('.tc-full-details').waitFor({state:'hidden'});
+   if(mobile)await info.evaluate(button=>{button.closest('.scroll').scrollTop=0;});
    if(!mobile){
    await page.evaluate(()=>{Lampa.Storage.set('menu_always',true);Lampa.Layer.update();});
    await page.waitForTimeout(300);
@@ -75,7 +117,7 @@ async function verify(page,mobile){
    const sequence=await page.locator('.activity--active .torrent-item .tc-row').first().evaluate(row=>({classes:[...row.children].map(n=>n.className),head:row.querySelector('.tc-head').getBoundingClientRect().bottom,title:row.querySelector('.tc-release-name').getBoundingClientRect().top,technical:row.querySelector('.tc-technical-tags').getBoundingClientRect().top,languages:row.querySelector('.tc-language-tags').getBoundingClientRect().top}));
    assert.equal(sequence.classes[0],'tc-head');assert.equal(sequence.classes[1],'tc-release-name');assert.ok(sequence.title>=sequence.head-1);assert.ok(sequence.technical>=sequence.languages);
    const ring=await page.locator('.activity--active .torrent-item').first().evaluate(item=>{item.classList.add('focus');const s=getComputedStyle(item);return {shadow:s.boxShadow,outline:s.outlineStyle,after:getComputedStyle(item,'::after').display};});
-   assert.ok(ring.shadow.includes('inset'),'Torrent focus stays inside the release: '+JSON.stringify(ring));assert.equal(ring.outline,'none');assert.equal(ring.after,'none');
+   assert.ok(ring.shadow.includes('inset'),'Torrent focus stays inside the release: '+JSON.stringify(ring));assert.equal(ring.outline,'solid');assert.equal(ring.after,'none');
    const marks=[];
    for(const moved of [false,true]){
     marks.push(await page.evaluate(moved=>{

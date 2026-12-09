@@ -43,7 +43,7 @@ async function holiday(page,name){
 }
 (async()=>{
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
-  const browser=await engine.launch({headless:true});try{
+  const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});try{
    for(const mode of ['desktop','tv','mobile']){
     const r=await setup(browser,mode==='mobile'?{viewport:{width:393,height:852},isMobile:true,hasTouch:true,mode}:{viewport:{width:1440,height:900},mode}),{page}=r;
     await page.evaluate(()=>{if(!document.getElementById('sprite-menu'))jQuery('body').append(Lampa.Template.get('icons_sprite'));});
@@ -89,9 +89,9 @@ async function holiday(page,name){
      if(role.includes('nova-card__quality'))expected[3]='rgba(128, 128, 128, 0.5)';
      assert.deepEqual(material,expected,role+' uses the matching dark quality material');
     }
-    const meta=await page.locator('.nova-hero__meta').evaluate(node=>({bg:getComputedStyle(node).backgroundColor,color:getComputedStyle(node).color}));assert.equal(meta.bg,'rgb(0, 0, 0)');assert.equal(meta.color,'rgb(255, 255, 255)');
-    const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const meta=node.closest('.nova-hero__meta'),a=node.getBoundingClientRect(),b=meta.getBoundingClientRect();return {top:a.top,bottom:b.bottom,parent:node.parentNode.className,metaParent:node.parentNode.parentNode.className,bg:getComputedStyle(node).backgroundColor,height:b.height,font:parseFloat(getComputedStyle(meta).fontSize)};});
-    assert.equal(season.parent,'nova-hero__seasons');assert.equal(season.metaParent,'nova-hero__meta');assert.equal(season.bg,meta.bg);assert.ok(season.top>season.bottom,'season has its own separate plate');assert.ok(season.height<season.font*2.4,'main facts stay one compact line');
+    const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.nova-hero'),a=node.getBoundingClientRect(),b=hero.getBoundingClientRect();return {top:a.top-b.top,left:a.left-b.left,hasType:!!node.closest('.pt-watch-banner-types')?.querySelector(':scope > .pt-watch-badge'),hasBadge:node.classList.contains('pt-watch-badge')};});
+    assert.ok(season.hasBadge&&season.hasType,'Season and type share the banner badge group');
+    assert.ok(season.top>=0&&season.top<40&&season.left>=0,'Season appears in the upper-left group');
     for(const key of ['source','voice']){
      await page.evaluate(key=>jQuery('[data-nova-focus='+key+']').last().trigger('hover:enter'),key);await page.waitForSelector('.selectbox--open');await page.waitForTimeout(320);
      if(key==='voice')assert.equal(await page.locator('.selectbox__title').textContent(),'Дубляж');
