@@ -159,7 +159,7 @@ export default function installWheel(L,enabled){
   function handle(event){
     if(!enabled() || event.ctrlKey || event.metaKey)return;
     const target=event.target;
-    if(!target || !target.closest || target.closest('.player,input,textarea,[contenteditable="true"]'))return;
+    if(!target || !target.closest || target.closest('.player,input,textarea,[contenteditable="true"],.minimal-year-wheel-dial'))return;
     const standard=event.type==='wheel';
     let x=standard?Number(event.deltaX)||0:-(Number(event.wheelDeltaX)||0);
     let y=standard?Number(event.deltaY)||0:-(Number(event.wheelDeltaY)||Number(event.wheelDelta)||0);

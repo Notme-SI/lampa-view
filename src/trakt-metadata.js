@@ -9,6 +9,14 @@ export default function traktMetadata(L){
  const language=()=>String(L.Storage.get('tmdb_lang',L.Storage.get('language','ru')) || 'ru').slice(0,5);
  const key=(lang,kind,id)=>lang+':'+kind+':'+id;
  const fresh=entry=>entry && Date.now()-entry.at<86400000;
+ const rated=value=>Number.isFinite(Number(value)) && Number(value)>0 && Number(value)<=10;
+ function merge(card,value){
+  // Old entries in this cache also came directly from TMDB.
+  const {vote_average,vote_count,...metadata}=value;
+  return {...card,...metadata,...(rated(vote_average)?{
+   vote_average,...(vote_count!=null?{vote_count}:{}),minimal_rating_source:'TMDB'
+  }:{})};
+ }
  const available=()=>!!(L.Api.sources.tmdb && L.Api.sources.tmdb.get || L.TMDB && L.TMDB.get);
  const saved=readCache(L,store,[]);
  if(Array.isArray(saved))saved.slice(-160).forEach(pair=>{if(Array.isArray(pair) && fresh(pair[1]))cache.set(pair[0],pair[1]);});
@@ -46,19 +54,19 @@ export default function traktMetadata(L){
  }
  function localize(card,lang,done){
   const kind=card.media_type,id=card.id,k=key(lang,kind,id),old=cache.get(k);
-  if(fresh(old))return done({...card,...old.value});
+  if(fresh(old))return done(merge(card,old.value));
   if(Date.now()<unavailableUntil)return done(card);
   if(pending.has(k)){pending.get(k).push(done);return;}
   pending.set(k,[done]);
   request(kind+'/'+id,lang,json=>{
    const value=fields(json,kind,id);if(value)remember(lang,kind,json);
-   const callbacks=pending.get(k) || [];pending.delete(k);callbacks.forEach(fn=>fn(value?{...card,...value}:card));
+   const callbacks=pending.get(k) || [];pending.delete(k);callbacks.forEach(fn=>fn(value?merge(card,value):card));
   });
  }
  function enrich(cards,done,options={}){
   if(!cards.length || !available())return done(cards);
   const lang=options.language || language(),own=generation;
-  if(cards.every(card=>fresh(cache.get(key(lang,card.media_type,card.id)))))return done(cards.map(card=>({...card,...cache.get(key(lang,card.media_type,card.id)).value})));
+  if(cards.every(card=>fresh(cache.get(key(lang,card.media_type,card.id)))))return done(cards.map(card=>merge(card,cache.get(key(lang,card.media_type,card.id)).value)));
   const output=cards.slice();let finished=false,left=cards.length,timer;
   const publish=()=>{if(finished || own!==generation)return;finished=true;clearTimeout(timer);deadlines.delete(timer);done(output.slice());};
   // Slow artwork/localization must not hold the catalogue behind every detail request.

@@ -4,11 +4,8 @@ export default function headerVoice(L,icon,enabled){
  let button;
 
  function capability(){
-  if(document.body.classList.contains('pt-mobile') || L.Platform.is('electron') || L.Platform.is('orsay') || L.Platform.is('apple_tv'))return;
-  if(L.Platform.is('android')){
-   if(typeof window.AndroidJS?.voiceStart!=='function' || typeof L.Android?.voiceStart!=='function')return;
-   return {android:true};
-  }
+  if(L.Platform.is('electron') || L.Platform.is('orsay') || L.Platform.is('apple_tv'))return;
+  if(L.Platform.is('android') && typeof window.AndroidJS?.voiceStart==='function' && typeof L.Android?.voiceStart==='function')return {android:true};
   const policy=document.permissionsPolicy || document.featurePolicy;
   const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition;
   if(window.isSecureContext && typeof Recognition==='function' && (!policy?.allowsFeature || policy.allowsFeature('microphone')))return {Recognition};
@@ -59,7 +56,7 @@ export default function headerVoice(L,icon,enabled){
    return;
   }
   const native=root.querySelector('.simple-keyboard-mic');
-  if(native){
+  if(native && !document.body.classList.contains('pt-mobile')){
    window.jQuery(native).trigger('hover:enter');
    return;
   }
@@ -69,6 +66,7 @@ export default function headerVoice(L,icon,enabled){
   try{
    const recognition=new route.Recognition();
    recognition.lang=document.documentElement.lang || navigator.language;
+   recognition.interimResults=false;
    recognition.continuous=false;
    recognition.addEventListener('start',()=>{if(live)tell('keyboard_listen','Говорите');});
    recognition.addEventListener('result',event=>submit(event.results[event.resultIndex]?.[0]?.transcript));
@@ -89,7 +87,7 @@ export default function headerVoice(L,icon,enabled){
    button.type='button';
    button.className='pt-head-mic selector';
    button.innerHTML=icon;
-   button.addEventListener('hover:enter',open);
+   window.jQuery(button).on('hover:enter',open);
    button.addEventListener('click',event=>{event.stopImmediatePropagation();open();});
    button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')event.preventDefault();});
    button.addEventListener('keyup',event=>{

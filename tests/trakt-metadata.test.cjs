@@ -28,6 +28,25 @@ test('localized cache survives reopening, is scoped by language and skips stale 
  }finally{r.close();}
 });
 
+test('valid TMDB ratings carry their source in fresh and cached cards and zero retains Trakt',async()=>{
+ const r=setup();
+ try{
+  const cards=[10,20,30].map(id=>({...raw(id),trakt_list:true,vote_average:7.3,minimal_rating_source:'Trakt'}));
+  let output;
+  r.api.enrich(cards,result=>output=result,{prime:false});
+  r.sent[0].ok({...translated(10),vote_average:8.1,vote_count:90});
+  r.sent[1].ok({...translated(20),vote_average:0,vote_count:0});
+  r.sent[2].ok(translated(30));
+  const ratings=()=>Array.from(output,row=>[row.vote_average,row.minimal_rating_source]);
+  const expected=[[8.1,'TMDB'],[7.3,'Trakt'],[7.3,'Trakt']];
+  assert.deepEqual(ratings(),expected);
+  await new Promise(resolve=>setTimeout(resolve,280));
+  r.w.Metadata.default(r.L).enrich(cards,result=>output=result,{prime:false});
+  assert.deepEqual(ratings(),expected);
+  assert.equal(r.sent.length,3);
+ }finally{r.close();}
+});
+
 test('CUB localization reads the same IDs in requested language and preserves membership on failure',()=>{
  const r=setup();try{let out;r.api.enrich([{...raw(21,'tv'),source:'cub'},{...raw(9,'tv'),source:'cub'}],v=>out=v,{language:'en',prime:false,timeout:8000});
  assert.deepEqual(r.sent.map(v=>v.path),['tv/21','tv/9']);assert.ok(r.sent.every(v=>v.params.langs==='en'));

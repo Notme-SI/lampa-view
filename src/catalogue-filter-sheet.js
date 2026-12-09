@@ -1,12 +1,13 @@
 import {text as t} from './i18n.js';
+import {yearWheel} from './catalogue-year-wheel.js';
 
-export default function filterSheet(L,state,fields,normalize,yearRange){
+export default function filterSheet(L,state,fields,normalize){
  const $=window.jQuery;
  let dismiss=()=>{};
 
  function open(trigger,apply,returnToGrid){
   if(L.Modal.opened())return;
-  let draft={...state},listOpen=false,editor,editorNode;
+  let draft={...state},listOpen=false,yearEditor;
   const panel=document.createElement('section');
   panel.className='minimal-catalogue-filter-sheet';
   panel.setAttribute('role','dialog');
@@ -32,7 +33,7 @@ export default function filterSheet(L,state,fields,normalize,yearRange){
   const actions=document.createElement('footer');
   actions.className='minimal-catalogue-filter-actions';
   actions.appendChild(button(t('Сбросить'),'minimal-catalogue-filter-reset',()=>{
-   draft=normalize({collection:state.collection});paint();
+   draft=normalize({});paint();
   }));
   actions.appendChild(button(t('Показать'),'minimal-catalogue-filter-apply',()=>{
    if(!panel.isConnected)return;
@@ -48,9 +49,14 @@ export default function filterSheet(L,state,fields,normalize,yearRange){
   function paint(){
    for(const field of fields(draft)){
     const {row,value}=rows.get(field.key);
-    value.textContent=field.values.find(entry=>entry.value===field.value)?.title || field.values[0].title;
+    value.textContent=field.year?yearLabel(field.value):field.values.find(entry=>entry.value===field.value)?.title || field.values[0].title;
     row.setAttribute('aria-label',field.title+': '+value.textContent);
    }
+  }
+  function yearLabel(period){
+   if(!period)return t('Все годы');
+   const [from,to]=period.split('-');
+   return from===to?from:from+'–'+to;
   }
   function focus(node){
    if(!panel.isConnected)return;
@@ -59,25 +65,71 @@ export default function filterSheet(L,state,fields,normalize,yearRange){
   function choose(key){
    if(listOpen || !panel.isConnected)return;
    const field=fields(draft).find(row=>row.key===key),node=rows.get(key).row;
+   if(field.year)return chooseYears(field,node);
    listOpen=true;
    L.Select.show({title:field.title,items:field.values.map(entry=>({...entry,selected:entry.value===field.value})),
     onBack(){listOpen=false;focus(node);},
     onSelect({value}){
      listOpen=false;
      if(!panel.isConnected)return;
-     if(value==='custom'){
-      editor=L.Input.edit({title:t('Годы: от–до'),value:draft.period,nosave:true,free:true,onCancel:()=>focus(node)},value=>{
-       if(!panel.isConnected)return;
-       const period=yearRange(value);
-       if(period){draft=normalize({...draft,period});paint();}
-       else L.Noty.show(t('Укажите годы от 1870 до {0}: например, 1990–2005',[new Date().getFullYear()]));
-       focus(node);
-      });
-      editorNode=document.querySelector('.settings-input');
-      return;
-     }
      draft=normalize({...draft,[key]:value});paint();focus(node);
     }});
+  }
+  function chooseYears(field,node){
+   const year=new Date().getFullYear(),[start,end]=(draft.period || year+'-'+year).split('-').map(Number);
+   const selected=draft.period?(start===end?'single':'range'):'all';
+   listOpen=true;
+   L.Select.show({title:field.title,items:[
+    {title:t('Все годы'),value:'all',selected:selected==='all'},
+    {title:t('Один год'),value:'single',selected:selected==='single'},
+    {title:t('Диапазон'),value:'range',selected:selected==='range'}
+   ],onSelect({value}){
+    listOpen=false;
+    if(!panel.isConnected)return;
+    if(value==='all'){setPeriod('');return focus(node);}
+    showYears(value,start,end,node);
+   },onBack(){listOpen=false;focus(node);}});
+  }
+  function setPeriod(period){draft=normalize({...draft,period});paint();}
+  function showYears(mode,start,end,returnNode){
+   const limit=new Date().getFullYear(),range=mode==='range';
+   let from=start,to=end;
+   yearEditor=document.createElement('div');
+   yearEditor.className='minimal-year-editor';
+   const wheels=document.createElement('div');
+   wheels.className='minimal-year-wheels';
+   let endWheel;
+   const startWheel=yearWheel(L,t(range?'От':'Год'),from,1870,limit,value=>{
+    from=value;
+    to=Math.max(from,to);
+    startWheel.paint(from);
+    endWheel?.paint(to);
+   });
+   wheels.append(startWheel.root);
+   if(range){
+    endWheel=yearWheel(L,t('До'),to,1870,limit,value=>{
+     to=value;
+     from=Math.min(from,to);
+     startWheel.paint(from);
+     endWheel.paint(to);
+    });
+    wheels.append(endWheel.root);
+   }
+   const footer=document.createElement('footer');
+   footer.className='minimal-catalogue-filter-actions';
+   const closeEditor=()=>{
+    yearEditor.remove();yearEditor=null;form.hidden=false;actions.hidden=false;focus(returnNode);
+   };
+   yearEditor.cancel=closeEditor;
+   footer.appendChild(button(t('Отмена'),'minimal-catalogue-filter-reset',closeEditor));
+   footer.appendChild(button(t('Готово'),'minimal-catalogue-filter-apply',()=>{
+    setPeriod(from+'-'+(range?to:from));closeEditor();
+   }));
+   yearEditor.appendChild(wheels);
+   yearEditor.appendChild(footer);
+   panel.append(yearEditor);
+   form.hidden=true;actions.hidden=true;
+   focus(startWheel.focus);
   }
   function restore(){
    if(trigger.isConnected){returnToGrid();trigger.focus({preventScroll:true});}
@@ -86,10 +138,9 @@ export default function filterSheet(L,state,fields,normalize,yearRange){
    if(!panel.isConnected)return;
    if(listOpen && L.Select.opened())L.Select.hide();
    L.Modal.close();
-   if(editorNode?.isConnected)editor?.listener?.send?.('back');
    if(restoreFocus)restore();
   }
-  const config={title:'',html:$(panel),scroll:{nopadding:true},select:close,onBack:()=>finish(true)};
+  const config={title:'',html:$(panel),scroll:{nopadding:true},select:close,onBack:()=>yearEditor?yearEditor.cancel():finish(true)};
   const onClose=event=>{
    if(event.active!==config)return;
    trigger.setAttribute('aria-expanded','false');
@@ -98,7 +149,7 @@ export default function filterSheet(L,state,fields,normalize,yearRange){
   };
   panel.addEventListener('keydown',event=>{
    if(event.key!=='Tab')return;
-   const nodes=panel.querySelectorAll('button'),first=nodes[0],last=nodes[nodes.length-1];
+   const nodes=[...panel.querySelectorAll('button,[role=spinbutton]')].filter(node=>!node.closest('[hidden]')),first=nodes[0],last=nodes[nodes.length-1];
    if((event.shiftKey && event.target===first) || (!event.shiftKey && event.target===last)){
     event.preventDefault();(event.shiftKey?last:first).focus({preventScroll:true});
    }

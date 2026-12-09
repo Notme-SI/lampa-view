@@ -1,5 +1,6 @@
 import {text as lampaViewText} from './i18n.js';
 import {isAnime} from './metadata.js';
+import {isAnimeHome} from './catalogue.js';
 import {canFocusOrdered,focusOrdered} from './ordered-focus.js';
 // Remote navigation keeps one-card steps and can reach the collection button.
 export default function rowNavigation(L,line,enabled){
@@ -30,6 +31,7 @@ export default function rowNavigation(L,line,enabled){
  let more,moreSlot,moreFrame=0,moreDisposed=false;
  const viewport=()=>line.scroll.render(true);
  const visibleMore=()=>more && !more.hidden;
+ const compactRows=()=>{const activity=L.Activity.active?.();return activity?.component==='main' || isAnimeHome(activity);};
  const hasNext=()=>Number(line.data.total_pages)>Number(line.data.page || 1) || line.data.minimal_has_more===true;
  function canFocusKnown(target){
   // Row movement already chose a concrete item. Hand it to the host's focus
@@ -41,7 +43,7 @@ export default function rowNavigation(L,line,enabled){
   // The active row already owns its native collection. Keep its current focus
   // until native hover:focus positions the next poster, including lazy appends.
   if(L.Controller.own(line))L.Controller.collectionAppend(target);
-  else L.Controller.collectionSet(viewport());
+  else {L.Controller.collectionSet(viewport());if(target===more && moreSlot.hidden)L.Controller.collectionAppend(target);}
   if(canFocusKnown(target))focusOrdered(L,target);
   else L.Controller.collectionFocus(target,viewport());
  }
@@ -50,7 +52,7 @@ export default function rowNavigation(L,line,enabled){
   if(visibleMore()){
    if(line.last===more && direction<0){focus(node(line.items[Math.min(line.active,total()-1)]));return;}
    if(direction>0 && line.active>=total()-1){
-    if(line.last!==more){line.last=more;line.scroll.update(moreSlot,false);focus(more);}
+    if(line.last!==more){line.last=more;if(!moreSlot.hidden)line.scroll.update(moreSlot,false);focus(more);}
     return;
    }
   }
@@ -85,7 +87,7 @@ export default function rowNavigation(L,line,enabled){
   if(!more || moreDisposed || !root.isConnected)return;
   const view=viewport(),fit=line.scroll.minimalPosterFit,paged=hasNext();
   let overflow=false;
-  if(!paged){
+  if(!paged || compactRows()){
    if(fit && root.classList.contains('minimal-posters-sized'))overflow=total()>fit.count;
    else{
     const body=moreSlot.parentElement,card=body?.querySelector('.card');
@@ -97,10 +99,17 @@ export default function rowNavigation(L,line,enabled){
     overflow=width+Math.max(0,total()-1)*(width+gap)>room+1;
    }
   }
+  const compact=paged && compactRows() && !overflow;
+  if(compact!==more.classList.contains('minimal-row-more--compact')){
+   more.classList.toggle('minimal-row-more--compact',compact);
+   more.title=lampaViewText(compact?'Открыть подборку':'Показать ещё');more.setAttribute('aria-label',more.title);
+   (compact?head:moreSlot).appendChild(more);
+  }
+  moreSlot.hidden=compact || !paged && !overflow;
   const hide=!paged && !overflow;
   if(more.hidden===hide)return;
   const restore=hide && line.last===more;
-  moreSlot.hidden=more.hidden=hide;
+  more.hidden=hide;
   more.classList.toggle('selector',!hide);
   if(restore){const target=node(line.items[Math.min(line.active,total()-1)]);if(target){line.last=target;if(L.Controller.own(line))focus(target);}}
   else if(hide && L.Controller.own(line))L.Controller.collectionSet(view);
@@ -157,6 +166,7 @@ export default function rowNavigation(L,line,enabled){
    const target=line.last || node(line.items[0]);
    if(canFocusKnown(target)){
     L.Controller.collectionSet(viewport());
+    if(target===more && moreSlot.hidden)L.Controller.collectionAppend(target);
     focusOrdered(L,target);
     return line.emit('toggle');
    }

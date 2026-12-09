@@ -71,7 +71,7 @@ export function onlineButton(root){
  return Array.from(root.querySelectorAll('.buttons--container>.full-start__button')).find(button=>{
   if(button.classList.contains('hide') || button.hidden || button.matches('.shots-view-button,[data-action="shots"]'))return false;
   const label=button.querySelector('span');
-  return button.matches('.view--online,.button--online,.button--lampac') || /^(онлайн|online)$/i.test((label && label.textContent || button.getAttribute('title') || '').trim());
+  return button.matches('.view--online,.button--online,.button--lampac') || /^lampac$/i.test(label?.textContent?.trim() || '') || /^(онлайн|online)$/i.test((label && label.textContent || button.getAttribute('title') || '').trim());
  }) || null;
 }
 export function watchActions(L,root,card,link,episodeSummary){

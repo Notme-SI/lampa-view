@@ -193,7 +193,7 @@ export default function quality(L,$,preparePoster){
       const view=node.querySelector('.card__view');
       const animation=[...(data.genre_ids || []),...(data.genres || [])].some(g=>Number(g.id || g)===16);
       if(view){
-       const rating=view.querySelector('.card__vote'),source=data.source==='minimal_shiki'?'Shikimori':data.cub_hundred_rating?'CUB':data.minimal_trakt?'Trakt':'TMDB';
+       const rating=view.querySelector('.card__vote'),source=data.cub_hundred_rating?'CUB':data.minimal_rating_source || (data.source==='minimal_shiki'?'Shikimori':data.minimal_trakt?'Trakt':'TMDB');
        if(rating && rating.dataset.ratingSource!==source)rating.dataset.ratingSource=source;
        let badge=view.querySelector('.pt-kind');if(!badge){badge=document.createElement('span');badge.className='pt-kind';view.appendChild(badge);}const text=lampaViewText(anime?'Аниме':animation?(tv?'Мультсериал':'Мультфильм'):tv?'Сериал':'Фильм');if(badge.textContent!==text)badge.textContent=text;
       }

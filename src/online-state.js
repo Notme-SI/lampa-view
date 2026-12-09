@@ -204,7 +204,9 @@ export default function onlineState(L){
   return identity?snapshot.linked.get(identity.card) || []:[];
  }
  function hasExactProgress(card){
-  return linkedRecords(card,index.read(revision)).some(([,row])=>number(row.time)>0 || number(row.percent)>0);
+  const snapshot=index.read(revision),prefix=manualPrefix(card);
+  return linkedRecords(card,snapshot).some(([,row])=>number(row.time)>0 || number(row.percent)>0) ||
+   (snapshot.manual.get(prefix) || []).some(key=>manuallyWatched(snapshot.records,key));
  }
  function reader(card){
   const snapshot=index.read(revision),{records}=snapshot,titles=names(card),identity=linkFor(L,card,1,1);
@@ -389,10 +391,37 @@ export default function onlineState(L){
   }else if(!watched)clearLast(card,season,episode);
   for(const key of keys){
    const raw=records[key],percent=typeof raw==='number'?raw:number(raw && raw.percent);
-   if(watched || wasManual || percent>=WATCHED_PERCENT){const duration=number(raw && raw.duration);writeTimeline({hash:key,percent:watched?100:0,time:watched?number(raw && raw.time):0,duration});}
+   if(!watched && !raw)continue;
+   if(watched || wasManual || percent>=WATCHED_PERCENT){
+    const duration=number(raw && raw.duration),time=number(raw && raw.time);
+    if(!watched && wasManual && time>0){
+     if(percent>=WATCHED_PERCENT && duration>0){
+      const recorded=Math.min(100,Math.round(time/duration*100));
+      if(recorded!==percent)writeTimeline({hash:key,percent:recorded,time,duration});
+     }
+     continue;
+    }
+    writeTimeline({hash:key,percent:watched?100:0,time:watched?time:0,duration});
+   }
   }
   revision++;snapshots.clear();
   if(!batching && L.Timeline.read)L.Timeline.read();
+ }
+ function manualWatch(card,season,episode){
+  return manuallyWatched(L.Storage.get(file(),{}) || {},manualKey(card,season,episode));
+ }
+ function setManualWatch(card,season,episodes,watched){
+  if(watched){
+   const records=L.Storage.get(file(),{}) || {};
+   for(const episode of episodes)writeManual(records,manualKey(card,season,episode),true);
+   revision++;
+   snapshots.clear();
+  }else{
+   batching++;
+   try{for(const episode of episodes)setWatched(card,season,episode,false);}
+   finally{batching--;}
+  }
+  L.Timeline.read?.();
  }
  function markRows(card,rows){
   batching++;
@@ -453,5 +482,5 @@ export default function onlineState(L){
   if(L.Timeline.read)L.Timeline.read();
  }
 
- return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,filmixSeasonAlias,veoveoUnnumberedDefault,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,lastWatched,seasonWatched,displayProgress,hasExactProgress};
+ return {availability,reader,resume,seasonIndex,folderTarget,folderRows,seasonNavigation,filmixSeasonAlias,veoveoUnnumberedDefault,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,manualWatch,setManualWatch,lastWatched,seasonWatched,displayProgress,hasExactProgress};
 }

@@ -8,6 +8,7 @@ import comments,{nativeCommentsVisibility,prepareNativeComment} from './comments
 import aniNetComments from './aninet-comments.js';
 import {artworkSize,logoSize,detailBackdrop,officialBanner} from './artwork.js';
 import {onlineButton,watchActions,showWatchState} from './watch-actions.js';
+import {manualWatchOption} from './card-watch-menu.js';
 import {releaseTypeLabel} from './online-quality.js';
 import {detailEpisodeCaption} from './series-status.js';
 import {prepareScreenshotRow,styleScreenshots,nextDetailEpisode,detailSeriesStatus,orderDetailSections,styleSuggestions,removeDetailRows} from './detail-gallery.js';
@@ -318,10 +319,15 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
  if(event && event.type==='options' && event.link && event.options){
   const render=event.link.render(true),root=render && (render.nodeType?render:render[0]);
   const card=event.link.card || L.Activity.active()?.card;
-  if(card)event.options.push({title:lampaViewText('Состояние просмотра'),onSelect:()=>showWatchState(L,card)});
+  if(card){
+   event.options.push({title:lampaViewText('Состояние просмотра'),onSelect:()=>showWatchState(L,card)});
+   const mark=manualWatchOption(L,card);if(mark)event.options.push(mark);
+  }
   if(root)Array.from(root.querySelectorAll('.buttons--container>.full-start__button:not(.hide)')).filter(button=>!button.classList.contains('view--torrent') && button!==onlineButton(root)).forEach(button=>{
    const label=button.querySelector('span'),subtitle=button.querySelector('.full-start__button-subtitle'),icon=button.querySelector('svg');
-   event.options.push({title:(label && (label.innerText || label.textContent) || button.getAttribute('title') || '').trim(),subtitle:button.getAttribute('data-subtitle') || subtitle && (subtitle.innerText || subtitle.textContent),template:icon?'selectbox_icon':'selectbox_item',icon:icon && icon.outerHTML,onSelect:()=>{if(L.Select.close)L.Select.close();L.Controller.toggle('full_start');button.dispatchEvent(new Event('hover:enter',{bubbles:true}));}});
+   const title=(label && (label.innerText || label.textContent) || button.getAttribute('title') || '').trim();
+   if(/^lampac$/i.test(title))return;
+   event.options.push({title,subtitle:button.getAttribute('data-subtitle') || subtitle && (subtitle.innerText || subtitle.textContent),template:icon?'selectbox_icon':'selectbox_item',icon:icon && icon.outerHTML,onSelect:()=>{if(L.Select.close)L.Select.close();L.Controller.toggle('full_start');button.dispatchEvent(new Event('hover:enter',{bubbles:true}));}});
   });
   return;
  }

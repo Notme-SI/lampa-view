@@ -5,7 +5,7 @@ import traktMetadata from './trakt-metadata.js';
 import {locale} from './i18n.js';
 import catalogue,{animeMode,cataloguePlan,catalogueRow,SHIKI_WATCH} from './catalogue.js';
 import {traktPlan} from './trakt.js';
-import animeTabs from './anime-tabs.js';
+import animeStatus from './anime-tabs.js';
 import continueWatching,{CONTINUE,ANIME_HISTORY,isWatching} from './continue-watching.js';
 import discoverySource from './discovery-source.js';
 import {DISCOVERY_KINDS,discoveryState,discoverySelected} from './discovery-model.js';
@@ -238,7 +238,7 @@ export default function collections(L,shiki,kino,kinoFeeds){
  function attach(item,object={}){
   if(item && item.use && !attached.has(item) && (!object || !object.component || ['main','category','category_full','search','minimal_filtered'].includes(object.component))){
    const ctx=context(object);if(!ctx)return item;attached.add(item);if(ctx==='main:')mainSource=object.source || L.Storage.get('source','cub');
-   if((object.url || object.cat)==='anime')animeTabs(L,item,object);
+   if((object.url || object.cat)==='anime')animeStatus(L,item,object);
    if(object && object.component==='category' && ['movie','tv','cartoon','tvshow','anime','dorama'].includes(object.url || object.cat))item.use({onDestroy(){object.minimal_catalogue_cancelled=true;}});
    item.use({onBuild:sort,onPushLoaded:sort});
    function sort(){

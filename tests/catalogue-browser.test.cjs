@@ -18,7 +18,7 @@ test('single category list includes all non-genre collections, accepts archives 
 
 test('TV-show filters compose country, genre, archived years and rating',()=>{
  const options=browse.browseOptions('tvshow');assert.deepEqual(options.collections.map(r=>r.key),['now-watching','new','rated','russian-reality','russian-talk']);assert.deepEqual(options.genres.map(g=>g.id),['10764','10767']);
- assert.equal(browse.browseState('tvshow',{genre:'10767'}).genre,'');
+ assert.equal(browse.browseState('tvshow',{genre:'10767'}).genre,'10767');
  const spec=browse.browseSpec('tvshow',{country:'FR',collection:'russian-talk',period:'1990-2005',sort:'rated'}),q=new URLSearchParams(model.discoverySpecs(spec)[0].path.split('?')[1]);assert.equal(spec.type,'tv');assert.ok(discoverySpec(spec));assert.equal(q.get('with_origin_country'),'FR');assert.equal(q.get('with_genres'),'10767');assert.equal(q.get('first_air_date.gte'),'1990-01-01');assert.equal(q.get('sort_by'),'vote_average.desc');
  const base=browse.browseSpec('tvshow');assert.ok(model.discoveryAccepts({id:1,name:'Архивное ток-шоу',first_air_date:'1995-01-01',genre_ids:[10767],origin_country:['RU']},base));assert.equal(model.discoveryAccepts({id:2,name:'Драма',genre_ids:[18],origin_country:['RU']},base),false);
 });
@@ -90,13 +90,13 @@ test('category filters retain collections and discard removed brand selections',
  }
 });
 
-test('year picker lists recent years first and keeps saved custom ranges selectable',()=>{
+test('year modes retain saved values and accept only the supported interval',()=>{
  const date=new Date(2026,10,13);
- const values=browse.browseYears('tv',date);
- assert.deepEqual(values.slice(1,9).map(row=>row.title),['2026','2025','2024','2023','2022','2021','2020','2019']);
- assert.equal(values[9].value,'2015-2018');
- assert.equal(values.at(-1).value,'custom');
- assert.ok(browse.browseYears('tv',date,'1990-2005').some(row=>row.value==='1990-2005'));
+ assert.equal(browse.browseState('tv',{period:'1990-2005'},date).period,'1990-2005');
+ assert.equal(browse.browseState('tv',{period:'2000'},date).period,'2000-2000');
+ assert.equal(browse.yearRange('1870-2026',date),'1870-2026');
+ assert.equal(browse.yearRange('1870-2027',date),'');
+ assert.equal(browse.browseState('tv',{period:''},date).period,'');
 });
 
 test('vote sorting merges independent streams by vote count and revenue keeps provider order',async()=>{

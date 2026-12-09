@@ -182,7 +182,7 @@ export default function installTrakt(L){
  L.SettingsApi.addParam({
   component:'lampa_view',
   param:{name:'minimal_trakt_client_id',type:'button'},
-  field:{name:'Trakt · Client ID',description:lampaViewText("Получить ключ: {0}.",["https://trakt.tv/oauth/applications"])+" "+lampaViewText("Каталог: Настройки → Остальное → Основной источник.")},
+  field:{name:'Trakt · Client ID',get description(){return lampaViewText("Получить ключ: {0}.",["https://trakt.tv/oauth/applications"])+" "+lampaViewText("Каталог: Настройки → Остальное → Основной источник.");}},
   onRender(item){
    if(!item.find('.settings-param__value').length)window.jQuery('<div class="settings-param__value"></div>').insertAfter(item.find('.settings-param__name'));
    item.find('.settings-param__value').text(client());

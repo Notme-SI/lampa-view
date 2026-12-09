@@ -121,18 +121,8 @@ body.lampa_view.pt-desktop:is(.pt-full,.pt-hero-page:has(.activity--active .pt-h
  height:calc(100vh - 8px)!important;
 }
 body.lampa_view.pt-anime-home:not(.pt-mobile):has(.activity--active .pt-hero:not(.pt-hidden)) .wrap__content {padding-top:0!important}
-body.lampa_view.pt-anime-home:not(.pt-mobile) .activity--active > .activity__body .scroll__content:has(> .scroll__body > .minimal-anime-controls + .pt-hero:not(.pt-hidden)) {padding-top:0!important}
-body.lampa_view.pt-anime-home:not(.pt-mobile) .activity--active .minimal-anime-controls:has(+ .pt-hero:not(.pt-hidden)) {
- position:absolute;top:calc(var(--pt-header-space) - .35em);left:0;z-index:3;margin:0;pointer-events:none;
-}
-body.lampa_view.pt-anime-home .minimal-anime-controls :is(button,.minimal-anime-status) {pointer-events:auto}
+body.lampa_view.pt-anime-home:not(.pt-mobile) .activity--active>.activity__body .scroll__content:has(> .scroll__body > .pt-hero:not(.pt-hidden)) {padding-top:0!important}
 body.lampa_view .pt-hero--pending {visibility:hidden}
-body.lampa_view.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab {
- border-radius:999px;
-}
-body.lampa_view.pt-anime-home[data-lampa-theme="minimal"]:not(.pt-mobile) .activity--active .minimal-anime-controls:has(+ .pt-hero:not(.pt-hidden)) {
- top:calc(var(--pt-header-space) + .55em);
-}
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > .scroll > .scroll__content,
 body.lampa_view.pt-full[data-lampa-theme]:not(.card--no-cover) .activity--active > .activity__body > :is(.layer--wheight,.layer--height) > .scroll > .scroll__content {padding-top:0!important}
 body.lampa_view.pt-full.pt-mobile:not(.card--no-cover) .minimal-detail-header > .full-start__background {
@@ -708,14 +698,6 @@ html.pt-ios body.lampa_view.pt-mobile.pt-anime-home.pt-theme-glass[data-lampa-th
  box-shadow:inset 0 0 0 1px var(--pt-glass-border)!important;
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
-html.pt-ios body.lampa_view.pt-mobile.pt-anime-home[data-lampa-theme] .activity--active .minimal-anime-controls:has(+ .pt-hero:not(.pt-hidden)) {
- margin-block-end:8px;padding-block-end:0;
-}
-html.pt-ios body.lampa_view.pt-mobile.pt-anime-home[data-lampa-theme] .minimal-anime-tabs {top:0}
-html.pt-ios body.lampa_view.pt-mobile.pt-anime-home[data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab {
- min-block-size:max(45px,var(--pt-header-control));min-inline-size:min(9.5em,44%);
- touch-action:manipulation;
-}
 
 /* A parked pointer or browser focus must not leave a second arrow selection. */
 body.lampa_view.pt-arrow-navigation[data-lampa-theme] .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings):not(.focus) {
@@ -728,3 +710,63 @@ body.lampa_view.pt-tv[data-lampa-theme="glass"] .head .head__body :is(.head__men
 
 /* Standalone preloading is fullscreen; the mobile dock must not cover it. */
 body.lampa_view .media-loading--standalone {z-index:140}
+
+/* Catalogue and filter triggers share the themed header controls. */
+body.lampa_view .head .pt-head-catalogue {
+ display:flex;align-items:center;justify-content:center;gap:.45em;flex:none;
+ height:100%;margin-inline-start:var(--pt-header-gap);padding:0 .72em;
+ color:var(--pt-text);background:var(--pt-shell-surface);border:1px solid var(--pt-shell-border);
+ border-radius:999px;cursor:pointer;font:inherit;white-space:nowrap;pointer-events:auto;
+}
+body.lampa_view .head .pt-head-catalogue svg {width:var(--pt-shell-icon);height:var(--pt-shell-icon);flex:none}
+body.lampa_view.pt-theme-glass .head .pt-head-catalogue {
+ background:var(--pt-glass-button);border-color:var(--pt-glass-border);box-shadow:var(--pt-glass-edge);
+}
+body.lampa_view .head :is(.pt-head-catalogue,.pt-head-mic):focus-visible {
+ outline:2px solid var(--pt-accent);outline-offset:-2px;
+}
+body.lampa_view .pt-head-catalogue-count {
+ display:grid;place-items:center;min-width:1.55em;aspect-ratio:1;border-radius:999px;background:var(--pt-text);
+ color:var(--pt-accent-ink,#202020);font-size:.77em;font-weight:650;font-variant-numeric:tabular-nums;
+}
+body.lampa_view .pt-head-catalogue-count[hidden],body.lampa_view .minimal-anime-status[hidden],
+body.lampa_view .minimal-catalogue-filter-sheet [hidden] {display:none!important}
+body.lampa_view:not(.pt-mobile) .head .open--search:has(+.pt-head-mic) {padding-inline-end:.8em}
+body.lampa_view:not(.pt-mobile) .head .pt-head-mic {
+ margin-inline-start:var(--pt-header-gap);background:var(--pt-shell-surface);border:1px solid var(--pt-shell-border);
+}
+body.lampa_view.pt-mobile .head .head__actions {
+ display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center;
+}
+body.lampa_view.pt-mobile .head .head__action.open--search {grid-area:1/1}
+body.lampa_view.pt-mobile .head .pt-head-mic {
+ grid-area:1/1;justify-self:end;margin:0;
+}
+body.lampa_view.pt-mobile .head .pt-head-catalogue {grid-area:1/2}
+body.lampa_view.pt-mobile:not(.pt-tablet) .head .pt-head-catalogue {position:relative;padding-inline:.6em}
+@media(max-width:359px){
+ body.lampa_view.pt-mobile:not(.pt-tablet) .head .pt-head-catalogue {width:var(--pt-header-control);padding:0}
+ body.lampa_view.pt-mobile:not(.pt-tablet) .head .pt-head-catalogue-label {display:none}
+}
+body.lampa_view.pt-mobile:not(.pt-tablet) .head .pt-head-catalogue-count {
+ position:absolute;inset-block-start:-.3em;inset-inline-end:-.25em;
+}
+body.lampa_view .items-line__head>.minimal-row-more--compact {
+ margin-inline-start:auto;display:grid;place-items:center;flex:none;width:2em;height:2em;padding:0;
+ border:1px solid var(--pt-line);border-radius:50%;background:var(--pt-shell-surface);color:var(--pt-text);
+}
+body.lampa_view .minimal-row-more--compact>span {display:none}
+body.lampa_view .minimal-row-more--compact>svg {width:1em;height:1em}
+body.lampa_view .minimal-row-more--compact:is(.focus,:focus-visible) {outline:2px solid var(--pt-accent);outline-offset:1px}
+body.lampa_view:not(.pt-mobile) .minimal-catalogue-filter-modal .modal__head {display:none}
+body.lampa_view .minimal-year-wheels {display:flex;justify-content:center;gap:1em;margin-block:.6em}
+body.lampa_view .minimal-year-wheel {
+ display:grid;grid-template-columns:1fr;text-align:center;min-width:5.4em;font-variant-numeric:tabular-nums;color:var(--pt-muted);
+}
+body.lampa_view .minimal-year-wheel-step {min-height:36px;border-radius:.65em}
+body.lampa_view .minimal-year-wheel-step[aria-disabled=true] {opacity:.45}
+body.lampa_view .minimal-year-wheel-dial {
+ padding:.25em .6em;border:1px solid var(--pt-line);border-radius:.7em;color:var(--pt-text);
+ background:var(--pt-shell-surface);touch-action:none;cursor:ns-resize;font-size:1.3em;font-weight:650;
+}
+body.lampa_view .minimal-year-wheel-dial:focus-visible {outline:2px solid var(--pt-accent)}

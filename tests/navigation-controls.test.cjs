@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),native=require('./fixtures/native-lampa.cjs');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const withSearch={built:true,prepare(w,L){L.Search.init();}};
 test('home always hides Back with a deep activity stack and menu/back have identical normal and focus shells',async()=>{
  const r=await native({built:true}),{w,L}=r;
  try{
@@ -24,7 +25,7 @@ test('home always hides Back with a deep activity stack and menu/back have ident
  }finally{r.close();}
 });
 test('cartoons menu sits below series and opens bounded film/TV animation rows through mouse and remote',async()=>{
- const r=await native({built:true}),{w,L}=r,requests=[];
+ const r=await native(withSearch),{w,L}=r,requests=[];
  try{
   const item=w.document.querySelector('[data-action="cartoon"]'),series=w.document.querySelector('[data-action="tv"]');assert.equal(series.nextElementSibling.dataset.action,'tvshow');assert.equal(series.nextElementSibling.nextElementSibling,item);assert.notEqual(w.getComputedStyle(item).display,'none');
   const response=require('./fixtures/discovery-response.cjs');L.Api.sources.tmdb.get=(url,params,ok)=>{requests.push(url);w.setTimeout(()=>ok(response(url,params.page)),0);};
@@ -34,7 +35,8 @@ test('cartoons menu sits below series and opens bounded film/TV animation rows t
   assert.equal(L.Activity.active().url,'cartoon');assert.ok(requests.length===2,'One mixed grid uses one movie and one TV request');
   assert.ok(requests.some(path=>path.startsWith('discover/movie?')));assert.ok(requests.some(path=>path.startsWith('discover/tv?')));
   for(const path of requests){if(/^trending\/(?:movie|tv)\//.test(path))continue;const query=new URLSearchParams(path.split('?')[1]);assert.match(path,/^discover\/(?:movie|tv)\?/);assert.ok(query.get('with_genres').split(',').includes('16'));if(!query.has('with_companies') && !query.has('with_networks'))assert.equal(query.get('without_keywords'),'210024');}
-  const filters=[...root.querySelectorAll('.minimal-catalogue-control')].map(node=>node.textContent);
+  w.document.querySelector('.pt-head-catalogue').click();
+  const filters=[...w.document.querySelectorAll('.minimal-catalogue-filter-field')].map(node=>node.textContent);
   assert.ok(!filters.includes('Все бренды'));
   assert.equal(filters.length,5);assert.equal(rows.items.length,20);assert.equal(new Set(rows.items.map(item=>item.data.media_type+':'+item.data.id)).size,20);
   assert.deepEqual(r.errors,[]);
@@ -96,7 +98,7 @@ test('held TV navigation scrolls once per card, builds the next lazy batch and h
 
 
 test('Korean series remain available through the country filter',async()=>{
- const r=await native({built:true}),{w,L}=r;
+ const r=await native(withSearch),{w,L}=r;
  try{
   assert.equal(w.document.querySelector('.menu__item[data-action=dorama]'),null);
   L.Menu.ready();L.Storage.set('source','tmdb');
@@ -104,13 +106,15 @@ test('Korean series remain available through the country filter',async()=>{
   L.Api.sources.tmdb.get=(url,p,ok)=>{requests.push(url);w.setTimeout(()=>ok(response(url,p.page)),0);};
   item.click();await wait(250);
   assert.equal(L.Activity.active().url,'tv');
-  const buttons=L.Activity.active().activity.render(true).querySelectorAll('.minimal-catalogue-control');
+  w.document.querySelector('.pt-head-catalogue').click();
+  const buttons=w.document.querySelectorAll('.minimal-catalogue-filter-field');
   buttons[0].click();await wait(50);
   const choices=()=>[...w.document.querySelectorAll('.selectbox-item')];
   assert.ok(choices().every(n=>!n.textContent.includes('Корейские дорамы')));
-  L.Select.hide();buttons[4].click();await wait(50);
+  L.Select.close();buttons[4].click();await wait(50);
   const korea=choices().find(n=>n.textContent.includes('Корея'));
-  assert.ok(korea);korea.dispatchEvent(new w.Event('hover:enter'));await wait(100);
+  assert.ok(korea);korea.dispatchEvent(new w.Event('hover:enter'));
+  w.document.querySelector('.minimal-catalogue-filter-apply').click();await wait(100);
   assert.equal(L.Activity.active().minimal_browse.country,'KR');
   assert.ok(requests.at(-1).includes('with_origin_country=KR'));
   assert.deepEqual(r.errors,[]);
@@ -129,14 +133,18 @@ test('native menu_always switches a single native menu between dock and popover 
 
 
 test('TV shows open a single filtered native grid and preserve scope on later pages',async()=>{
- const r=await native({built:true}),{w,L}=r,requests=[];try{
+ const r=await native(withSearch),{w,L}=r,requests=[];try{
   L.Storage.set('source','tmdb');const shows=w.document.querySelector('.menu__item[data-action=tv]').nextElementSibling;assert.equal(shows.dataset.action,'tvshow');
   const response=require('./fixtures/discovery-response.cjs');L.Api.sources.tmdb.get=(url,p,ok)=>{requests.push({url,page:p.page});w.setTimeout(()=>ok(response(url,p.page)),0);};shows.click();await wait(220);
   let c=L.Activity.active().activity.component;assert.equal(c.items.length,20);assert.equal(c.render(true).querySelectorAll('.items-line').length,0);assert.equal(requests.filter(request=>request.page===1).length,1,JSON.stringify(requests));
-  const filters=[...c.render(true).querySelectorAll('.minimal-catalogue-control')];
-  assert.equal(filters.length,4);
-  assert.ok(!filters.some(node=>node.textContent==='Все жанры'));
-  filters.find(node=>node.textContent==='Все подборки').click();await wait(30);const talk=[...w.document.querySelectorAll('.selectbox-item')].find(n=>n.textContent.includes('Ток'));assert.ok(talk);talk.dispatchEvent(new w.Event('hover:enter'));await wait(100);c=L.Activity.active().activity.component;c.object.page=2;const json=await new Promise((ok,fail)=>c.emit('next',ok,fail));assert.equal(json.results.length,20);
+  w.document.querySelector('.pt-head-catalogue').click();
+  const filters=[...w.document.querySelectorAll('.minimal-catalogue-filter-field')];
+  assert.equal(filters.length,5);
+  assert.ok(filters.some(node=>node.textContent.includes('Все жанры')));
+  filters.find(node=>node.textContent.includes('Все подборки')).click();await wait(30);
+  const talk=[...w.document.querySelectorAll('.selectbox-item')].find(n=>n.textContent.includes('Ток'));
+  assert.ok(talk);talk.dispatchEvent(new w.Event('hover:enter'));
+  w.document.querySelector('.minimal-catalogue-filter-apply').click();await wait(100);c=L.Activity.active().activity.component;c.object.page=2;const json=await new Promise((ok,fail)=>c.emit('next',ok,fail));assert.equal(json.results.length,20);
   const q=new URLSearchParams(requests.at(-1).url.split('?')[1]);assert.equal(q.get('with_origin_country'),null);assert.equal(q.get('with_genres'),'10767');assert.equal(q.get('without_genres'),'16,99,18,80,10766');assert.deepEqual(r.errors,[]);
  }finally{r.close();}
 });

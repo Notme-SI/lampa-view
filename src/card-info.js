@@ -28,7 +28,10 @@ export default function cardInfo(L){
   if(c.origin_country && c.origin_country.length)entry.origin_country=c.origin_country;
   if(releaseYear(c)){const date=String(c.first_air_date || c.release_date || c.aired_on || c.year);entry[kind(c)==='tv'?'first_air_date':'release_date']=date;}
   const vote=Number(c.vote_average || (source(c)==='minimal_shiki' && c.score));
-  if(ratings && Number.isFinite(vote) && vote>0 && vote<=10)entry.vote_average=vote;
+  if(ratings && !c.minimal_trakt && Number.isFinite(vote) && vote>0 && vote<=10){
+   entry.vote_average=vote;
+   entry.minimal_rating_source=c.minimal_rating_source || (source(c)==='minimal_shiki'?'Shikimori':'TMDB');
+  }
   if(isAnime(c))entry.minimal_anime=true;
   if(source(c)==='minimal_shiki'){for(const field of ['episodes','episodes_aired'])if(Number(c[field])>=0)entry[field]=Number(c[field]);if(c.status)entry.status=c.status;}
   entry.names=Array.from(new Set([...(entry.names || []),...names(c)])).slice(0,16);
@@ -56,7 +59,7 @@ export default function cardInfo(L){
    if(local)c={...c,title:local,...(kind(c)==='tv'?{name:local}:{})};
   }
   if(!fresh(entry))return c;
-  return {...c,...(source(c)==='minimal_shiki'?{episodes:entry.episodes,episodes_aired:entry.episodes_aired,status:entry.status}:{}),...(!releaseYear(c)?{...(entry.release_date?{release_date:entry.release_date}:{}),...(entry.first_air_date?{first_air_date:entry.first_air_date}:{})}:{}),...(!c.genre_ids || !c.genre_ids.length?{genre_ids:entry.genre_ids}:{}),...(!c.original_language?{original_language:entry.original_language}:{}),...(!c.origin_country || !c.origin_country.length?{origin_country:entry.origin_country}:{}),...(!(Number(c.vote_average)>0) && entry.vote_average?{vote_average:entry.vote_average}:{}),...(entry.minimal_anime?{minimal_anime:true}:{})};
+  return {...c,...(source(c)==='minimal_shiki'?{episodes:entry.episodes,episodes_aired:entry.episodes_aired,status:entry.status}:{}),...(!releaseYear(c)?{...(entry.release_date?{release_date:entry.release_date}:{}),...(entry.first_air_date?{first_air_date:entry.first_air_date}:{})}:{}),...(!c.genre_ids || !c.genre_ids.length?{genre_ids:entry.genre_ids}:{}),...(!c.original_language?{original_language:entry.original_language}:{}),...(!c.origin_country || !c.origin_country.length?{origin_country:entry.origin_country}:{}),...(!(Number(c.vote_average)>0) && entry.vote_average?{vote_average:entry.vote_average,minimal_rating_source:entry.minimal_rating_source || (source(c)==='minimal_shiki'?'Shikimori':'TMDB')}:{}),...(entry.minimal_anime?{minimal_anime:true}:{})};
  }
  const paused=()=>document.body.matches('.pt-wheel-active,.pt-tv-busy') || document.hidden;
  function pump(){
@@ -85,8 +88,8 @@ export default function cardInfo(L){
  }
  function incomplete(c){const data=read(c),entry=cache.get(key(c));if(!releaseYear(data))return true;if(fresh(entry) && entry.complete)return false;const genres=data.genre_ids || data.genres || [];return !isAnime(data) && (!genres.length || genres.some(g=>Number(g.id || g)===16) && !data.original_language && !(data.origin_country || []).length);}
  // Normalize fields before native clearCard drops full-detail genres/keywords.
- if(L.Utils && L.Utils.clearCard){const clear=L.Utils.clearCard;L.Utils.clearCard=function(c){remember(c);const data=read(c),out=clear.call(this,data);if(data.genres && (!out.genre_ids || !out.genre_ids.length))out.genre_ids=data.genres.map(g=>g.id || g);return out;};}
+ if(L.Utils && L.Utils.clearCard){const clear=L.Utils.clearCard;L.Utils.clearCard=function(c){remember(c);const data=read(c),out=clear.call(this,data);if(data.genres && (!out.genre_ids || !out.genre_ids.length))out.genre_ids=data.genres.map(g=>g.id || g);if(data.minimal_rating_source || data.minimal_trakt)out.minimal_rating_source=data.minimal_rating_source || 'Trakt';return out;};}
  if(typeof document!=='undefined')['minimal:wheel-idle','minimal:tv-idle','visibilitychange'].forEach(event=>document.addEventListener(event,pump));
- cacheControl(L).register('ratings',()=>{ratingGeneration++;cache.forEach(entry=>{delete entry.vote_average;});clearTimeout(timer);if(L.Storage && L.Storage.set)writeCache(L,storage,Array.from(cache.entries()));});
+ cacheControl(L).register('ratings',()=>{ratingGeneration++;cache.forEach(entry=>{delete entry.vote_average;delete entry.minimal_rating_source;});clearTimeout(timer);if(L.Storage && L.Storage.set)writeCache(L,storage,Array.from(cache.entries()));});
  const api={remember,read,incomplete,fetch,names(c){const entry=cache.get(key(c));return Array.from(new Set([...names(c),...(fresh(entry)?entry.names || []:[])]));}};instances.set(L,api);return api;
 }

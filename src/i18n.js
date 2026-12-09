@@ -29,10 +29,36 @@ export default function installI18n(L,P){
   const translated={};Object.keys(messages || {}).forEach(key=>{const row=messages[key];
    if(!row || typeof row!=='object' || Array.isArray(row)){translated[key]=row;return;}
    const source=row.ru || reverse.get(row.en),entry={...row};
-   if(source && MESSAGES[source])languages.forEach(code=>{if(!entry[code])entry[code]=text(source,undefined,code);});
+   if(source)languages.forEach(code=>{if(!entry[code])entry[code]=MESSAGES[source]?text(source,undefined,code):entry.en || source;});
    translated[key]=entry;
   });return add.call(this,translated);
  };}
+ function localizeFields(target,fields){
+  for(const field of fields){
+   if(Object.getOwnPropertyDescriptor(target,field)?.get)continue;
+   const canonical=reverse.get(target[field]);
+   if(canonical)Object.defineProperty(target,field,{enumerable:true,configurable:true,get:()=>text(canonical)});
+  }
+  return target;
+ }
+ const settings=L.SettingsApi;
+ if(settings?.addComponent){
+  const add=settings.addComponent;
+  settings.addComponent=function(config){
+   return add.call(this,localizeFields({...config},['name']));
+  };
+ }
+ if(settings?.addParam){
+  const add=settings.addParam;
+  settings.addParam=function(config){
+   const param={...config.param};
+   if(param.values && typeof param.values==='object' && !Array.isArray(param.values)){
+    param.values=localizeFields({...param.values},Object.keys(param.values));
+   }
+   const field=Object.defineProperties({},Object.getOwnPropertyDescriptors(config.field || {}));
+   return add.call(this,{...config,param,field:localizeFields(field,['name','description'])});
+  };
+ }
  function update(){
   const code=locale();document.documentElement.lang=code;
   if(L.Storage.get('tmdb_lang','')!==code)L.Storage.set('tmdb_lang',code);

@@ -187,7 +187,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function label(key) {
-    return tr(key) || (OWN[key] ? OWN[key].ru : '');
+    var own=OWN[key];
+    var view=window.LampaView;
+    if(own && view && view.locale && view.text){
+      var language=view.locale();
+      var translated=view.text(own.ru,undefined,language);
+      return own[language] || (translated!==own.ru?translated:own.en) || own.ru;
+    }
+    return tr(key) || (own ? own.ru : '');
   }
 
   var ICON = {

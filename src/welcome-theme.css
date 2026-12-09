@@ -1,0 +1,29 @@
+html[data-pt-welcome-theme] .lang {
+ --pt-welcome-bg:var(--pt-welcome-saved-bg,#080808);
+ --pt-welcome-text:#f2eee7;
+ --pt-welcome-muted:#bbb5aa;
+ --pt-welcome-panel:#181716;
+ --pt-welcome-edge:#ffffff26;
+ --pt-welcome-accent:var(--pt-welcome-saved-accent,#d8c39a);
+ background:var(--pt-welcome-bg)!important;color:var(--pt-welcome-text);
+}
+html[data-pt-welcome-theme^="glass"] .lang {
+ --pt-welcome-bg:radial-gradient(ellipse at 50% 20%,#2b2c31,#0a0a0a 70%);
+ --pt-welcome-panel:linear-gradient(180deg,#ffffff13,#ffffff06),#242527;
+ --pt-welcome-edge:#ffffff38;
+ --pt-welcome-accent:#f0d7b3;
+}
+html[data-pt-welcome-theme="glass-light"] .lang {
+ --pt-welcome-panel:linear-gradient(180deg,#ffffff20,#ffffff08),#3e4147;
+ --pt-welcome-edge:#ffffff52;
+}
+html[data-pt-welcome-theme] .lang__title {color:var(--pt-welcome-text)}
+html[data-pt-welcome-theme] .lang__subtitle {color:var(--pt-welcome-muted)}
+html[data-pt-welcome-theme] .lang__selector-item {
+ color:var(--pt-welcome-text)!important;background:var(--pt-welcome-panel)!important;
+ border:1px solid var(--pt-welcome-edge)!important;border-radius:.85em;
+}
+html[data-pt-welcome-theme] .lang__selector-item:is(.focus,.last-focus,:focus-visible,:hover) {
+ color:var(--pt-welcome-text)!important;outline:2px solid var(--pt-welcome-accent);
+ outline-offset:-2px;border-color:var(--pt-welcome-accent)!important;
+}

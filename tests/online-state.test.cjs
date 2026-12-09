@@ -24,10 +24,71 @@ test('eight manual season marks survive replay and an explicit removal clears on
   assert.equal(online.lastWatched(card).percent,100);
   assert.equal(online.seasonWatched(card,1,8),true);
   online.setWatched(card,1,5,false,hash(5));
-  assert.equal(online.reader(card)(1,5,hash(5)).percent,0);
-  assert.equal(online.reader(card)(1,5,hash(5)).time,0);
+  assert.equal(online.reader(card)(1,5,hash(5)).percent,20);
+  assert.equal(online.reader(card)(1,5,hash(5)).time,420);
   assert.equal(online.reader(card)(1,8,hash(8)).percent,100);
   assert.equal(online.seasonWatched(card,1,8),false);
+ }finally{n.close();}
+});
+
+test('card actions share season and movie progress with Online and retain the saved position after removing a mark',async()=>{
+ const n=await native({built:true}),{L,w}=n;
+ try{
+  const online=w.LampaView.online,old='2000-01-01',future='2099-01-01';
+  const movie={id:26251,title:'QA movie',original_title:'QA film',source:'tmdb',media_type:'movie'};
+  const card={id:26252,name:'QA series',original_name:'QA show',source:'tmdb',media_type:'tv',
+   seasons:[{season_number:3,episode_count:3,air_date:old},{season_number:4,episode_count:1,air_date:future}],
+   last_episode_to_air:{season_number:3,episode_number:2,air_date:old}};
+  const root=w.document.createElement('div'),menu=card=>{
+   const options=[{title:'Lampac',subtitle:'Plugin description'},{title:'Онлайн',onSelect(){}}];
+   L.Listener.send('full',{type:'options',link:{card,render:()=>root},options});
+   assert.equal(options.some(row=>row.title==='Lampac'),false);
+   assert.equal(typeof options.find(row=>row.title==='Онлайн')?.onSelect,'function');
+   return options;
+  };
+  const time=L.Utils.hash('31'+card.original_name);
+  L.Timeline.update({hash:time,card:'tv_'+card.id,season:3,episode:1,percent:20,time:420,duration:2100});
+  L.Timeline.read();
+  let select;
+  L.Select.show=args=>{select=args;};
+  L.Api.sources.tmdb.get=(path,p,ok)=>{
+   assert.equal(path,'tv/'+card.id+'/season/3');
+   ok({season_number:3,episodes:[{season_number:3,episode_number:1,air_date:old},
+    {season_number:3,episode_number:2,air_date:old},{season_number:3,episode_number:3,air_date:future}]});
+  };
+  const season=async()=>{
+   select=null;
+   menu(card).find(row=>row.title==='Отметить сезон просмотренным…').onSelect();
+   await until(()=>select,'season choice from card action');
+   assert.deepEqual(Array.from(select.items,row=>row.season),[3]);
+   select.onSelect(select.items[0]);
+  };
+  online.setWatched(card,3,1,true,time);
+  await season();
+  assert.equal(online.reader(card)(3,1,time).percent,100);
+  assert.equal(online.reader(card)(3,1,time).time,420);
+  assert.equal(online.reader(card)(3,2).percent,100);
+  assert.equal(online.reader(card)(3,3).percent,0);
+  const file=L.Timeline.filename(),disk=JSON.parse(JSON.stringify(L.Storage.get(file,{})));
+  const reopened=await native({built:true,initialStorage:{[file]:disk}});
+  try{
+   const reloaded=reopened.w.LampaView.online.reader(card);
+   assert.equal(reloaded(3,1,time).percent,100);
+   assert.equal(reloaded(3,1,time).time,420);
+   assert.equal(reloaded(3,2).percent,100);
+   assert.equal(reloaded(3,3).percent,0);
+  }finally{reopened.close();}
+  L.Timeline.read();
+  await season();
+  assert.equal(online.reader(card)(3,1,time).percent,20);
+  assert.equal(online.reader(card)(3,1,time).time,420);
+  assert.equal(online.reader(card)(3,2).percent,0);
+  menu(movie).find(row=>row.title==='Отметить фильм просмотренным').onSelect();
+  assert.equal(online.reader(movie)(0,0).percent,100);
+  L.Timeline.read();
+  menu(movie).find(row=>row.title==='Снять отметку о просмотре фильма').onSelect();
+  assert.equal(online.reader(movie)(0,0).percent,0);
+  assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 

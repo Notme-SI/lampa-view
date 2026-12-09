@@ -35,6 +35,10 @@ import unifiedSettings from './settings.js';
 import shikimori from './shikimori.js';
 import collections from './collections.js';
 import catalogueBrowser from './catalogue-browser.js';
+import headerCatalogue from './header-catalogue.js';
+import {chooseAnimeCatalogue} from './anime-tabs.js';
+import {filterLampacCardOption} from './card-watch-menu.js';
+import welcomeTheme from './welcome-theme.js';
 import projectBrowser from './project-browser.js';
 import branding from './branding.js';
 import startup from './startup.js';
@@ -153,6 +157,15 @@ if (!ROOT.LampaView) {
     });
     document.body.classList.toggle('pt-safari',/Safari\//.test(agent) && !/(?:Chrome|Chromium|Edg|OPR|Android)\//.test(agent));
   }
+  let catalogueControl;
+  function updateCatalogueControl(search=document.querySelector('.head__actions .open--search')){
+    const activity=L.Activity.active?.();
+    const action=isAnimeHome(activity)?{anime:true,open(button,restore){chooseAnimeCatalogue(L,activity,restore);}}:activity?.activity?.component?.minimalCatalogueFilter;
+    voiceControl ||= headerVoice(L,icon('mic'),()=>yes('lampa_view_enabled'));
+    voiceControl(search);
+    catalogueControl ||= headerCatalogue(L);
+    catalogueControl(search,yes('lampa_view_enabled') && action);
+  }
   function setTheme() {
     layout();
     document.body.classList.add('lampa_view');
@@ -193,13 +206,12 @@ if (!ROOT.LampaView) {
         node.firstElementChild.setAttribute('data-pt-search','');
       }
     });
-    voiceControl ||= headerVoice(L,icon('mic'),()=>yes('lampa_view_enabled'));
-    voiceControl(searchAction);
+    updateCatalogueControl(searchAction);
     document.querySelectorAll('.head__actions .open--settings').forEach(node=>{
       node.setAttribute('aria-label',lampaViewText('Настройки'));node.setAttribute('role','button');
       if(!node.querySelector('[data-pt-settings]')){node.innerHTML=icon('settings');node.firstElementChild.setAttribute('data-pt-settings','');}
       if(!node._minimalSettingsPointer){pointer($(node));node._minimalSettingsPointer=true;}
-      const actions=node.parentElement,anchor=actions.querySelector('.pt-head-mic') || actions.querySelector('.open--search');
+      const actions=node.parentElement,anchor=actions.querySelector('.pt-head-catalogue') || actions.querySelector('.pt-head-mic') || actions.querySelector('.open--search');
       if(anchor && anchor.nextElementSibling!==node)anchor.after(node);
       const profile=actions.querySelector('.open--profile');
       if(profile && node.nextElementSibling!==profile)node.after(profile);
@@ -367,6 +379,7 @@ if (!ROOT.LampaView) {
     }
     const section = active.component === 'main' ? 'home' : active.url || active.component;
     const anime=isAnimeHome(active);
+    updateCatalogueControl();
     document.body.classList.toggle('pt-home',active.component==='main');
     document.body.classList.toggle('pt-anime-home',anime);
     document.body.classList.toggle('pt-hero-page',active.component==='main' || anime);
@@ -601,7 +614,11 @@ if (!ROOT.LampaView) {
         carousels.add(rotation);
         if(activity.component && activity.component.use)activity.component.use({onStart:refreshCarousels,onPause:refreshCarousels,onDestroy:()=>{rotation.dispose();carousels.delete(rotation);}});
       }
-      const up=()=>anime?activity.component.minimalAnimeTabs?.():L.Controller.toggle('head');
+      const up=()=>{
+        L.Controller.toggle('head');
+        const source=anime && document.querySelector('.head .pt-head-catalogue[data-mode="anime"]');
+        if(source)L.Controller.collectionFocus(source,source.closest('.head__body'));
+      };
       if(L.Controller && nativeLine && nativeLine.use && nativeLine.toggle){
         let firstFocus=true;
         const enterHero=()=>{
@@ -726,7 +743,7 @@ if (!ROOT.LampaView) {
     L.SettingsApi.addComponent({component:'lampa_view',name:'L A M P A',icon:icon('play'),before:'account'});
     P.searchHistory=searchHistory(L);unifiedSettings(L.SettingsApi,L,version);
     const options=[
-      ['lampa_view_hero',lampaViewText("Обложка на главной")+' · '+lampaViewText('Аниме'),lampaViewText("Карусель каждые 10 секунд, ручное переключение и жесты."),true]
+      ['lampa_view_hero',lampaViewText('Обложка на главной · Аниме'),lampaViewText("Карусель каждые 10 секунд, ручное переключение и жесты."),true]
     ];
     options.forEach(([name,label,description,value]) => L.SettingsApi.addParam({component:'lampa_view',param:{name,type:'trigger',default:value},field:{name:label,description},onChange:setTheme}));
     L.SettingsApi.addParam({component:'lampa_view',param:{name:'lampa_view_theme',type:'select',values:{minimal:lampaViewText('Тёмная'),glass:lampaViewText('Стекло')},default:'minimal'},field:{name:lampaViewText("Тема интерфейса"),description:lampaViewText("Оформление всей Lampa. Переключается сразу, данные просмотра сохраняются.")},onChange:()=>{if(appearanceTheme)appearanceTheme.update();}});
@@ -751,6 +768,8 @@ if (!ROOT.LampaView) {
     P.officialEpisodePreview=officialEpisodePreview;
     P.russianShowPresentation=russianShowPresentation;
     installI18n(L,P);
+    welcomeTheme(L);
+    filterLampacCardOption(L,()=>yes('lampa_view_enabled'));
     P.aniNet=aniNet(L);
     favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);
@@ -774,7 +793,7 @@ if (!ROOT.LampaView) {
     pageScrollbar(L,()=>yes('lampa_view_enabled'));
     on('menu',event=>{if(yes('lampa_view_enabled') && event.type==='action' && ['cartoon','tvshow'].includes(event.action)){if(event.abort)event.abort();navigate(event.action);}});
     trimSections();
-    if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name==='source' || event.name==='language')trimSections();if(event.name==='lampa_view_enabled'){setTheme();trimSections();}});
+    if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name==='source' || event.name==='language')trimSections();if(event.name==='language')updateCatalogueControl();if(event.name==='lampa_view_enabled'){setTheme();trimSections();}});
     const menu=document.querySelector('.menu');
     if(menu && ROOT.MutationObserver)new ROOT.MutationObserver(trimSections).observe(menu,{childList:true,subtree:true});
     detailQuality=quality(L,$,artwork.prepareCataloguePoster);cacheSettings(L);
@@ -821,7 +840,7 @@ if (!ROOT.LampaView) {
         head[direction]=function(){
           if(yes('lampa_view_enabled') && document.body.classList.contains('pt-tv')){
             const root=document.querySelector('.head .head__body');
-            const controls=[...root?.querySelectorAll('.head__backward.pt-back-visible,.head__menu-icon,.open--home,.open--search,.pt-head-mic,.open--settings,.open--profile') || []]
+            const controls=[...root?.querySelectorAll('.head__backward.pt-back-visible,.head__menu-icon,.open--home,.open--search,.pt-head-mic,.pt-head-catalogue,.open--settings,.open--profile') || []]
               .filter(node=>node.offsetWidth>0).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
             const index=controls.findIndex(node=>node.classList.contains('focus')),target=controls[index+step];
             if(index>=0 && root && canFocusOrdered(L,target,root))return focusOrdered(L,target);
@@ -835,8 +854,6 @@ if (!ROOT.LampaView) {
           const current=homeSelection();
           if(current?.activity===previous.activity && current.row===previous.row && current.card===previous.card)return down.apply(this,arguments);
         }
-        const activity=L.Activity.active();
-        if(yes('lampa_view_enabled') && isAnimeHome(activity) && activity.activity?.component?.minimalAnimeTabs)return activity.activity.component.minimalAnimeTabs();
         const hero=yes('lampa_view_enabled') && yes('lampa_view_hero') && document.querySelector('.activity--active .pt-hero:not(.pt-hidden)');
         if(hero && hero._minimalHeroEnter)return hero._minimalHeroEnter();
         if(down)return down.apply(this,arguments);
@@ -888,7 +905,8 @@ if (!ROOT.LampaView) {
     }
     if(L.Listener)L.Listener.follow('resize_end',()=>setTimeout(visibleHero,0));
     on('activity',event => {
-      if (event.type === 'start') {updateRoute();trimSections();visibleDetail();visibleHero();}
+      if (event.type === 'start' || event.type === 'archive') updateRoute();
+      if (event.type === 'start') {trimSections();visibleDetail();visibleHero();}
       refreshCarousels();
     });
     visibleDetail();visibleHero();studioCatalogue(L);

@@ -193,8 +193,8 @@ async function run(engine, browser, mode) {
    await page.evaluate(url=>Lampa.Activity.push({component:'category',url,source:'tmdb'}), url);
    await expectColor(0);
    if(url==='movie'){
-    const ratio=await page.locator('.activity--active .minimal-catalogue-control').first().evaluate(n=>n.clientHeight/parseFloat(getComputedStyle(n).fontSize));
-    assert.ok(ratio<=2.25,'Catalogue filters fit a compact row');
+    const aligned=await page.locator('.pt-head-catalogue').evaluate(node=>node.getBoundingClientRect().height===document.querySelector('.head .open--search').getBoundingClientRect().height);
+    assert.ok(aligned,'The catalogue filter has the same height as search');
    }
   }
   assert.ok(requests.filter(u=>u.endsWith('/home.jpg')).length<=homeRequests+1,'Returning activities may retry an interrupted home image once');
@@ -303,12 +303,12 @@ async function run(engine, browser, mode) {
   assert.equal(await page.locator('body[data-pt-scene]').count(),0);
   await page.evaluate(()=>Lampa.Activity.push({component:'category',url:'anime',source:'tmdb'}));
   await expectColor(2);
-  const animeHero=page.locator('.activity--active .minimal-anime-controls + .pt-hero');
+  const animeHero=page.locator('.activity--active .pt-hero');
   assert.equal(await animeHero.getAttribute('aria-label'),'Аниме');
-  const animeLayout=await animeHero.evaluate(node=>({top:node.getBoundingClientRect().top,art:node.querySelector('.pt-hero__artwork').getBoundingClientRect().top,tabs:node.previousElementSibling.getBoundingClientRect().top,header:document.querySelector('.head .head__body').getBoundingClientRect().bottom}));
-  assert.ok(Math.abs(animeLayout.top)<2 && Math.abs(animeLayout.art)<2 && animeLayout.tabs>=animeLayout.header-2,JSON.stringify({mode,animeLayout}));
+  const animeLayout=await animeHero.evaluate(node=>({top:node.getBoundingClientRect().top,art:node.querySelector('.pt-hero__artwork').getBoundingClientRect().top,catalogue:document.querySelector('.pt-head-catalogue').getBoundingClientRect().top,header:document.querySelector('.head .head__body').getBoundingClientRect().top}));
+  assert.ok(Math.abs(animeLayout.top)<2 && Math.abs(animeLayout.art)<2 && Math.abs(animeLayout.catalogue-animeLayout.header)<2,JSON.stringify({mode,animeLayout}));
   assert.equal(await animeHero.locator('.pt-hero__dot').count(),2,'Only distinct anime from catalogue rows appear in the carousel');
-  await page.evaluate(()=>Lampa.Controller.enabled().controller.down());
+  await page.evaluate(()=>{Lampa.Controller.toggle('head');Lampa.Controller.enabled().controller.down();});
   assert.equal(await page.evaluate(()=>Lampa.Controller.enabled().name),'lampa_view_hero');
   let releaseArtwork;
   const delayArtwork=new Promise(resolve=>{releaseArtwork=resolve;});
@@ -321,10 +321,12 @@ async function run(engine, browser, mode) {
   await page.evaluate(()=>{Lampa.Controller.enabled().controller.down();Lampa.Controller.enabled().controller.up();});
   assert.equal(await page.evaluate(()=>Lampa.Controller.enabled().name),'lampa_view_hero');
   await page.evaluate(()=>Lampa.Controller.enabled().controller.up());
-  assert.equal(await page.evaluate(()=>Lampa.Controller.enabled().name),'minimal_anime_tabs');
-  await page.locator('.activity--active [data-catalogue=shikimori]').click();
+  assert.equal(await page.evaluate(()=>Lampa.Controller.enabled().name),'head');
+  await page.locator('.pt-head-catalogue[data-mode=anime]').click();
+  await page.locator('.selectbox-item').filter({hasText:'Shikimori'}).evaluate(node=>jQuery(node).trigger('hover:enter'));
+  await page.waitForFunction(()=>Lampa.Storage.value('minimal_anime_catalogue')==='shikimori');
   await expectColor(2);
-  assert.equal(await page.locator('.activity--active [data-catalogue=shikimori]').getAttribute('aria-selected'),'true');
+  assert.equal(await page.evaluate(()=>Lampa.Storage.value('minimal_anime_catalogue')),'shikimori');
   assert.equal(await animeHero.locator('.pt-hero__title').textContent(),'Аниме из Shikimori');
   assert.match(await animeHero.locator('.pt-hero__meta').textContent(),/Серия 12\/24 · Сезон 23/);
   await page.evaluate(()=>Lampa.Activity.push({component:'category_full',url:'order=popularity',title:'Аниме',source:'minimal_shiki',page:1}));
@@ -450,10 +452,12 @@ async function run(engine, browser, mode) {
     },component);
     await page.waitForFunction(component=>Lampa.Activity.active()?.component===component,component);
     if(component==='category'){
-     const tabs=page.locator('.activity--active .minimal-anime-tabs');
-     await tabs.waitFor();await checkHeader('Стандартные');
-     await tabs.locator('[data-catalogue=shikimori]').click();await checkHeader('Shikimori');
+     const catalogue=page.locator('.pt-head-catalogue[data-mode=anime]');
+     await catalogue.waitFor();await checkHeader('Стандартные');
+     await catalogue.click();
+     await page.locator('.selectbox-item').filter({hasText:'Shikimori'}).evaluate(node=>jQuery(node).trigger('hover:enter'));await checkHeader('Shikimori');
     }
+    await page.mouse.move(2,2);
     const before=await checkHeader(component);
     const scroll=await page.locator('.activity--active .scroll:not(.scroll--horizontal):visible').first().evaluate(view=>{
      const body=view.Scroll.body(true),probe=document.createElement('div');
@@ -476,4 +480,4 @@ async function run(engine, browser, mode) {
   console.log(engine,mode,'scene sources, theme styles and poster focus passed');
  } finally {await context.close();}
 }
-(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch();try{for(const mode of ['desktop','tv']) await run(engine.name(),browser,mode);}finally{await browser.close();}}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});try{for(const mode of ['desktop','tv']) await run(engine.name(),browser,mode);}finally{await browser.close();}}})().catch(e=>{console.error(e);process.exitCode=1;});
