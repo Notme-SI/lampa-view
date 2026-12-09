@@ -1,4 +1,4 @@
-/*! Lampa View 0.5.273 | Original code: MIT; component licenses: THIRD-PARTY.md
+/*! Lampa View 0.5.274 | Original code: MIT; component licenses: THIRD-PARTY.md
 MIT License
 
 Copyright (c) 2026 Lampa View contributors
@@ -8254,7 +8254,7 @@ t.tmdb_id||t.id),type:"tv"}:null,he=de&&!((W=ge==null?void 0:ge.record)!=null&&W
 null?void 0:ge.aired,released:ge==null?void 0:ge.released,episodes:ge==null?void 0:ge.episodes}}):U;return{card:he,title:le,subtitle:[String(U.release_date||U.first_air_date||
 "").slice(0,4),xe,Se?ae("Сезон {0}",[Se]):"",fe>0?oo(["%s серия","%s серии","%s серий"],fe):"",ze].filter(Boolean).join(" · "),icon:V==="mo\
 vie"?"▷":V==="ova"?"◇":["special","tv_special"].includes(V)?"✦":"▤"}});return{key:b.key,title:b.key==="story"?ae("Порядок просмотра"):b.
-title,entries:H}}).filter(function(b){return b.entries.length})}var Di=C1(m0()),Vi="0.5.273",Cr="https://notme-si.github.io/lampa-view/frames/v1/",d4=new WeakMap,
+title,entries:H}}).filter(function(b){return b.entries.length})}var Di=C1(m0()),Vi="0.5.274",Cr="https://notme-si.github.io/lampa-view/frames/v1/",d4=new WeakMap,
 ui="minimal_frame_catalogue_v1",zr=216e5;function mo(e){var t;if(d4.has(e))return d4.get(e);var r;try{r=(t=e.Storage)==null?void 0:t.get(ui,{})}catch(w){}for(var i=new Map,
 o=new Map,s=0,u=Object.entries(r||{});s<u.length;s++){var c=_slicedToArray(u[s],2),l=c[0],f=c[1];/^[0-3][0-9a-f]$/.test(l)&&(f==null?void 0:f.at)>Date.now()-7*864e5&&
 Ci(f.data)&&i.set(l,f)}function p(){var w;try{(w=e.Storage)==null||w.set(ui,Object.fromEntries(_toConsumableArray(i).slice(-8)))}catch(S){}}function h(w){return v.
