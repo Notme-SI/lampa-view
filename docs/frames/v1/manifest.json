@@ -1,12 +1,12 @@
 {
   "version": 1,
   "shards": 64,
-  "records": 6538,
+  "records": 6573,
   "sources": {
-    "filmgrab": 4163,
-    "kinoafisha": 1516,
+    "filmgrab": 4164,
+    "kinoafisha": 1547,
     "bluscreens": 494,
-    "kinomail": 259,
+    "kinomail": 262,
     "ghibli": 26,
     "kinonews": 71,
     "wiki": 4,
@@ -14,5 +14,5 @@
     "hsmedia": 1,
     "srtimes": 1
   },
-  "updated": "2026-12-08T14:43:54.559Z"
+  "updated": "2026-12-09T17:10:02.845Z"
 }
