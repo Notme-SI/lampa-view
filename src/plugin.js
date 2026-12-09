@@ -70,7 +70,8 @@ import aniNet,{ANINET_SETTING,ANINET_HIDE_NATIVE} from './aninet.js';
 import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
-import {bannerRating,bannerType} from './watch-banner.js';
+import {bannerRating,bannerType,bannerYear,bannerDuration,bannerLine} from './watch-banner.js';
+import {cardReleaseQuality} from './online-quality.js';
 import torrentSearch from './torrent-search.js';
 import installTrakt from './trakt.js';
 import holidayLayout from './holidays.js';
@@ -540,10 +541,14 @@ if (!ROOT.LampaView) {
          if(prepared){renderLogo(prepared.logoUrl,prepared.language);renderStudio(prepared.studioValue);}
          else{assets.logo(selected,renderLogo);assets.studio(selected,renderStudio);}
         }
-        const year=(card.release_date || card.first_air_date || '').slice(0,4);
-        const type=anime?lampaViewText('Аниме'):kind==='tv'?lampaViewText("Сериал"):lampaViewText("Фильм");
-        const rating=card.vote_average?Number(card.vote_average).toFixed(1):'';
-        const showMeta=status=>metaText.text([year,type,status?releaseCaption(status):'',rating].filter(Boolean).join('  ·  '));
+        const showMeta=status=>{
+          const season=Number(status?.season || card.last_episode_to_air?.season_number || card.season_number);
+          const release=status?releaseCaption(status,0):'';
+          metaText.text(bannerLine(item,{
+           season:season>0?lampaViewText('Сезон {0}',[season]):'',detail:release,
+           quality:cardReleaseQuality(card),countries:bannerCountries(card,L.Storage.get('language','ru'),L)
+          }));
+        };
         const release=card.minimal_shiki_banner_status;
         showMeta(release);
         if(card.source==='minimal_shiki' && kind==='tv' && !release?.season){
@@ -766,7 +771,7 @@ if (!ROOT.LampaView) {
     initialized=true; L=ROOT.Lampa; $=ROOT.jQuery;
     L.Storage.set('lampa_view_enabled',true);loadLogo=logoLoader(L);
     P.bannerCountries=card=>bannerCountries(card,L.Storage.get('language','ru'),L);
-    P.bannerRating=bannerRating;P.bannerType=bannerType;
+    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
     P.russianShowPresentation=russianShowPresentation;

@@ -40,6 +40,7 @@ export default function inputs(L){
   const keyboardBody=content?.querySelector('.simple-keyboard');
   if(!keyboardBody || !keyboard?.listener?.send)return keyboard;
   panel.classList.add('pt-unified-input');
+  if(name==='torrserver_url' || title===nativeTitle('settings_server_link_one') || title===nativeTitle('extensions_set_url'))panel.classList.add('pt-watch-input');
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
   const label=title || nativeTitle('search_input') || translate('Введите текст');
   panel.setAttribute('aria-label',label);

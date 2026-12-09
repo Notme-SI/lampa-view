@@ -328,7 +328,7 @@ async function run(engine, browser, mode) {
   await expectColor(2);
   assert.equal(await page.evaluate(()=>Lampa.Storage.value('minimal_anime_catalogue')),'shikimori');
   assert.equal(await animeHero.locator('.pt-hero__title').textContent(),'Аниме из Shikimori');
-  assert.match(await animeHero.locator('.pt-hero__meta').textContent(),/Серия 12\/24 · Сезон 23/);
+  assert.match(await animeHero.locator('.pt-hero__meta').textContent(),/Сезон 23 · Серия 12\/24/);
   await page.evaluate(()=>Lampa.Activity.push({component:'category_full',url:'order=popularity',title:'Аниме',source:'minimal_shiki',page:1}));
   await page.waitForFunction(()=>Lampa.Activity.active().component==='category_full' && !document.body.classList.contains('pt-anime-home') && !document.body.style.getPropertyValue('--pt-scene-rgb') && !document.body.style.getPropertyValue('--pt-material-rgb') && !document.body.style.getPropertyValue('--pt-home-atmosphere'));
   assert.equal(await page.locator('.activity--active .pt-hero').count(),0);

@@ -5,10 +5,43 @@ export default function torrentSearch(L){
  if(!L.Select || !L.Select.show || !L.Activity)return;
  const show=L.Select.show;let timer;
  function active(){const value=L.Activity.active() || {};return value.component==='torrents'?value:null;}
+ function decorateInput(title){
+  const dialog=document.querySelector('.search-box');
+  if(!dialog || dialog.classList.contains('pt-watch-input'))return;
+  const content=document.createElement('div');content.className='pt-watch-input__content';
+  const heading=document.createElement('div');heading.className='settings-input__title';heading.textContent=title;
+  content.appendChild(heading);
+  while(dialog.firstChild)content.appendChild(dialog.firstChild);
+  dialog.appendChild(content);
+  dialog.classList.add('pt-watch-input');
+  dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label',title);
+  const field=content.querySelector('.simple-keyboard-input');
+  field?.setAttribute('aria-label',title);
+  function submitKey(event){
+   const cancel=event.key==='Escape';
+   const submit=event.key==='Enter' && field.tagName!=='TEXTAREA' && content.querySelector('.simple-keyboard-buttons__enter');
+   if(event.isComposing || (!cancel && !submit))return;
+   event.preventDefault();event.stopImmediatePropagation();
+   if(event.type==='keyup' && cancel)L.Controller.back();
+   else if(event.type==='keyup')submit.click();
+  }
+  field?.addEventListener('keydown',submitKey,true);
+  field?.addEventListener('keyup',submitKey,true);
+ }
  const normal=value=>String(value || '').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();
  L.Select.show=function(options){
   const page=active();
-  if(!page || !document.body.classList.contains('lampa_view') || options.title!==L.Lang.translate('filter_clarify'))return show.apply(this,arguments);
+  const online=document.querySelector('.activity--active .nova-plus-root');
+  if((!page && !online) || !document.body.classList.contains('lampa_view') || options.title!==L.Lang.translate('filter_clarify'))return show.apply(this,arguments);
+  const select=options.onSelect;
+  const onSelect=function(item,...args){
+   const title=item?.title;
+   const custom=title===L.Lang.translate('filter_set_name') || title===L.Lang.translate('global_search');
+   const result=select?.call(this,item,...args);
+   if(custom)decorateInput(title);
+   return result;
+  };
+  if(!page)return show.call(this,{...options,onSelect});
   const aliases=window.TorrentCatalogue && window.TorrentCatalogue.searchAliases?window.TorrentCatalogue.searchAliases(page):[];
   const movie=page.movie || {},release=movie.minimal_anime_release || {},names=[release.title,release.original,movie.name,movie.title,movie.original_name,movie.original_title,...aliases];
   const items=[],seen=new Set();let combinations=false;
@@ -22,7 +55,7 @@ export default function torrentSearch(L){
   });
   names.filter(value=>typeof value==='string' && value.trim()).forEach(query=>add({title:query,query,selected:normal(query)===normal(page.search)}));
   if(page.search && !seen.has(normal(page.search)))add({title:page.search,query:page.search,selected:true});
-  return show.call(this,{...options,items});
+  return show.call(this,{...options,items,onSelect});
  };
  function decorate(){
   timer=null;if(!active() || !document.body.classList.contains('lampa_view'))return;

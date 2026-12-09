@@ -55,9 +55,7 @@ async function verify(page,mobile){
    await page.waitForTimeout(350);
    const unpinned=await verify(page,mobile);
    const banner=page.locator('.activity--active .minimal-torrent-banner');
-   assert.equal(await banner.locator('.pt-watch-banner-rating').getAttribute('aria-label'),'8.1 · TMDB');
-   assert.equal(await banner.locator('[data-quality-level=title-release]').textContent(),'4K');
-   assert.match(await banner.locator('.pt-watch-banner-types').textContent(),/Сезон\s*1/);
+   assert.match(await banner.locator('[data-quality-level=title-release]').textContent(),/Сериал · Сезон 1 · 4K · 8.1 TMDB · 2025/);
    const info=page.locator('.activity--active .torrent-item .tc-info').first();
    if(mobile)await info.evaluate(button=>{
     const scroll=button.closest('.scroll'),box=scroll.getBoundingClientRect();

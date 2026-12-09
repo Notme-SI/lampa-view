@@ -13,7 +13,29 @@ export function bannerRating(card){
 
 export function bannerType(card){
  const serial=card.media_type!=='movie' && !!(card.name || card.first_air_date || card.media_type==='tv');
+ if(serial && /^(?:mini[ -]?series|limited series|мини[ -]?сериал)$/i.test(String(card.type || '').trim()))return t('Мини-сериал');
  if(isAnime(card))return t('Аниме');
  const animated=[...(card.genre_ids || []),...(card.genres || [])].some(genre=>Number(genre?.id || genre)===16);
  return t(animated?(serial?'Мультсериал':'Мультфильм'):(serial?'Сериал':'Фильм'));
+}
+
+export function bannerYear(card){
+ const year=String(card.release_date || card.first_air_date || '').slice(0,4);
+ return /^\d{4}$/.test(year) && Number(year)>0?year:'';
+}
+
+export function bannerDuration(card){
+ const minutes=Math.floor(Number(card.runtime));
+ if(card.media_type==='tv' || !Number.isFinite(minutes) || minutes<=0)return '';
+ return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+}
+
+export function joinBannerFields(fields){
+ return [...new Set(fields.map(part=>String(part || '').trim()).filter(Boolean))].join(' · ');
+}
+
+export function bannerLine(card,{season,detail,quality,countries}={}){
+ const rating=bannerRating(card);
+ return joinBannerFields([bannerType(card),season,detail,quality,
+  rating && rating.value+' '+rating.source,bannerYear(card),countries,bannerDuration(card)]);
 }

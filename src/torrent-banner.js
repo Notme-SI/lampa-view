@@ -1,7 +1,7 @@
 import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
-import {bannerRating,bannerType} from './watch-banner.js';
+import {bannerLine} from './watch-banner.js';
 import {cardReleaseQuality} from './online-quality.js';
 
 export function bannerCountries(card,language='ru',L){
@@ -17,7 +17,7 @@ export function bannerCountries(card,language='ru',L){
   if(L && L.Lang && L.Lang.translate){const key='country_'+code.toLowerCase(),value=L.Lang.translate(key);if(value && value!==key)return value;}
   const short=String(language).slice(0,2)==='ru'?({JP:lampaViewText("Япония"),US:lampaViewText("США"),GB:lampaViewText("Великобритания"),RU:lampaViewText("Россия"),KR:lampaViewText("Южная Корея"),CN:lampaViewText("Китай"),FR:lampaViewText("Франция"),CA:lampaViewText("Канада"),DE:lampaViewText("Германия")})[code]:'';
   return short || (regions && regions.of(code)) || name || code;
- }).filter(Boolean))].join(' | ');
+ }).filter(Boolean))].join(', ');
 }
 
 // Keep the native filters, release rows and playback handlers intact.
@@ -47,28 +47,17 @@ export default function torrentBanner(L,loadLogo){
   if(path){image.src=/^(https?:|data:image\/)/i.test(path)?path:L.Api.img(path,artworkSize(L,card.backdrop_path?'backdrop':'poster'));image.onerror=()=>image.remove();banner.appendChild(image);}
   const shade=document.createElement('div');shade.className='minimal-torrent-banner__shade';banner.appendChild(shade);
   const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
-  const year=String(card.release_date || card.first_air_date || '').slice(0,4),rating=bannerRating(card);
-  const countries=bannerCountries(card,L.Storage.get('language','ru'),L);
-  const badge=(container,value,className='')=>{
-   if(!value)return;
-   const node=document.createElement('span');node.className='pt-watch-badge '+className;node.textContent=value;container.appendChild(node);
-   return node;
-  };
-  const top=document.createElement('div');top.className='pt-watch-banner-types';
-  badge(top,bannerType(card));
   const season=Number(active.season || active.season_number);
-  if(season>0)badge(top,lampaViewText('Сезон {0}',[season]));
-  banner.appendChild(top);
-  const known=badge(banner,cardReleaseQuality(card),'pt-watch-banner-quality');
-  if(known)known.dataset.qualityLevel='title-release';
-  badge(meta,[/^\d{4}$/.test(year)?year:'',countries].filter(Boolean).join(' · '));
-  if(meta.childElementCount)banner.appendChild(meta);
-  if(rating){
-   const score=badge(banner,rating.value,'pt-watch-banner-rating');
-   score.setAttribute('aria-label',rating.value+' · '+rating.source);
-   const source=document.createElement('small');source.textContent=rating.source;score.appendChild(source);
-  }
-  const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';banner.appendChild(title);
+  const known=cardReleaseQuality(card);
+  meta.textContent=bannerLine(card,{
+   season:season>0?lampaViewText('Сезон {0}',[season]):'',
+   quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
+  });
+  if(known)meta.dataset.qualityLevel='title-release';
+  const text=document.createElement('div');text.className='pt-torrent-banner-copy';
+  const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
+  if(meta.textContent)text.appendChild(meta);
+  banner.appendChild(text);
   left.prepend(banner);
   if(loadLogo)loadLogo(card,path=>{
    if(!path || !banner.isConnected || left.querySelector('.minimal-torrent-banner')!==banner)return;

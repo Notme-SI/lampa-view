@@ -80,18 +80,17 @@ async function holiday(page,name){
      const poster=document.createElement('div');poster.className='card';poster.innerHTML='<span class="pt-quality">4K</span>';document.body.appendChild(poster);
      const material=n=>{const style=getComputedStyle(n);return [style.backgroundImage,style.backgroundColor,style.color,style.borderColor,style.fontWeight,style.backdropFilter];};
      const reference=material(poster.firstElementChild);poster.remove();
-     return {reference,badges:[...document.querySelectorAll('.nova-hero__quality,.nova-chip__badge,.nova-card__quality')]
+     return {reference,badges:[...document.querySelectorAll('.nova-chip__badge,.nova-card__quality')]
       .map(node=>({role:node.className,material:material(node)}))};
     });
-    assert.ok(quality.badges.length>=2);
+    assert.ok(quality.badges.length>=1);
     for(const {role,material} of quality.badges){
      const expected=[...quality.reference];
      if(role.includes('nova-card__quality'))expected[3]='rgba(128, 128, 128, 0.5)';
      assert.deepEqual(material,expected,role+' uses the matching dark quality material');
     }
-    const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.nova-hero'),a=node.getBoundingClientRect(),b=hero.getBoundingClientRect();return {top:a.top-b.top,left:a.left-b.left,hasType:!!node.closest('.pt-watch-banner-types')?.querySelector(':scope > .pt-watch-badge'),hasBadge:node.classList.contains('pt-watch-badge')};});
-    assert.ok(season.hasBadge&&season.hasType,'Season and type share the banner badge group');
-    assert.ok(season.top>=0&&season.top<40&&season.left>=0,'Season appears in the upper-left group');
+    const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.nova-hero'),meta=node.closest('.nova-hero__meta');return {below:meta?.getBoundingClientRect().top>=hero.querySelector('.nova-hero__title').getBoundingClientRect().bottom-1,hasType:!!node.closest('.pt-watch-banner-types')?.querySelector(':scope > .pt-watch-badge'),quality:!!meta?.querySelector('[data-quality-level=video]')};});
+    assert.ok(season.below&&season.hasType&&season.quality,'Season, type and quality share the metadata group under the title');
     for(const key of ['source','voice']){
      await page.evaluate(key=>jQuery('[data-nova-focus='+key+']').last().trigger('hover:enter'),key);await page.waitForSelector('.selectbox--open');await page.waitForTimeout(320);
      if(key==='voice')assert.equal(await page.locator('.selectbox__title').textContent(),'Дубляж');
