@@ -20,10 +20,12 @@ export default function catalogueScroll(L,enabled,preparePoster){
    onCreate(){
     const rows=!item.body && ['main','category'].includes(object?.component);
     if(!rows && !item.body?.classList.contains('mapping--grid'))return;
-    navigation=mount(L,item,enabled,visible,preparePoster,rows,(node,owner)=>grids.set(node,owner));
+    const fill=!rows && (object.component==='category_full' || object.minimal_browse_kind);
+    navigation=mount(L,item,enabled,visible,preparePoster,rows,fill,(node,owner)=>grids.set(node,owner));
     if(navigation){grids.set(item.scroll.render(true),navigation);grids.set(item.render(true),navigation);}
    },
    onAppend(card){navigation?.append(card);},
+   onBuild(){navigation?.schedule();},
    onController(controller){
     if(!navigation)return;
     for(const direction of ['left','right','up','down']){
@@ -41,7 +43,7 @@ export default function catalogueScroll(L,enabled,preparePoster){
  };
 }
 
-function mount(L,item,enabled,visible,preparePoster,rows,trackVisibility){
+function mount(L,item,enabled,visible,preparePoster,rows,fill,trackVisibility){
  const scroll=item.scroll,node=scroll.render(true),body=scroll.body(true),content=body?.parentElement;
  if(!node?.classList.contains('scroll') || node.classList.contains('scroll--horizontal') ||
     !body?.matches('.scroll__body') || body.parentElement?.parentElement!==node)return;
@@ -49,7 +51,8 @@ function mount(L,item,enabled,visible,preparePoster,rows,trackVisibility){
  const original=Object.fromEntries(methods.map(key=>[key,scroll[key]]));
  let frame=0,manualFocus=false,requested=false,pausedAt=null,paused=false,idleTimer;
  let originalEnd,notifyEnd,returnFocus=false,returnFrame=0,revealFrame=0,revealTarget;
- let layerUpdatePending=false;
+ let layerUpdatePending=false,fillPages=0,fillToken=0,fillingPage=0;
+ const prefillLimit=4;
  const motion=scrollMotion(()=>node.scrollTop,value=>{node.scrollTop=value;},document.body.classList.contains('pt-tv')?190:160);
  const active=()=>enabled() && node.classList.contains('pt-browser-catalogue');
  const native=(key,args)=>original[key]?.apply(scroll,args);
@@ -141,6 +144,37 @@ function mount(L,item,enabled,visible,preparePoster,rows,trackVisibility){
   if(!paused && element.matches('.layer--visible'))observer?.observe(element);
  }
 
+ function fillViewport(){
+  if(!fill || fillPages>=prefillLimit || paused || item.next_wait || !item.items?.length ||
+     item.object.page>=item.total_pages || item.loaded?.length || node.scrollTop>1)return;
+  const last=unwrap(item.items.at(-1)?.render(true));
+  if(!last?.isConnected || !last.offsetHeight || last.getBoundingClientRect().top>=node.getBoundingClientRect().bottom)return;
+  const token=fillToken,object=item.object;
+  const key=card=>card?.id!=null?(card.media_type || (card.name?'tv':'movie'))+':'+card.id:null;
+  const seen=new Set(item.items.map(row=>key(row.data)).filter(Boolean));
+  fillPages++;item.next_wait=true;object.page++;
+  fillingPage=object.page;
+  function reject(){
+   if(token!==fillToken || item.destroyed)return;
+   fillingPage=0;item.next_wait=false;object.page--;fillPages=prefillLimit;
+  }
+  item.emit('next',data=>{
+   if(token!==fillToken || item.destroyed)return;
+   fillingPage=0;item.next_wait=false;
+   const page=Array.isArray(data?.results)?data.results:[];
+   const accepted=page.filter(card=>{
+    const identity=key(card);
+    if(!identity)return true;
+    if(seen.has(identity))return false;
+    seen.add(identity);return true;
+   });
+   const batch=Math.max(1,item.limit_view || 20);
+   for(let index=0;index<accepted.length;index+=batch)item.loaded.push(accepted.slice(index,index+batch));
+   if(!page.length && !(Number(data?.total_pages)>object.page))fillPages=prefillLimit;
+   schedule();
+  },reject);
+ }
+
  function schedule(requestPage=false){
   requested ||= requestPage;
   if(!frame && !paused)frame=requestAnimationFrame(flush);
@@ -166,6 +200,7 @@ function mount(L,item,enabled,visible,preparePoster,rows,trackVisibility){
   node.dispatchEvent(new Event('minimal:viewport-scroll'));
   // Lampac/Lampa can deliver the next page as several native batches.
   if(item.loaded?.length && item.loaded.length<queued)schedule();
+  else fillViewport();
  }
 
  // Grid children follow row order, so seek the first nearby row without
@@ -382,12 +417,18 @@ function mount(L,item,enabled,visible,preparePoster,rows,trackVisibility){
   motion.stop();
   returnFocus=Boolean(unwrap(item.last)?.classList.contains('focus'));
   pausedAt=active()?node.scrollTop:pausedAt;paused=true;requested=false;observer?.disconnect();
+  if(fillingPage){
+   fillToken++;fillPages--;
+   if(item.object.page===fillingPage)item.object.page--;
+   fillingPage=0;item.next_wait=false;
+  }
   if(frame){cancelAnimationFrame(frame);frame=0;}
   if(visibilityFrame){cancelAnimationFrame(visibilityFrame);visibilityFrame=0;}
   visibleQueue.clear();
   clearTimeout(idleTimer);settle();
   if(active())pausedAt=node.scrollTop;
  },destroy(){
+  fillToken++;
   cancelReveal();
   motion.stop();
   if(returnFrame)cancelAnimationFrame(returnFrame);

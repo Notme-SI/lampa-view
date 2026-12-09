@@ -18,8 +18,10 @@ import {mobileGridFit} from './poster-size.js';
 export default function quality(L,$,preparePoster){
   const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node)),badges=badgeLayout(status);
   const cache=new Map(),pending=new Map(),queue=[],tracked=new Map(),nodes=new WeakMap(),visible=new Set(),deferred=new Set(),releases=new Map(),overflow=new Set(),retries=new Set(),remembered=new WeakSet();let running=0,timer,saveTimer,generation=0,painted=new WeakMap();
-  const historyNodes=new WeakSet(),historyCards=new Map(),grades=historyQuality(L,key=>{
-    for(const [node,card] of historyCards)if(card.key===key && activeCard(node))schedule(card.item);
+  const cardIdentities=new WeakMap(),historyNodes=new WeakSet(),historyCards=new Map(),grades=historyQuality(L,key=>{
+    for(const [node,item] of tracked){
+      if(cardIdentities.get(node)===key && activeCard(node))schedule(item);
+    }
   });
   function savedCard(node){
     if(historyNodes.has(node))return true;
@@ -213,11 +215,13 @@ export default function quality(L,$,preparePoster){
     if(!hydrating.has(node) && (info.incomplete(data) || node.matches('.focus,.hover,.pt-card-pointer'))){hydrating.add(node);info.fetch(data,result=>{if(result && node.isConnected)schedule(item);},()=>node.isConnected);}
     const history=Boolean(savedCard(node)),identity=historyQualityKey(data,tv);
     node.classList.toggle('pt-saved-quality',history);
+    cardIdentities.set(node,identity);
     if(history)historyCards.set(node,{key:identity,item});
     const native=metadataQuality(data);
     const confirmed=native || label(node.querySelector('.card__quality')?.textContent);
-    if(confirmed){if(!history)grades.set(identity,confirmed,true);paint(node,confirmed,identity);return;}
-    const canonical=history?grades.get(identity):grades.getExact(identity);
+    if(confirmed && !history)grades.set(identity,confirmed,true);
+    const canonical=grades.get(identity);
+    if(confirmed && !canonical?.q){paint(node,confirmed,identity);return;}
     if(canonical?.q){paint(node,canonical.q,canonical.exact?identity:'');return;}
     const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+identity:identity?'release:'+identity:qualityCacheKey(data,tv);
     if(history){

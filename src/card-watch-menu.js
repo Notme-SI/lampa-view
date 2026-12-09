@@ -26,25 +26,62 @@ export function releasedEpisodes(series,season,details,timetable=[]){
  return [...table].filter(([,released])=>released).map(([episode])=>episode).sort((a,b)=>a-b);
 }
 
-export function filterLampacCardOption(L,enabled){
- if(!L.Listener?.send)return;
- const send=L.Listener.send;
- L.Listener.send=function(topic,event){
-  const result=send.apply(this,arguments);
-  if(topic==='full' && event?.type==='options' && Array.isArray(event.options) && enabled()){
-   for(let index=event.options.length-1;index>=0;index--){
-    if(/^lampac$/i.test(String(event.options[index]?.title || '').trim()))event.options.splice(index,1);
-   }
+function replaceLampacOption(L,items){
+ const title=t('Онлайн');
+ const lampac=item=>/^lampac$/i.test(String(item?.title || '').trim()) && typeof item.onSelect==='function';
+ const nativeTitle=L.Lang?.translate?.('title_online');
+ let hasOnline=items.some(item=>[title,nativeTitle,'Онлайн','Online'].includes(item?.title) && typeof item?.onSelect==='function');
+ for(let index=0;index<items.length;index++){
+  const item=items[index];
+  if(!lampac(item) && !/^lampac$/i.test(String(item?.title || '').trim()))continue;
+  if(!hasOnline && lampac(item)){items[index]={...item,title,subtitle:undefined};hasOnline=true;}
+  else items.splice(index--,1);
+ }
+}
+
+export function installCardWatchMenu(L,enabled){
+ if(L.Listener?.send){
+  const send=L.Listener.send;
+  L.Listener.send=function(topic,event){
+   const result=send.apply(this,arguments);
+   if(topic==='full' && event?.type==='options' && Array.isArray(event.options) && enabled())replaceLampacOption(L,event.options);
+   return result;
+  };
+ }
+ if(!L.Select?.show)return;
+ let activePoster;
+ document.addEventListener('hover:long',event=>{
+  const poster=event.target?.closest?.('.card');
+  if(!poster || !enabled())return;
+  activePoster=poster;
+  queueMicrotask(()=>{if(activePoster===poster)activePoster=null;});
+ },true);
+ const show=L.Select.show;
+ L.Select.show=function(options,...args){
+  const poster=activePoster;
+  const items=options?.items;
+  if(!poster?.card_data || !enabled() || options.title!==L.Lang?.translate?.('title_action') ||
+     !Array.isArray(items) || !items.some(item=>item?.where==='book' || item?.type==='book')){
+   return show.call(this,options,...args);
   }
-  return result;
+  activePoster=null;
+  const actions=items.slice();
+  replaceLampacOption(L,actions);
+  const mark=manualWatchOption(L,poster.card_data,options.onBack);
+  if(mark){
+   const bookmark=actions.findIndex(item=>item?.where==='book' || item?.type==='book');
+   const position=bookmark>0 && actions[bookmark-1]?.separator?bookmark-1:bookmark;
+   actions.splice(position,0,mark);
+  }
+  return show.call(this,{...options,items:actions},...args);
  };
 }
 
-export function manualWatchOption(L,card){
+export function manualWatchOption(L,card,back){
  const online=window.LampaView?.online;
  if(!online?.setManualWatch || !L.Timeline?.update || !card?.id)return null;
  const series=card.media_type!=='movie' && Boolean(card.name || card.original_name || card.media_type==='tv');
- const restore=()=>L.Controller.toggle('content');
+ const restore=()=>typeof back==='function'?back():L.Controller.toggle('content');
  if(!series){
   const marked=online.manualWatch(card,0,0);
   return {title:t(marked?'Снять отметку о просмотре фильма':'Отметить фильм просмотренным'),

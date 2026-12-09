@@ -1,5 +1,34 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),esbuild=require('esbuild');
-const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/online-sources.js')],bundle:true,write:false,format:'cjs'}).outputFiles[0].text,moduleValue={exports:{}};new Function('module','exports',code)(moduleValue,moduleValue.exports);const {default:install,sourceLanguage,filterSources}=moduleValue.exports;
+const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/online-sources.js')],bundle:true,write:false,format:'cjs'}).outputFiles[0].text,moduleValue={exports:{}};new Function('module','exports',code)(moduleValue,moduleValue.exports);const {default:install,sourceLanguage,filterSources,readySource}=moduleValue.exports;
+test('incremental discovery starts a ready source in the native callback and preserves explicit and saved choices',()=>{
+ const rows=['fast','saved','empty'].map(name=>({name,balanser:name,url:'/lite/'+name,show:name==='fast'}));
+ const first={online:rows.slice(0,1),pending:['saved','empty'],head:false,ready:false};
+ assert.equal(readySource(first,'',()=>false),'fast');
+ assert.equal(readySource(first,'saved',()=>false),'');
+ assert.equal(readySource({...first,online:rows},'saved',()=>false),'fast');
+ assert.equal(readySource({...first,online:[...rows.slice(0,1),{...rows[1],show:true}]},'saved',()=>false),'saved');
+ assert.equal(readySource(first,'',()=>true),'');
+ let delivered,active,started;
+ const owner={nova_host_hooked:true,lifeSource(){}};
+ active={activity:{component:owner},movie:{id:438631}};
+ function Request(){this.silent=(url,callback)=>{delivered=callback;};}
+ const L={Reguest:Request,Activity:{active:()=>active},Storage:{get:(key,fallback)=>fallback,set(){}}};
+ install(L);
+ const request=new L.Reguest();
+ let elapsed,readyAt;
+ request.silent('https://lampac.rest/lifeevents',function(response){elapsed=performance.now()-readyAt;started=active.lampac_auto_select;assert.equal(response.head,false);});
+ readyAt=performance.now();
+ delivered(first);
+ assert.ok(elapsed<=300);
+ console.log('Ready row to native callback:',elapsed.toFixed(2),'ms');
+ assert.equal(started,'fast');
+ assert.equal(active.lampac_auto_select,undefined);
+ active.lampac_custom_select='empty';
+ delivered(first);
+ assert.equal(started,undefined);
+ assert.equal(active.lampac_custom_select,'empty');
+});
+
 test('source languages use explicit metadata, known language hints and a group for unknown sources',()=>{
  for(const [row,lang] of [[{balanser:'kodik',name:'Kodik'},'ru'],[{name:'MovPI (ENG)',balanser:'movpi'},'en'],[{name:'UAFilm (Украинский)',balanser:'uafilm'},'uk'],[{name:'Unknown',balanser:'new-source'},'other'],[{name:'New',balanser:'new-source',voice_lang:'fr'},'fr']])assert.equal(sourceLanguage(row),lang);
  for(const row of [{name:'New',lang:'en-US'},{name:'New',voice_lang:'eng'},{name:'VidSrc.cc',balanser:'vidsrc.cc'}])assert.equal(sourceLanguage(row),'en');

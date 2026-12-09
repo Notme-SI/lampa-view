@@ -1,7 +1,17 @@
 import {text as t} from './i18n.js';
 
 export default function headerVoice(L,icon,enabled){
- let button;
+ let button,region,hideTimer;
+ const status=(message,temporary=false)=>{
+  if(!region){
+   region=document.createElement('div');region.className='pt-voice-status';
+   region.setAttribute('role','status');region.setAttribute('aria-atomic','true');
+   document.body.appendChild(region);
+  }
+  clearTimeout(hideTimer);
+  if(region.textContent!==message)region.textContent=message;
+  if(temporary)hideTimer=setTimeout(()=>status(''),4500);
+ };
 
  function capability(){
   if(L.Platform.is('electron') || L.Platform.is('orsay') || L.Platform.is('apple_tv'))return;
@@ -26,12 +36,12 @@ export default function headerVoice(L,icon,enabled){
    if(reopening)return;
    live=false;
    root.removeEventListener('keydown',backKey,true);
-   stop?.();
+   stop?.();status('');
    L.Controller.toggle('head');
   };
   L.Search.open({onBack});
   root.addEventListener('keydown',backKey,true);
-  const tell=(key,fallback)=>L.Noty.show(L.Lang.translate(key) || t(fallback));
+  const tell=(key,fallback,temporary=true)=>status(L.Lang.translate(key) || t(fallback),temporary);
   if(!route){tell('keyboard_nomic','Нет доступа к микрофону');return;}
 
   function submit(value){
@@ -49,18 +59,12 @@ export default function headerVoice(L,icon,enabled){
 
   if(route.android){
    const previous=window.voiceResult;
-   const receive=value=>{stop();submit(value);};
+   const receive=value=>{stop();status('');submit(value);};
    stop=()=>{if(window.voiceResult===receive)window.voiceResult=previous;};
    window.voiceResult=receive;
-   try{L.Android.voiceStart();}catch(error){stop();tell('keyboard_nomic','Нет доступа к микрофону');}
+   try{tell('keyboard_listen','Говорите',false);L.Android.voiceStart();}catch(error){stop();tell('keyboard_nomic','Нет доступа к микрофону');}
    return;
   }
-  const native=root.querySelector('.simple-keyboard-mic');
-  if(native && !document.body.classList.contains('pt-mobile')){
-   window.jQuery(native).trigger('hover:enter');
-   return;
-  }
-
   // Vendor on-screen keys ignore presses immediately after mounting. Start the
   // same browser API synchronously so the original click/OK remains the gesture.
   try{
@@ -68,12 +72,16 @@ export default function headerVoice(L,icon,enabled){
    recognition.lang=document.documentElement.lang || navigator.language;
    recognition.interimResults=false;
    recognition.continuous=false;
-   recognition.addEventListener('start',()=>{if(live)tell('keyboard_listen','Говорите');});
-   recognition.addEventListener('result',event=>submit(event.results[event.resultIndex]?.[0]?.transcript));
+   let listening=false;
+   const finish=()=>{if(listening){listening=false;status('');}};
+   recognition.addEventListener('start',()=>{if(live){listening=true;tell('keyboard_listen','Говорите',false);}});
+   recognition.addEventListener('result',event=>{finish();submit(event.results[event.resultIndex]?.[0]?.transcript);});
+   recognition.addEventListener('end',finish);
    recognition.addEventListener('error',event=>{
+    finish();
     if(!live || event.error==='aborted')return;
     if(['not-allowed','service-not-allowed','audio-capture'].includes(event.error))tell('keyboard_nomic','Нет доступа к микрофону');
-    else L.Noty.show(t('Голосовой поиск недоступен. Введите запрос вручную.'));
+    else status(t('Голосовой поиск недоступен. Введите запрос вручную.'),true);
    });
    stop=()=>{try{recognition.abort();}catch{}};
    recognition.start();

@@ -4,10 +4,9 @@ const filterIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const animeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="m8 3 4 3 4-3m-7 9h6"/></svg>';
 
 export default function headerCatalogue(L){
- const button=document.createElement('button'),label=document.createElement('span'),count=document.createElement('span');
+ const button=document.createElement('button'),count=document.createElement('span');
  button.type='button';
  button.className='pt-head-catalogue selector';
- label.className='pt-head-catalogue-label';
  count.className='pt-head-catalogue-count';
  count.setAttribute('aria-hidden','true');
  let current;
@@ -28,10 +27,8 @@ export default function headerCatalogue(L){
   if(!button.firstElementChild || button.dataset.mode!==(action.anime?'anime':'filters')){
    button.dataset.mode=action.anime?'anime':'filters';
    button.innerHTML=action.anime?animeIcon:filterIcon;
-   button.appendChild(label);
    button.appendChild(count);
   }
-  label.textContent=title;
   count.textContent=action.count || '';
   count.hidden=!action.count;
   button.setAttribute('aria-label',action.count?title+' ('+action.count+')':title);

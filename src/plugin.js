@@ -38,7 +38,7 @@ import collections from './collections.js';
 import catalogueBrowser from './catalogue-browser.js';
 import headerCatalogue from './header-catalogue.js';
 import {chooseAnimeCatalogue} from './anime-tabs.js';
-import {filterLampacCardOption} from './card-watch-menu.js';
+import {installCardWatchMenu} from './card-watch-menu.js';
 import welcomeTheme from './welcome-theme.js';
 import projectBrowser from './project-browser.js';
 import branding from './branding.js';
@@ -771,8 +771,21 @@ if (!ROOT.LampaView) {
     P.officialEpisodePreview=officialEpisodePreview;
     P.russianShowPresentation=russianShowPresentation;
     installI18n(L,P);
+    const notice=L.Noty?.render?.();
+    const noticeNode=notice?.nodeType?notice:notice?.[0];
+    const noticeText=noticeNode?.querySelector('.noty__text');
+    noticeText?.setAttribute('role','status');
+    noticeText?.setAttribute('aria-atomic','true');
+    const viewport=window.visualViewport;
+    function noticeInsets(){
+      const inset=viewport?.scale===1?Math.max(0,innerHeight-viewport.offsetTop-viewport.height):0;
+      document.body.style.setProperty('--pt-notice-inset',Math.round(inset)+'px');
+    }
+    viewport?.addEventListener('resize',noticeInsets);
+    viewport?.addEventListener('scroll',noticeInsets);
+    noticeInsets();
     welcomeTheme(L);
-    filterLampacCardOption(L,()=>yes('lampa_view_enabled'));
+    installCardWatchMenu(L,()=>yes('lampa_view_enabled'));
     P.aniNet=aniNet(L);
     favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);

@@ -17,6 +17,17 @@ export function filterSources(value,off){
  if(value && Array.isArray(value.online))return {...value,online:value.online.filter(keep),...(Array.isArray(value.pending)?{pending:value.pending.filter(keep)}:{})};
  return value;
 }
+export function readySource(value,preferred,disabled){
+ if(!Array.isArray(value?.online))return '';
+ const key=row=>String(row?.balanser || row?.source || row?.name?.split(' ')[0] || '').trim().toLowerCase();
+ const rows=value.online.filter(row=>row?.url && !disabled(row));
+ const current=rows.find(row=>key(row)===preferred);
+ if(current?.show===true)return preferred;
+ const pending=Array.isArray(value.pending)?value.pending.some(row=>sourceKey(row)===preferred):!value.ready;
+ if(preferred && !current && pending)return '';
+ return key(rows.find(row=>row.show===true));
+}
+
 export default function onlineSources(L){
  const OFF='alc_auto_src_off',KNOWN='minimal_online_sources_v1';let revision=0,loading=false,waiters=[],until=0,lastVisible;
  const discoveries=new WeakMap();
@@ -65,13 +76,30 @@ export default function onlineSources(L){
  // Only discovery responses are filtered. Individual playback requests are untouched.
  if(L.Reguest && !L.Reguest.lampaViewSources){const Native=L.Reguest;
   function Request(...args){const request=new Native(...args);for(const method of ['silent','native']){const send=request[method];if(typeof send!=='function')continue;request[method]=function(url,ok,...rest){
-    let discovery=false;try{discovery=/\/(?:lite\/events|lifeevents)\/?$/.test(new URL(String(url),typeof location==='undefined'?undefined:location.href).pathname);}catch(error){}
+    let target;try{target=new URL(String(url),typeof location==='undefined'?undefined:location.href);}catch(error){}
+    const path=target?.pathname || '';
+    const discovery=/\/(?:lite\/events|lifeevents)\/?$/.test(path),incremental=/\/lifeevents\/?$/.test(path);
     if(!discovery || typeof ok!=='function')return send.call(this,url,ok,...rest);
-    const owner=L.Activity?.active?.()?.activity?.component;
+    const opened=L.Activity?.active?.();
     return send.call(this,url,function(value,...extra){
+     const activity=L.Activity?.active?.(),owner=activity?.activity?.component;
      remember(value);
      if(!request.lampaViewInventory)discover(owner,value);
-     return ok.call(this,request.lampaViewInventory?value:filterSources(value,off()),...extra);
+     const response=request.lampaViewInventory?value:filterSources(value,off());
+     // The native life callback chooses and starts playback synchronously
+     // from its own source table. Keep its discovery loop running unchanged.
+     if(!incremental || !owner?.nova_host_hooked || typeof owner.lifeSource!=='function' ||
+        opened?.component==='lampac' && opened!==activity || !L.Storage.get('nova_plus_enabled',true) ||
+        owner.lampaViewSource || activity.lampac_custom_select || activity.lampac_auto_select)return ok.call(this,response,...extra);
+     const movie=(activity.movie || activity.card),id=movie?.id;
+     const routed=target.searchParams.get('id');
+     if(routed && String(id)!==routed)return ok.call(this,response,...extra);
+     const preferred=sourceKey((L.Storage.get('online_last_balanser',{}) || {})[id]);
+     const pick=readySource(response,preferred,disabled);
+     if(!pick)return ok.call(this,response,...extra);
+     activity.lampac_auto_select=pick;
+     try{return ok.call(this,response,...extra);}
+     finally{if(activity.lampac_auto_select===pick)delete activity.lampac_auto_select;}
     },...rest);
    };}return request;}
   Object.setPrototypeOf(Request,Native);Request.prototype=Native.prototype;Request.lampaViewSources=true;L.Reguest=Request;

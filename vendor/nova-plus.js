@@ -1786,7 +1786,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return 2;
   }
 
-  function nextSource() {
+  function nextSource(readyOnly) {
     var list = sourceList();
     var pool = [];
 
@@ -1796,7 +1796,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if (!key || item.selected) continue;
       if (hop.tried[key]) continue;
       var rank = sourceRank(item);
-      if (rank >= 3) continue;
+      if (rank >= 3 || readyOnly && rank !== 0) continue;
       pool.push({
         item: item,
         rank: rank,
@@ -1810,6 +1810,19 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
 
     return pool.length ? pool[0].item : null;
+  }
+
+  function switchReady(owner) {
+    if(!owner || !autoSwitchOn() || owner.lampaViewManualNavigation || owner.lampaViewManualSource || ui_open==='source')return false;
+    var status=owner.lampaViewAvailability,failed=owner.lampaViewAvailabilitySource;
+    if((status!=='empty' && status!=='error') || !failed || failed!==currentSourceKey())return false;
+    hopReset();
+    hop.tried[failed]=true;
+    var next=nextSource(true);
+    if(!next)return false;
+    hopStop();
+    chooseSource(next,true);
+    return true;
   }
 
   function hopReset() {
@@ -1987,7 +2000,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if (/4k|uhd/i.test(body)) best = '4K';
       if (best) rememberQuality(key, best);
       if (movie) probeSave(qualityScope(), key, 'ok', found);
-      return probeMark(key, 'ok');
+      probeMark(key, 'ok');
+      switchReady(componentNow());
+      return;
     }
 
     if (movie) probeSave(qualityScope(), key, 'empty', 0);
@@ -3199,6 +3214,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if(responseGeneration===availabilityGeneration){
           comp.lampaViewAvailability=availability.state;comp.lampaViewAvailabilitySource=responseSource;
           if (movie && componentNow() === comp && responseSource && availability.state !== 'unknown' && (!comp.lampaViewManualNavigation || availability.state==='ok')) probeSave(qualityScope(), responseSource, availability.state, availability.count);
+          if(availability.state==='empty')setTimeout(function(){if(comp===componentNow() && responseGeneration===availabilityGeneration)switchReady(comp);},0);
         }
         return result;
       };
@@ -3220,9 +3236,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       comp.doesNotAnswer=function(){
         var failedSource=requestSource || currentSourceKey();
         var result=noAnswer.apply(comp,arguments);
-        if((comp.lampaViewManualSource || comp.lampaViewManualNavigation) && typeof comp.render==='function')hostTimerStop({node:$(comp.render())});
+        if(typeof comp.render==='function')hostTimerStop({node:$(comp.render())});
         comp.lampaViewAvailability='error';comp.lampaViewAvailabilitySource=failedSource;
         if(movie && componentNow()===comp && failedSource && !comp.lampaViewManualNavigation)probeSave(qualityScope(),failedSource,'error',0);
+        var generation=availabilityGeneration;
+        setTimeout(function(){if(comp===componentNow() && generation===availabilityGeneration)switchReady(comp);},0);
         return result;
       };
     }
@@ -5532,7 +5550,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       try { Lampa.Activity.replace(); } catch (e) {}
     });
 
-    if (auto) {
+    if (auto && nextSource(true) && owner && /^(empty|error)$/.test(owner.lampaViewAvailability)) {
+      setTimeout(function(){if(owner===componentNow())switchReady(owner);},0);
+    } else if (auto) {
       var tic = 6;
       var slot = note.find('.nova-note__text');
       var name = splitSourceName(next.title).name || next.title;

@@ -1100,6 +1100,37 @@ test('background availability follows matching release folders and checks provid
  }finally{if(s)s.close();n.close();}
 });
 
+test('confirmed source failure reaches a ready reserve once, within 500 ms, and respects a manual source',async()=>{
+ const n=await native({built:true}),{L,w}=n;
+ let view;
+ try{
+  const time=[],make=()=>({request(){},parse(){},doesNotAnswer(){},changeBalanser(){}});
+  const owner=make();
+  view=screen(n,{id:8088,serial:false,component:owner});
+  const responses=[{title:'Test',source:'test',selected:true},{title:'Other',source:'other',ghost:false}];
+  L.Storage.set('nova_probe',{'tmdb:movie:8088':{time:Date.now(),list:{other:{s:'ok',c:1,t:Date.now()}}}});
+  view.filter.set('sort',responses);
+  view.filter.onSelect=(type,item)=>{
+   time.push([item.source,w.performance.now()]);
+   view.filter.set('sort',responses.map(row=>({...row,selected:row.source===item.source})));
+   owner.request('https://online.example.test/lite/'+item.source+'?id=8088');
+  };
+  L.Component.add('online_ready_8088',function(){return owner;});L.Component.create({component:'online_ready_8088',movie:view.movie});
+  await until(()=>view.root.find('[data-nova-focus=source]').length,'ready reserve in the toolbar');
+  owner.request('https://online.example.test/lite/test?id=8088');
+  const failed=w.performance.now();
+  owner.doesNotAnswer();
+  await until(()=>time.length,'ready reserve selected',500);
+  assert.equal(time[0][0],'other');assert.ok(time[0][1]-failed<=500);
+  console.log('Confirmed failure to ready reserve:',Math.round(time[0][1]-failed),'ms');
+  owner.lampaViewManualSource=true;
+  owner.doesNotAnswer();
+  await wait(550);
+  assert.equal(time.length,1);
+  assert.deepEqual(n.errors,[]);
+ }finally{if(view)view.close();n.close();}
+});
+
 test('source menu leaves the last playback source and native playback saving untouched, ignoring legacy manual preferences',async()=>{
  const n=await native({built:true}),{L}=n;let s;try{
   L.Storage.set('online_last_balanser',{'1703':'watched'});L.Storage.set('lampa_view_source_choice',{'file_view|last':'old-manual'});

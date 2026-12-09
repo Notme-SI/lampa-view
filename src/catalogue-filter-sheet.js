@@ -26,6 +26,10 @@ export default function filterSheet(L,state,fields,normalize){
    label.textContent=field.title;value.className='minimal-catalogue-filter-value';
    const row=button('','minimal-catalogue-filter-field',()=>choose(field.key));
    row.appendChild(label);row.appendChild(value);
+   const chevron=document.createElement('span');
+   chevron.className='minimal-catalogue-filter-chevron';
+   chevron.setAttribute('aria-hidden','true');
+   row.appendChild(chevron);
    row.setAttribute('aria-haspopup','listbox');
    rows.set(field.key,{row,value});form.appendChild(row);
   }

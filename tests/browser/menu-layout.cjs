@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE),{setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixtures/online-browser.cjs');
-(async()=>{const browser=await chromium.launch({headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});try{
  for(const mode of ['desktop','tv','mobile']){
   const r=await setup(browser,{viewport:mode==='mobile'?{width:393,height:852}:{width:1280,height:720},mode},{beforePlugin:page=>page.evaluate(async()=>{await Lampa.Cache.openDatabase();Lampa.Params.init();Lampa.Menu.ready();Lampa.Notice.init();Lampa.Search.init();
    const list=document.querySelector('.menu__list');
@@ -9,10 +9,15 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   const dock=await measure();assert.ok(dock.panel.width<90);assert.equal(dock.content.left,0);assert.equal(await page.locator('.head .head__menu-icon').isVisible(),false);
   await page.locator('.wrap__left').hover();await page.waitForTimeout(300);
   const expanded=await measure();assert.ok(expanded.panel.width>dock.panel.width*2);
-  for(const key of mode==='tv'?['left','top']:['left','top','height'])assert.ok(Math.abs(expanded.panel[key]-dock.panel[key])<1,'Dock stays anchored');
-  if(mode==='mobile')assert.equal(expanded.radius,await page.locator('.settings__content').evaluate(n=>getComputedStyle(n).borderRadius),'Expanded phone menu mirrors Settings');else assert.equal(expanded.radius,dock.radius);
-  if(mode==='tv')assert.ok(expanded.item.height>=44 && expanded.item.height>dock.item.height,'The opened TV menu uses full-size rows');else assert.equal(expanded.item.height,dock.item.height);
-  assert.equal(expanded.icon,dock.icon);assert.deepEqual(expanded.content,dock.content);
+  for(const key of ['left','top'])assert.ok(Math.abs(expanded.panel[key]-dock.panel[key])<1,'Dock stays anchored');
+  const settings=await page.locator('.settings__content').evaluate(node=>{
+   const style=getComputedStyle(node);
+   return {width:node.getBoundingClientRect().width,radius:style.borderRadius};
+  });
+  assert.ok(Math.abs(expanded.panel.width-settings.width)<2,'Expanded dock matches Settings width');
+  assert.equal(expanded.radius,settings.radius,'Expanded dock matches Settings radius');
+  assert.ok(expanded.item.height>=44,'Expanded dock rows remain reachable');
+  assert.deepEqual(expanded.content,dock.content);
   await page.mouse.move(1,1);await page.waitForTimeout(300);
   if(mode==='mobile'){
    await page.locator('.navigation-bar [data-action=menu]').click();await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>Lampa.Controller.enabled().name),'menu');

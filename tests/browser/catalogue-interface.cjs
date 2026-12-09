@@ -191,11 +191,15 @@ async function exercise(browser,name,theme,device){
   if(mobile){
    await tap(page,page.locator('.pt-head-mic'),name);
    await page.waitForFunction(()=>window.qaSpeech);
+   const voice=page.getByRole('status').filter({hasText:/говорите/i});
+   await voice.waitFor({state:'visible'});
+   assert.equal(await voice.evaluate(node=>getComputedStyle(node).pointerEvents),'none');
    await page.evaluate(()=>{
     const event=new Event('result');event.results=[[{transcript:'Dune'}]];event.resultIndex=0;
     qaSpeech.dispatchEvent(event);
    });
    assert.equal(await page.locator('.main-search input.simple-keyboard-input').inputValue(),'Dune');
+   assert.equal(await page.locator('.pt-voice-status').textContent(),'');
    await page.evaluate(()=>{
     const event=new Event('error');event.error='not-allowed';qaSpeech.dispatchEvent(event);
    });

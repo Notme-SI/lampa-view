@@ -36,7 +36,7 @@ const anime={id:87,media_type:'tv',source:'cub',name:'Изгнанный чит�
  first_air_date:'2026-10-07',genre_ids:[16],minimal_anime:true};
 const history={source:'minimal_continue',regular:'minimal:continue',anime:'minimal:anime-history'};
 
-test('only the two history rows pick up catalogue evidence, including catalogue loaded after history',async()=>{
+test('catalogue and history rows share exact quality evidence even when data arrives after rendering',async()=>{
  const f=fixture();
  try{
   const progress={last:{season:1,episode:5},episodes:[{season:1,episode:5}]};
@@ -48,7 +48,7 @@ test('only the two history rows pick up catalogue evidence, including catalogue 
   const catalogue=f.row([{...film,quality:'WEB-DL'},{...serial,quality:'WEBRip'},{...anime,quality:'WEB-DL'}],'watch','cub');
   await wait(230);
   assert.deepEqual(catalogue(),['WEB-DL','WEBRip','WEB-DL']);assert.deepEqual(a(),['WEB-DL']);assert.deepEqual(h(),['WEB-DL','WEBRip']);
-  assert.deepEqual(favorites(),['','','']);assert.deepEqual(other(),['']);
+  assert.deepEqual(favorites(),['WEB-DL','WEBRip','WEB-DL']);assert.deepEqual(other(),['WEB-DL']);
   assert.deepEqual(watched.watch_history,{last:{season:1,episode:5},episodes:[{season:1,episode:5}]});
   assert.deepEqual(f.storage.favorite,{book:[{id:51}],history:[{id:51}]});
   const later=f.row([anime],history.anime,history.source);await wait(150);assert.deepEqual(later(),['WEB-DL']);
