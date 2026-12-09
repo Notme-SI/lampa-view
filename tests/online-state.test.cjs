@@ -641,7 +641,7 @@ test('online controls start with a layout icon and source popup; long movie voic
 test('movies always use the wide banner, expose all voice choices and play selected versions from the compact main button',async()=>{
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{serial:false});s.movie.overview='Описание уже есть на странице фильма';await wait(200);
-  assert.ok(s.root.find('.nova-plus-root').hasClass('nova-plus'));assert.equal(s.root.find('.nova-card').length,0);assert.equal(s.root.find('[data-nova-group=movievoice] .nova-chip').length,0);assert.equal(s.root.find('[data-nova-focus=movievoice]').length,1);assert.equal(s.root.find('.nova-hero__descr').css('display'),'none');
+  assert.ok(s.root.find('.nova-plus-root').hasClass('nova-plus'));assert.equal(s.root.find('.nova-card').length,0);assert.equal(s.root.find('[data-nova-group=movievoice] .nova-chip').length,0);assert.equal(s.root.find('[data-nova-focus=movievoice]').length,1);assert.equal(s.root.find('.nova-hero__descr,.pt-movie-watch__overview').length,0);
   selectMovie(s,L,1);await wait(100);assert.equal(s.played(),0,'choosing a voice must not start playback');const button=s.root.find('[data-nova-focus=hero]');assert.equal(button.text(),'Смотреть');assert.equal(button.attr('aria-label'),'Смотреть');assert.equal(button.find('.nova-btn__details').length,0);button.trigger('hover:enter');assert.equal(s.played(),2);assert.equal(s.root.find('.nova-card').length,0);assert.equal(s.root.find('[data-nova-focus=view]').length,0);
   L.Storage.set('nova_plus_mode','skin');L.Listener.send('activity',{type:'start'});await wait(180);assert.ok(s.root.find('.nova-plus-root').hasClass('nova-plus'));assert.equal(s.root.find('.nova-card').length,0);selectMovie(s,L,2);await wait(90);s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
@@ -710,10 +710,10 @@ test('episode list retains the episode label and late rating when switching from
  }finally{if(s)s.close();n.close();}
 });
 
-test('film facts show native countries and runtime below the year while the main button retains selected playback',async()=>{
+test('film facts stay on the banner while the compact main button retains selected playback',async()=>{
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{id:996,serial:false});Object.assign(s.movie,{release_date:'2026-07-29',runtime:145,production_countries:[{iso_3166_1:'US',name:'United States of America'}],vote_average:8.5});await wait(220);
-  const root=s.root,button=root.find('[data-nova-focus=hero]');assert.equal(root.find('.pt-movie-watch__facts').text(),'2026 · США · 02:25');assert.equal(root.find('.nova-hero__runtime').length,0);assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);assert.equal(root.find('.nova-hero__season-label').length,0);assert.equal(button.text(),'Смотреть');
+  const root=s.root,button=root.find('[data-nova-focus=hero]');assert.match(root.find('.nova-hero__date').text(),/2026, США · 02:25/);assert.equal(root.find('.pt-movie-watch__facts').length,0);assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);assert.equal(root.find('.nova-hero__season-label').length,0);assert.equal(button.text(),'Смотреть');
   selectMovie(s,L,2);await wait(90);root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.equal(root.find('[data-nova-focus=hero]').text(),'Смотреть');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });

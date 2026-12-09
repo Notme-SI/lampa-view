@@ -22,12 +22,13 @@ async function run(browser,mode,theme,profile,progress){
   assert.match(await play.getAttribute('aria-label'),progress?/Продолжить.*55:00/:/Смотреть/);
   const review=await block.evaluate(node=>{
    const box=node.getBoundingClientRect(),root=node.closest('.nova-plus-root'),hero=root.querySelector('.nova-hero').getBoundingClientRect();
-   const source=root.querySelector('[data-nova-focus=source]'),facts=node.querySelector('.pt-movie-watch__facts').textContent;
-   return { beside:box.left>=hero.right-1, below:box.top>=hero.bottom-1, sound:source.textContent, facts, lines:getComputedStyle(node.querySelector('.pt-movie-watch__overview')).webkitLineClamp,
+   const source=root.querySelector('[data-nova-focus=source]'),facts=root.querySelector('.nova-hero__date')?.textContent.trim() || '';
+   return { beside:box.left>=hero.right-1, below:box.top>=hero.bottom-1, sound:source.textContent, facts, playGap:box.height-node.querySelector('[data-nova-focus=hero]').getBoundingClientRect().height, hasOverview:root.textContent.includes('Длинное описание фильма'),
    quality:root.querySelector('[data-quality-level=video]')?.textContent,rating:root.querySelector('.pt-watch-banner-rating')?.getAttribute('aria-label'),coincident:box.right<=document.documentElement.clientWidth+1};
   });
   assert.equal(mode==='mobile'?review.below:review.beside,true,JSON.stringify(review));
-  assert.equal(review.lines,'3');
+  assert.equal(review.hasOverview,false);
+  assert.ok(review.playGap<=1,JSON.stringify(review));
   assert.match(review.sound,/Test/);
   if(bare){assert.equal(review.facts,'');assert.equal(review.rating,undefined);}
   else{assert.match(review.facts,/2026/);assert.match(review.facts,/США/);assert.equal(review.rating,'8.5 · Trakt');}

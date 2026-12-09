@@ -113,9 +113,9 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   await page.locator('#qa-native-season').evaluate(n=>n.remove());
 
   await stage(page,false);
-  const facts=page.locator('.pt-movie-watch__facts');
-  assert.match(await facts.textContent(),/02:25/,'Runtime is shown in the film facts');
-  assert.equal(await page.locator('.nova-hero__runtime').count(),0,'The banner does not duplicate runtime');
+  const facts=page.locator('.nova-hero__date');
+  assert.match(await facts.textContent(),/02:25/,'The film banner contains the available runtime');
+  assert.equal(await page.locator('.pt-movie-watch__facts,.pt-movie-watch__overview').count(),0,'The action has no extra metadata area');
   await page.evaluate(()=>{qaRoot.remove();document.querySelector('.nova-plus-root')?.remove();});
   await stage(page,true,2,false,12);await page.evaluate(()=>jQuery('[data-nova-focus=direction]').last().trigger('hover:enter'));
   assert.equal(await page.locator('.nova-episode-nav').count(),0);
