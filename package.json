@@ -1,6 +1,6 @@
 {
   "name": "lampa-view",
-  "version": "0.5.277",
+  "version": "0.5.278",
   "private": false,
   "description": "Lampa interface plugin, artwork and early loading screen",
   "scripts": {
