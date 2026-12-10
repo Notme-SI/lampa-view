@@ -1,7 +1,7 @@
 {
-  "version": "0.5.283",
+  "version": "0.5.284",
   "files": {
-    "dist/lampa.js": "e8758c2af610ace8f0a1dc0f7db8edc5c41da73e8566ac930192639c5386e9df",
+    "dist/lampa.js": "d90b47c192de359f87ab9e1c370e797561e24f1fabf1eb09340c3aee96efd950",
     "dist/lampa-minimal.boot.js": "938b3044c04f4dfbb1efd4a46811ac47c0d68dafa33839b9bb0ecb4e103328a4",
     "dist/lampa-minimal.svg": "4ee868fea677562c30456b374792174be6523b5977dc982935d9ff5d47d9f657",
     "dist/lampa.ico": "d11faa7d80764ad5fb38f5b8cef53e59b88ee5965eda53ba230d8e006cce3bbb",
