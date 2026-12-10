@@ -21,8 +21,8 @@ export function closingSegment(segments,duration,time){
 // mark. Never create progress merely because a file was opened.
 export default function playbackProgress(L,enabled,torrents,online){
  const bindings=new Map(),wrapped=new WeakSet(),torrentPlayback=new WeakMap(),bindingKey='minimal_playback_links_v1',limit=2000;
- const explicitTorrents=new WeakMap(),positionRoutes=new WeakSet();
- let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null;
+ const explicitTorrents=new WeakMap(),positionRoutes=new WeakSet(),replayTimelines=new WeakSet();
+ let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null,replayOnline=null;
  const active=()=>!stopped && enabled();
  function coordinates(card,video){
   if(!card)return null;
@@ -33,6 +33,27 @@ export default function playbackProgress(L,enabled,torrents,online){
   if(!active())return;
   const meta=coordinates(card,video);
   if(meta?.episode)selectedOnline={meta,card,hash:video.timeline?.hash,scope:profileScope(L),expires:Date.now()+90000};
+ }
+ function replayEpisode(video,hash){
+  if(!active())return;
+  const owner=L.Activity?.active?.()?.activity;
+  const key=video?.timeline?.hash || hash;
+  replayOnline=owner && (key || video)?{owner,hash:key,video,scope:profileScope(L),expires:Date.now()+90000}:null;
+ }
+ function replayLaunch(video){
+  if(!video?.timeline || video.torrent_hash || !active())return video;
+  const replay=replayOnline;
+  if(!replay || replay.scope!==profileScope(L) || replay.expires<Date.now() || L.Activity?.active?.()?.activity!==replay.owner)return video;
+  replayOnline=null;
+  if(replay.hash?String(replay.hash)!==String(video.timeline.hash):video!==replay.video)return video;
+  // Only the launch payload starts at zero. Keep the existing saved mark and time.
+  const timeline={...video.timeline,time:0,percent:0,stop_recording:true,handler(){}};
+  replayTimelines.add(timeline);
+  return {...video,timeline,...(video.alc_tl0?{alc_tl0:{...video.alc_tl0,time:0,percent:0}}:{})};
+ }
+ if(typeof L.Player?.play==='function'){
+  const nativePlay=L.Player.play;
+  L.Player.play=function(video,...args){return nativePlay.call(this,replayLaunch(video),...args);};
  }
  function selectedEpisode(video){
   if(!active() || !video?.timeline?.hash)return null;
@@ -75,6 +96,7 @@ export default function playbackProgress(L,enabled,torrents,online){
   if(video.alc_tl0)video.alc_tl0={percent:saved.percent,time:saved.time,duration:saved.duration};
  }
  function markExternalSelection(video){
+  if(replayTimelines.has(video?.timeline)){clearSelection(video);return;}
   const meta=selectedEpisode(video);
   if(!meta)return;
   clearSelection(video);
@@ -276,7 +298,7 @@ export default function playbackProgress(L,enabled,torrents,online){
    const previous=creditNext;creditNext=null;
    if(previous?.video===video)finishCredits(previous.state,previous.duration);
    const selected=selectedEpisode(video);
-   restoreOnlinePosition(video,selected);
+   if(!replayTimelines.has(video?.timeline))restoreOnlinePosition(video,selected);
    if(selected)clearSelection(video);
    current=track(video,selected);
    if(current)bindTorrent(current);
@@ -347,5 +369,5 @@ export default function playbackProgress(L,enabled,torrents,online){
  const hide=()=>save();
  window.addEventListener('pagehide',hide);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
- return {selectEpisode,save(){save();},stop(){save();stopped=true;current=null;creditNext=null;selectedOnline=null;media?.removeEventListener?.('ended',ended,true);media=null;bindings.clear();window.removeEventListener('pagehide',hide);document.removeEventListener('hover:enter',creditAction,true);}};
+ return {selectEpisode,replayEpisode,save(){save();},stop(){save();stopped=true;current=null;creditNext=null;selectedOnline=null;replayOnline=null;media?.removeEventListener?.('ended',ended,true);media=null;bindings.clear();window.removeEventListener('pagehide',hide);document.removeEventListener('hover:enter',creditAction,true);}};
 }

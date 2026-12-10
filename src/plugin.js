@@ -12,7 +12,7 @@ import searchHistory from './search-history.js';
 import tmdbGet,{installTmdb,installFullGuard,installListGuard} from './tmdb.js';
 import {animeMode,isAnimeHome,SHIKI_WATCH} from './catalogue.js';
 import {animeTarget} from './anime-index.js';
-import {releaseCaption,requestShikiRelease,shikiReleaseStatus} from './series-status.js';
+import {bannerSeriesCompletion,releaseCaption,requestShikiRelease,shikiReleaseStatus} from './series-status.js';
 import {ANIME_HISTORY} from './continue-watching.js';
 import heroAssets from './hero-assets.js';
 import heroTransition from './hero-transition.js';
@@ -806,6 +806,7 @@ if (!ROOT.LampaView) {
     const history=watchHistory(L);
     P.watchHistory=history;
     P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
+    P.bannerSeriesCompletion=(card,season,seen)=>bannerSeriesCompletion(L,card,P.online,season,seen);
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);
     artwork=installArtwork(L,()=>yes('lampa_view_enabled'));
     P.sync=progressSync(L,()=>yes('lampa_view_enabled'),P.online);

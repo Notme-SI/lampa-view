@@ -89,6 +89,26 @@ export function completedSeason(L,card,online,progress){
  const ended=released && (released.season>progress.season || released.season===progress.season && released.count>=total);
  return !!ended && online.seasonWatched(card,progress.season,total);
 }
+export function bannerSeriesCompletion(L,card,online,season,visibleSeen){
+ const seasons=(Array.isArray(card.seasons)?card.seasons:[]).filter(row=>Number(row.season_number)>0);
+ const selected=seasons.find(row=>Number(row.season_number)===season);
+ const total=Number(selected?.episode_count);
+ const seen=new Set(visibleSeen);
+ const currentComplete=Number.isInteger(total) && total>0 && total<=500 &&
+  Number(card.next_episode_to_air?.season_number)!==season &&
+  (Array.from({length:total},(_,i)=>i+1).every(episode=>seen.has(episode)) ||
+   completedSeason(L,card,online,{season,total}));
+ if(!currentComplete)return 'Доступные серии просмотрены';
+ const terminal=/^(?:ended|canceled|cancelled)$/i.test(String(card.status || '').trim());
+ const count=Number(card.number_of_seasons);
+ const allSeasons=terminal && !card.next_episode_to_air && Number.isInteger(count) && count>0 && seasons.length===count &&
+  Array.from({length:count},(_,i)=>i+1).every(number=>{
+   if(number===season)return true;
+   const episodes=Number(seasons.find(row=>Number(row.season_number)===number)?.episode_count);
+   return !!online?.seasonWatched?.(card,number,episodes);
+  });
+ return allSeasons?'Сериал просмотрен':'Сезон просмотрен';
+}
 function restoreWatchMeter(node){
  // Return the original timeline to its owner before reconciling native history.
  // Moving this node preserves Timeline.update and its data-hash subscriptions.

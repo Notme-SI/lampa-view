@@ -207,7 +207,14 @@ body.lampa_view[data-lampa-theme] .pt-series-play-label {
  padding:.18em .55em;border-radius:.5em;background:var(--pt-poster-surface,#161513);
  color:var(--pt-text);font-size:.83em;white-space:nowrap;pointer-events:none;
 }
-body.lampa_view[data-lampa-theme] .pt-watch-hero:has(>.pt-movie-watch__block--play) {cursor:pointer}
+body.lampa_view[data-lampa-theme] .pt-series-play--replay>.pt-series-play-label {pointer-events:auto}
+body.lampa_view[data-lampa-theme] .pt-series-play-status {
+ position:absolute;inset:auto auto calc(100% + .35em) 50%;transform:translateX(-50%);
+ padding:.18em .55em;border-radius:.5em;background:var(--pt-poster-surface,#161513);
+ color:var(--pt-text);font-size:.83em;white-space:nowrap;pointer-events:none;
+}
+body.lampa_view[data-lampa-theme] .pt-watch-hero:has(>.pt-movie-watch__block--play):not(:has(.pt-series-play--replay)) {cursor:pointer}
+body.lampa_view[data-lampa-theme] .pt-series-play--replay {cursor:pointer}
 body.lampa_view[data-lampa-theme] .selectbox .pt-movie-voice-option .selectbox-item__title {white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 body.lampa_view[data-lampa-theme] .pt-watch-hero:has(>.pt-movie-watch__block--play) .nova-hero__actions {display:none!important}
 body.lampa_view[data-lampa-theme] .pt-watch-hero.nova-hero--compact:has(>.pt-movie-watch__block--play) {min-height:6rem}

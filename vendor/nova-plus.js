@@ -3660,7 +3660,27 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return next;
   }
 
-  function play(item, explicit) {
+  function seriesHeroAction(){
+    var season=displaySeason(seasonNumber()),group=currentContinuation() || wideAnimeCurrent();
+    var next=movie.next_episode_to_air;
+    var future=!group && Number(next?.season_number)===season && Date.parse(next.air_date)>Date.now()?Number(next.episode_number):null;
+    var available=wideAnimeFilter(items).filter(function(item){
+      return !item.folder && !item.soon && !item.unassigned && !(item.num===future && episodeSuffix(item));
+    });
+    if(!available.length)return {target:null};
+    var unwatched=available.filter(function(item){return !isSeen(item);});
+    if(unwatched.length){
+      var partial=unwatched.filter(isStarted);
+      return {target:pickResume(partial.length?partial:unwatched)};
+    }
+    available.sort(function(a,b){return a.num-b.num;});
+    var first=available.find(function(item){return item.num>0;}) || available[0];
+    var numbers=available.filter(function(item){return episodeSuffix(item);}).map(function(item){return displayEpisodeNumber(item);});
+    var complete=!group && window.LampaView?.bannerSeriesCompletion?.(movie,season,numbers);
+    return {target:first,complete:complete || 'Доступные серии просмотрены'};
+  }
+
+  function play(item, explicit, replay) {
     if (!item) return;
     if(explicit && serial && !item.soon && !item.folder && !item.unassigned && item.card?.length){
       var seat=episodeSeat();if(seat){delete seat.returnUntil;delete seat.finished;}
@@ -3668,11 +3688,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
     function launch(row, selected) {
       var sync = window.LampaView && window.LampaView.sync;
+      var element=row.origin.data('nova-native-actions')?.element;
       if (selected && sync && sync.selectEpisode && serial && !row.folder && !row.soon && !row.unassigned && row.num>0) {
-        var actions = row.origin.data('nova-native-actions'), element = actions && actions.element;
         sync.selectEpisode(movie, {season: element && element.season || seasonNumber(), episode: element && element.episode || row.num,
           timeline: element && element.timeline || {hash:row.hash}});
       }
+      if(replay)sync?.replayEpisode?.(element,row.hash);
       row.origin.trigger('hover:enter');
     }
     if(item.variants && item.variants.length>1){
@@ -3858,7 +3879,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       stop();
       if (numberFromOrigin(item.origin, episodeText, item.num) === item.num) {
         item.numbered = true;
-        if (ui.play?.length && pickResume(items) === item) updateHeroAction(ui.play, item);
+        if(centeredWatchLayout() && ui.hero?.[0]?.isConnected)buildHero();
+        else if (ui.play?.length && pickResume(items) === item) updateHeroAction(ui.play, item);
       } else {
         lateEpisodeNumber = { version: version, list: ui.list[0], source: currentSourceKey(),
           season: seasonNumber(), voice: groups.voice?.subtitle };
@@ -4072,7 +4094,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if(centeredWatchLayout() && (Date.now()<movieContextUntil || Lampa.Select.opened()))return;
       var target=centeredWatchLayout()?node.data('nova-play-target'):pickResume(items);
       if(target && centeredWatchLayout())focusNode(node,true);
-      play(target);
+      play(target,false,!!node.data('nova-play-replay'));
     }, function () {
       if(centeredWatchLayout()){if(!movieTouchHold)movieBannerContext();}else playMenu();
     });
@@ -4553,31 +4575,35 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     wideHeroTune();
   }
 
-  function updateHeroAction(button, target) {
+  function updateHeroAction(button, target, complete) {
     var started = isStarted(target),suffix=episodeSuffix(target);
     var shortLabel=watchLabel(started,target);
-    var continueText=text('nova_continue','nova_plus_continue');
-    var continuing=serial && (shortLabel===continueText || items.some(function(item){
-      return !item.folder && !item.soon && !item.unassigned && (isSeen(item) || isStarted(item));
-    }));
-    var label = (continuing?continueText:shortLabel) + suffix;
+    var centered=centeredWatchLayout();
+    var caption=serial && centered?(complete?lampaViewText('Смотреть заново'):
+      (started?lampaViewText('Продолжить просмотр'):text('nova_watch','nova_plus_watch'))+suffix):'';
+    var label = caption || shortLabel + suffix;
     if (started && target.position > 0) {
       var seconds = Math.floor(target.position);
       var minutes = Math.floor(seconds / 60);
       var hours = Math.floor(minutes / 60);
       label += ' · ' + (hours ? hours + ':' + ('0' + minutes % 60).slice(-2) : minutes) + ':' + ('0' + seconds % 60).slice(-2);
     }
-    button.toggleClass('nova-btn--movie', !serial).toggleClass('pt-film-play',centeredWatchLayout());
-    if(centeredWatchLayout()){
+    button.toggleClass('nova-btn--movie', !serial).toggleClass('pt-film-play',centered).toggleClass('pt-series-play--replay',!!complete);
+    if(centered){
       button.attr({role:'button',tabindex:'0'});
-      button.data('nova-play-target',target);
+      button.data('nova-play-target',target).data('nova-play-replay',!!complete);
       button.find('svg').attr('aria-hidden','true');
       button.find('.nova-btn__label').attr('aria-hidden','true');
-      var caption=button.parent().children('.pt-series-play-label');
-      if(continuing){
-        if(!caption.length)caption=$('<span class="pt-series-play-label" aria-hidden="true"></span>').insertAfter(button);
-        caption.text(lampaViewText('Продолжить просмотр')+suffix);
-      }else caption.remove();
+      var copy=button.children('.pt-series-play-label');
+      if(caption){
+        if(!copy.length)copy=$('<span class="pt-series-play-label" aria-hidden="true"></span>').appendTo(button);
+        copy.text(caption);
+      }else copy.remove();
+      var status=button.parent().children('.pt-series-play-status');
+      if(complete){
+        if(!status.length)status=$('<span class="pt-series-play-status"></span>').insertBefore(button);
+        status.text(lampaViewText(complete));
+      }else status.remove();
     }
     if (button.attr('aria-label') !== label) {
       button.find('.nova-btn__label').text(label);
@@ -4625,7 +4651,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       return null;
     }
 
-    var target = nav ? null : pickResume(items);
+    var action=nav?{target:null}:serial && centeredWatchLayout()?seriesHeroAction():{target:pickResume(items)};
+    var target=action.target;
     var button = playButton();
     var kind = target ? 'full' : 'static';
     var withArt = artEnabled();
@@ -4654,7 +4681,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var hero=ui.hero[0],finger=null;
         function stop(){finger=null;movieTouchHold=false;}
         hero.addEventListener('click',function(event){
-          if(!ui.play?.[0]?.isConnected || event.target.closest('.selector,button,a'))return;
+          if(!ui.play?.[0]?.isConnected || ui.play.data('nova-play-replay') || event.target.closest('.selector,button,a'))return;
           ui.play.trigger('hover:enter');
         });
         hero.addEventListener('contextmenu',function(event){
@@ -4694,8 +4721,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     if (!target) {
       button.detach();
-      button.removeData('nova-play-target');
-      if(ui.movieWatch)ui.movieWatch.find('.pt-series-play-label').remove();
+      button.removeData('nova-play-target nova-play-replay');
       heroStatic(withArt);
       return null;
     }
@@ -4711,7 +4737,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         api.fetchBannerCountries(card,function(enriched){if(enriched && alive())heroMetadata(nav?null:pickResume(items));},alive);
       }
     }
-    updateHeroAction(button, target);
+    updateHeroAction(button, target,action.complete);
 
     var hint = [];
     var source = splitSourceName(sourceTitle()).name;

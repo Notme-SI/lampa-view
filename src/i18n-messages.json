@@ -1834,6 +1834,10 @@
   "pl": "Oglądaj · S%s, E%s"
  },
  "Продолжить просмотр": {"en":"Continue watching","uk":"Продовжити перегляд","be":"Працягнуць прагляд","zh":"继续观看","pt":"Continuar a assistir","bg":"Продължи гледането","he":"להמשיך לצפות","cs":"Pokračovat ve sledování","ro":"Continuă vizionarea","fr":"Reprendre le visionnage","pl":"Kontynuuj oglądanie","es":"Seguir viendo"},
+ "Смотреть заново": {"en":"Watch again","uk":"Дивитися знову","be":"Глядзець нанова","zh":"重新观看","pt":"Ver novamente","bg":"Гледай отново","he":"לצפות שוב","cs":"Přehrát znovu","ro":"Vizionează din nou","fr":"Revoir","pl":"Obejrzyj ponownie","es":"Volver a ver"},
+ "Сезон просмотрен": {"en":"Season watched","uk":"Сезон переглянуто","be":"Сезон прагледжаны","zh":"本季已看完","pt":"Temporada vista","bg":"Сезонът е изгледан","he":"העונה נצפתה","cs":"Řada zhlédnuta","ro":"Sezon vizionat","fr":"Saison visionnée","pl":"Sezon obejrzany","es":"Temporada vista"},
+ "Сериал просмотрен": {"en":"Series watched","uk":"Серіал переглянуто","be":"Серыял прагледжаны","zh":"剧集已看完","pt":"Série vista","bg":"Сериалът е изгледан","he":"הסדרה נצפתה","cs":"Seriál zhlédnut","ro":"Serial vizionat","fr":"Série visionnée","pl":"Serial obejrzany","es":"Serie vista"},
+ "Доступные серии просмотрены": {"en":"Available episodes watched","uk":"Доступні серії переглянуто","be":"Даступныя серыі прагледжаны","zh":"可观看的集数已看完","pt":"Episódios disponíveis vistos","bg":"Наличните епизоди са изгледани","he":"הפרקים הזמינים נצפו","cs":"Dostupné díly zhlédnuty","ro":"Episoadele disponibile au fost vizionate","fr":"Épisodes disponibles visionnés","pl":"Dostępne odcinki obejrzane","es":"Episodios disponibles vistos"},
  "Продолжить": {
   "en": "Continue",
   "uk": "Продовжити",
