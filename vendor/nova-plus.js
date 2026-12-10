@@ -4580,9 +4580,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(!block){
       block=ui.movieWatch=$('<div class="pt-movie-watch__block"><div class="pt-movie-watch__action"></div></div>');
     }
-    var actions=target?ui.hero:ui.hero.find('.nova-hero__actions');
     block.toggleClass('pt-movie-watch__block--play',!!target);
-    if(!block.parent().is(actions))actions.prepend(block);
+    if(target){
+      if(!block.parent().is(ui.hero))ui.hero.prepend(block);
+    }else if(!block.parent().is(ui.root))block.insertAfter(ui.hero_box);
     var action=block.find('.pt-movie-watch__action');
     if(target && action[0]!==button[0].parentNode)action.append(button);
     if(target)action.children('.nova-note,.nova-loading').remove();
@@ -5550,7 +5551,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(movieWatchLayout()){
       buildHero();
       if(groups.sort && groups.sort.length)buildRows();
-      ui.movieWatch.find('.pt-movie-watch__action').append(ui.load);
+      if(ui.movieWatch)ui.movieWatch.find('.pt-movie-watch__action').append(ui.load);
+      else ui.root.prepend(ui.load);
     }else ui.root.prepend(ui.load);
     loadingText();
 
@@ -5640,6 +5642,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var filmixUnmatched=!!native.filmixUnmatched || filmixMovieCard(movie,dead) && statusOwner && statusOwner.lampaViewFilmixMovieUnmatched;
     var filmixChoices=filmixUnmatched && statusOwner?.lampaViewFilmixFilmChoices || [];
+    note.addClass(filmixChoices.length?'pt-watch-note--matches':'pt-watch-note--error');
     note.find('.nova-note__title').text(filmixChoices.length?lampaViewText('Совпадения Filmix'):filmixUnmatched?lampaViewText('Filmix: фильм не найден однозначно'):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
     if(!filmixUnmatched)note.find('.nova-note__text').text(native.node.find('.online-empty__time,.onl-online-empty__time').text().trim());
 
