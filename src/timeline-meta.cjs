@@ -1,11 +1,14 @@
 'use strict';
 
+const {watchKind} = require('./watch-kind.cjs');
+
 function linkFor(L, card, season, episode) {
   if (!card || !card.id) return null;
-  const series = card.media_type !== 'movie' && !!(card.original_name || card.name || card.first_air_date || card.media_type === 'tv');
+  const kind = watchKind(card);
+  const series = kind === 'tv';
   if (series && (!Number.isInteger(Number(season)) || Number(season) < 0 || !Number.isInteger(Number(episode)) || Number(episode) < 1)) return null;
   if (L.Timeline && typeof L.Timeline.link === 'function') {
-    const linked = L.Timeline.link(card, season, episode);
+    const linked = L.Timeline.link(card.media_type === kind ? card : {...card,media_type:kind}, season, episode);
     if (linked && linked.card) return linked;
   }
   const source = card.source || 'tmdb';

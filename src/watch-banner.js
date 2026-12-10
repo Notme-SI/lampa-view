@@ -1,5 +1,6 @@
 import {text as t} from './i18n.js';
 import {isAnime} from './metadata.js';
+import {watchKind} from './watch-kind.cjs';
 
 export function bannerRating(card){
  const cub=Number(card.cub_hundred_rating),score=Number(card.vote_average);
@@ -11,7 +12,7 @@ export function bannerRating(card){
  return {value:value.toFixed(1),source};
 }
 
-function seriesCard(card){return card.media_type!=='movie' && !!(card.name || card.first_air_date || card.media_type==='tv');}
+function seriesCard(card){return watchKind(card)==='tv';}
 
 export function bannerType(card){
  const serial=seriesCard(card);
@@ -50,13 +51,15 @@ export function paintBannerFields(target,fields){
  target.replaceChildren(fragment);
 }
 
-export function paintWatchCorners(container,card){
+export function paintWatchCorners(container,card,season){
  container.querySelector(':scope > .pt-watch-corners')?.remove();
  const rating=bannerRating(card),duration=bannerDuration(card);
- if(!rating && !duration)return;
+ if(!rating && !duration && season==null)return;
  const corners=document.createElement('div');corners.className='pt-watch-corners';
- if(duration){
-  const time=document.createElement('span');time.className='card__vote pt-watch-duration';time.textContent=duration;corners.appendChild(time);
+ if(duration || season!=null){
+  const badge=document.createElement('span');
+  badge.className='card__vote '+(duration?'pt-watch-duration':'pt-watch-season nova-hero__season-label');
+  badge.textContent=duration || (typeof season==='string'?season:t('Сезон {0}',[season]));corners.appendChild(badge);
  }
  if(rating){
   const score=document.createElement('span');score.className='card__vote';score.dataset.ratingSource=rating.source;

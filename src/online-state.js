@@ -2,6 +2,7 @@ import {WATCHED_PERCENT} from './watch-threshold.js';
 import tmdbGet from './tmdb.js';
 import cardInfo from './card-info.js';
 import {linkFor} from './timeline-meta.cjs';
+import {watchKind} from './watch-kind.cjs';
 import timelineIndex,{MANUAL_WATCH} from './timeline-index.js';
 // Selected metadata/progress fixes adapted from the user-provided community interface.
 // Read the host's timeline; opening the online screen never rewrites watch history.
@@ -341,7 +342,7 @@ export default function onlineState(L){
   const seconds=number(progress.duration);
   if(seconds)return {...progress,percent:Math.min(100,Math.round(progress.time/seconds*100))};
   const season=number(progress.season),episode=number(progress.episode);
-  const series=card.media_type!=='movie' && !!(card.name || card.original_name || card.first_air_date || card.media_type==='tv');
+  const series=watchKind(card)==='tv';
   if(series && !episode)return progress;
   const matches=row=>Number(row?.season_number)===season && Number(row?.episode_number)===episode;
   let minutes=series?
@@ -520,7 +521,7 @@ export default function onlineState(L){
  function clearTitleProgress(card,explicit=[]){
   if(!L.Timeline || !L.Timeline.update)return;
   const records=L.Storage.get(file(),{}) || {},titles=names(card),keys=new Set(explicit.filter(Boolean));
-  const serial=card.media_type==='tv' || card.name || card.original_name || card.first_air_date;
+  const serial=watchKind(card)==='tv';
   if(serial){
    const seasons=Array.isArray(card.seasons)?card.seasons:[],limits=new Map();
    const remember=(season,total)=>{season=number(season);if(season>0 && season<=100)limits.set(season,Math.min(5000,Math.max(100,limits.get(season)||0,number(total))));};

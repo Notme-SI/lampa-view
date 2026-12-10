@@ -356,6 +356,26 @@ test('another provider keeps ambiguous and conflicting folders for manual select
  }finally{w.close();}
 });
 
+test('a film with a provider name alias keeps film voices and its saved banner progress without playable files',async()=>{
+ const n=await native({built:true}),{w,L}=n;let s;
+ try{
+  const card={name:'Название из источника',title:'Человек-паук: Новый день',original_title:'Brand New Day',release_date:'2026-07-29'};
+  L.Timeline.update({hash:L.Utils.hash(card.original_title),card:'movie_969681',percent:42,time:360,duration:860});
+  s=screen(n,{id:969681,serial:false,episodes:[1,2],card,provider:'kinobase'});
+  const hero=()=>s.root.find('.pt-watch-hero');
+  await until(()=>hero().find('.pt-film-play').length,'playable film banner');
+  assert.equal(s.root.find('.pt-movie-watch [data-nova-focus="movievoice"]').length,1);
+  assert.equal(s.root.find('.nova__list .nova-card').length,0);
+  assert.equal(hero().find('.nova-hero__progress').attr('aria-label'),'Видео: 42%');
+  s.body.find('.online-prestige').remove();
+  s.body.append('<div class="online-empty"><div class="online-empty__title">Нет видео</div></div>');
+  await until(()=>s.root.find('.nova-note').length,'source is empty');
+  assert.equal(hero().find('.pt-film-play').length,0);
+  assert.equal(hero().find('.nova-hero__progress').attr('aria-label'),'Видео: 42%');
+  assert.deepEqual(n.errors,[]);
+ }finally{if(s)s.close();n.close();}
+});
+
 test('Filmix removes a failing duplicate season without changing a saved season or specials',async()=>{
  const n=await native({built:true}),{w,L}=n;let s;
  try{
