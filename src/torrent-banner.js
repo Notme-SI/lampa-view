@@ -64,7 +64,7 @@ export default function torrentBanner(L,loadLogo){
   }
   const shade=document.createElement('div');shade.className='minimal-torrent-banner__shade';banner.appendChild(shade);
   const top=document.createElement('div');top.className='pt-watch-banner-top';
-  const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
+  const meta=document.createElement('div');meta.className='card__vote minimal-torrent-banner__meta';
   top.appendChild(meta);banner.appendChild(top);
   const paintMeta=()=>paintBannerFields(meta,bannerFields(card,{
    countries:bannerCountries(card,L.Storage.get('language','ru'),L)

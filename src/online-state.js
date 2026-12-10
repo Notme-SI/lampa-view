@@ -290,18 +290,22 @@ export default function onlineState(L){
    if(!old || stamp(value.updated)>stamp(old.value.updated))linked.set(coordinate,{key,value});
   }
   return (season=0,episode=0,explicit)=>{
-   const keys=titles.map(title=>hash(title,season,episode)),match=linked.get(season+':'+episode);if(match)keys.push(match.key);if(explicit && String(explicit)!==String(hash('',season,episode)))keys.push(explicit);let best=null;
+   const keys=titles.map(title=>hash(title,season,episode)),match=linked.get(season+':'+episode);if(match)keys.push(match.key);if(explicit && String(explicit)!==String(hash('',season,episode)))keys.push(explicit);
+   let best=null,playback=null;
    for(const key of new Set(keys)){
     const value=records[key],raw=typeof value==='number'?{percent:value}:value;
     if(!raw || typeof raw!=='object' || raw.card && identity && raw.card!==identity.card)continue;
     const row={hash:key,found:true,percent:Math.min(100,number(raw.percent)),time:number(raw.time),duration:number(raw.duration),updated:stamp(raw.updated)};
     if(!best || row.updated>best.updated || row.updated===best.updated && row.percent>best.percent)best=row;
+    if((row.time>0 || row.percent>0 && row.percent<WATCHED_PERCENT) &&
+       (!playback || row.updated>playback.updated || row.updated===playback.updated && row.percent>playback.percent))playback=row;
    }
    const key=prefix && prefix+number(season)+':'+number(episode);
    if(manuallyWatched(records,key)){
     const mark=records[key];
-    return {...best,hash:best?.hash || keys[0],found:true,percent:100,time:best?.time || 0,
-     duration:best?.duration || 0,updated:Math.max(best?.updated || 0,stamp(mark.updated))};
+    return {...best,hash:playback?.hash || best?.hash || keys[0],found:true,percent:100,time:playback?.time || 0,
+     duration:playback?.duration || 0,updated:Math.max(best?.updated || 0,stamp(mark.updated)),
+     manual:true,playbackPercent:playback?.percent<WATCHED_PERCENT?playback.percent:null};
    }
    if(season || episode)best=afterUnmark(records[key],best,keys[0] || explicit);
    return best || {found:false,percent:0,time:0,duration:0,updated:0};
@@ -329,6 +333,7 @@ export default function onlineState(L){
    for(const {key,season,episode} of index.legacyEpisodes(title,snapshot,limit))consider(key,season,episode,records[key]);
   }
   const prefix=manualPrefix(card);
+  let read;
   for(const key of snapshot.manual.get(prefix) || []){
    const mark=records[key];
    const [season,episode]=key.slice(prefix.length).split(':').map(Number);
@@ -339,8 +344,9 @@ export default function onlineState(L){
     if(updated && updated!==old)episodes.set(coordinate,{...updated,season,episode});
     continue;
    }
-   episodes.set(coordinate,{key:old?.key || hash(titles[0] || '',season,episode),season,episode,
-    percent:100,time:old?.time || 0,duration:old?.duration || 0,updated:Math.max(old?.updated || 0,stamp(mark.updated))});
+   read ||= reader(card);
+   const actual=read(season,episode);
+   episodes.set(coordinate,{...actual,key:actual.hash,season,episode});
   }
   let latest=null;
   for(const record of episodes.values()){
@@ -485,6 +491,8 @@ export default function onlineState(L){
    if(!batching)L.Timeline.read?.();
    return;
   }
+  const playback=watched && marker?reader(card)(season,episode,explicit):null;
+  const retainPlayback=playback && (playback.time>0 || playback.playbackPercent>0 || !playback.manual && playback.percent>0);
   writeManual(records,marker,watched);
   if(watched && season && !batching){
    const saved={...(L.Storage.get('online_watched_last',{}) || {})};
@@ -496,8 +504,9 @@ export default function onlineState(L){
    if(!watched && !raw)continue;
    if(watched || wasManual || percent>=WATCHED_PERCENT){
     const duration=number(raw && raw.duration),time=number(raw && raw.time);
-    if(!watched && wasManual && time>0){
-     if(percent>=WATCHED_PERCENT && duration>0){
+    if(watched && marker && (retainPlayback || time>0 || percent>0))continue;
+    if(!watched && wasManual && (time>0 || percent>0 && percent<WATCHED_PERCENT)){
+     if(percent>=WATCHED_PERCENT && duration>0 && time>0){
       const recorded=Math.min(100,Math.round(time/duration*100));
       if(recorded!==percent)writeTimeline({hash:key,percent:recorded,time,duration});
      }

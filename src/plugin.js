@@ -39,6 +39,7 @@ import catalogueBrowser from './catalogue-browser.js';
 import headerCatalogue from './header-catalogue.js';
 import {chooseAnimeCatalogue} from './anime-tabs.js';
 import {installCardWatchMenu} from './card-watch-menu.js';
+import {confirmWatchReset,playerActions,showWatchMenu} from './watch-menu.js';
 import welcomeTheme from './welcome-theme.js';
 import projectBrowser from './project-browser.js';
 import branding from './branding.js';
@@ -700,6 +701,10 @@ if (!ROOT.LampaView) {
     lastCard = {...card, media_type:kind};
     if (!card.media_type) inferredPlaybackTypes.add(lastCard);
     const key = cardKey(lastCard);
+    if(card.source==='cub' && C.integer(card.tmdb_id)){
+      metadata.set(key,lastCard);
+      if(metadata.size>32)metadata.delete(metadata.keys().next().value);
+    }
     if (!metadata.has(key) && (card.source || 'tmdb') === 'tmdb' && C.integer(card.id)) {
       metadata.set(key,lastCard);
       const request = new L.Reguest(); request.timeout(4500);
@@ -735,6 +740,20 @@ if (!ROOT.LampaView) {
     } catch(error) {console.warn('Lampa View: metadata transport failed');}
   }
   function bridge() {
+    const cub=L.Api.sources?.cub,nativeFull=cub?.full;
+    if(typeof nativeFull==='function')cub.full=function(params,done,...rest){
+      const id=C.integer(params?.id);
+      if(!id || !['movie','tv'].includes(params.method) || typeof done!=='function')return nativeFull.apply(this,arguments);
+      // Only the native CUB full-card adapter returns the TMDB response from
+      // the requested route. A CUB-labelled object from elsewhere is unverified.
+      return nativeFull.call(this,params,function(result,...args){
+        const card=result?.movie;
+        if(card?.source==='cub' && C.integer(card.id)===id && !C.integer(card.tmdb_id)){
+          result={...result,movie:{...card,tmdb_id:id}};
+        }
+        return done.call(this,result,...args);
+      },...rest);
+    };
     function mpvContext(card,video,items,limit) {
       const source = inferredPlaybackTypes.has(card) ? {...card,media_type:undefined} : card;
       return C.context(card,video,items,limit,item=>playbackContentType(source,item));
@@ -805,6 +824,7 @@ if (!ROOT.LampaView) {
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);
     const history=watchHistory(L);
     P.watchHistory=history;
+    P.watchMenu={confirm:confirmWatchReset,playerActions,show:showWatchMenu};
     P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
     P.bannerSeriesCompletion=(card,season,seen)=>bannerSeriesCompletion(L,card,P.online,season,seen);
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);

@@ -3539,6 +3539,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       duration: progress.duration || 0,
       updated: progress.updated || 0,
       recorded: !!progress.found,
+      manual: !!progress.manual,
+      playbackPercent: progress.playbackPercent,
       hash: hash,
       line: line,
       viewed: origin.find('.' + px + 'online-prestige__viewed').length > 0,
@@ -3753,73 +3755,98 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function longPress(item,opener) {
-    if (!item || item.folder || item.soon) return;
-    var params=item.origin && item.origin.data('nova-native-actions');
-    var film=tmdbKind(movie)==='movie',native=!!params?.element;
-    if(!native && !film){try { item.origin.trigger('hover:long'); } catch (e) {}return;}
-    params=params || {};
-    if(Lampa.Select.opened && Lampa.Select.opened())return;
-    var key=opener || 'item:'+item.index,element=params.element || {},season=serial?(seasonNumber()):0;
-    var state=onlineState(),record=state && state.reader?state.reader(movie)(season,serial?item.num:0,item.hash):{},seen=record.found?record.percent>=SEEN_PERCENT:isSeen(item);
-    var title=serial?lampaViewText("Сезон {0} • Серия {1}", [season,item.num]):(movie.title || movie.name || lampaViewText("Просмотр"));
-    var restore=function(){Lampa.Select.hide();contentEnable();ui_focus=key;restoreFocus(false);};
-    var visibleRows=function(){return items.filter(function(row){return !row.folder && !row.soon;});};
-    var changed=function(){refreshMarks();schedule();};
-    function nativeActions(){
-      // Keep provider-specific playback/link actions without presenting a
-      // second, contradictory set of watch-mark and timecode controls.
-      var show=Lampa.Select.show;
-      Lampa.Select.show=function(options){
-        if(options && Array.isArray(options.items))options=$.extend({},options,{items:options.items.filter(function(entry){var title=String(entry.title || '').trim(),nativeKeys=['torrent_parser_label_title','torrent_parser_label_cancel_title','time_reset'];if(nativeKeys.some(function(key){return Lampa.Lang.translate(key)===title;}))return false;var source=window.LampaView && window.LampaView.sourceText?window.LampaView.sourceText(title):title;return !/^(пометить|отметить просмотр|снять отметку|сбросить тайм|очистить все метки|очистить все тайм)/i.test(source);})});
-        return show.call(Lampa.Select,options);
-      };
-      try{item.origin.trigger('hover:long');}finally{Lampa.Select.show=show;}
+    if(!item || item.folder || item.soon || item.unassigned || Lampa.Select.opened?.())return;
+    var state=onlineState(),menus=window.LampaView?.watchMenu,card=movie;
+    if(!state || !menus){item.origin.trigger('hover:long');return;}
+    var params=item.origin.data('nova-native-actions') || {},element=params.element || {};
+    var series=tmdbKind(card)==='tv',season=series?seasonNumber():0,episode=series?item.num:0;
+    var key=opener || 'item:'+item.index;
+    var title=series && episodeSuffix(item)?lampaViewText('Сезон {0} • Серия {1}',[season,displayEpisodeNumber(item)]):
+      card.title || card.name || lampaViewText('Просмотр');
+    var records=state.reader(card),record=records(season,episode,item.hash);
+    var marked=state.manualWatch(card,season,episode);
+    var viewed=record.found?record.percent>=SEEN_PERCENT:isSeen(item);
+    var options=null;
+    if(params.element){
+      var nativeShow=Lampa.Select.show;
+      Lampa.Select.show=function(native){options=native;};
+      try{item.origin.trigger('hover:long');}finally{Lampa.Select.show=nativeShow;}
+    }
+    var players=menus.playerActions(Lampa,options?.items);
+    var rows=(series?heroSeason().available:items.filter(function(row){return !row.folder && !row.soon && !row.unassigned;}));
+    var coords=rows.map(function(row){return {season:season,episode:series?row.num:0,hash:row.hash};});
+    var stored=coords.some(function(row){var value=records(row.season,row.episode,row.hash);return value.percent>0 || value.time>0;});
+    var manual=coords.some(function(row){return state.manualWatch(card,row.season,row.episode);});
+    function restore(){
+      Lampa.Select.hide();contentEnable();ui_focus=key;restoreFocus(false);
+    }
+    function changed(){
+      refreshMarks();schedule();
     }
     function execute(entry){
       restore();
-      var progress=onlineState(),rows=visibleRows();
-      if(entry.action==='native')return nativeActions();
-      if(entry.action==='previous'){
-        if(progress && progress.setPreviousWatched)progress.setPreviousWatched(movie,season,item.num,changed,items.map(function(row){return {episode:row.num,hash:row.hash,soon:row.soon};}));
-      }else if(entry.action==='allseen'){
-        if(progress && progress.setAllWatched)progress.setAllWatched(movie,changed);
-        if(progress && progress.setWatchedRows)progress.setWatchedRows(movie,rows.map(function(row){return {season:season,episode:row.num,hash:row.hash};}));
-      }else if(entry.action==='allmarks'){
-        if(params.onClearAllMark && (!serial || !progress?.setWatched))params.onClearAllMark();
-        if(progress && progress.setWatched)rows.forEach(function(row){progress.setWatched(movie,season,serial?row.num:0,false,row.hash);});
-      }else if(entry.action==='titletimes'){
-        if(params.onClearAllMark)params.onClearAllMark();
-        if(progress && progress.clearTitleProgress)progress.clearTitleProgress(movie,rows.map(function(row){return row.hash;}));
-      }else if(/^(mark|unmark)$/.test(entry.action)){
-        // The shared writer preserves genuine elapsed time. Some providers'
-        // mark() handlers synthesize an entire runtime for a manual mark.
-        if(progress && progress.setWatched)progress.setWatched(movie,season,serial?item.num:0,entry.action==='mark',item.hash);
-        else if(typeof element[entry.action]==='function')element[entry.action]();
-      }else if(/^(timeclear|alltimes)$/.test(entry.action)){
-        if(entry.action==='alltimes' && params.onClearAllTime)params.onClearAllTime();
-        else if(entry.action==='timeclear' && !film && element.timeclear)element.timeclear();
-        if(progress && progress.clearProgress)(entry.action==='alltimes'?rows:[item]).forEach(function(row){progress.clearProgress(movie,season,serial?row.num:0,row.hash);});
+      switch(entry.action){
+        case 'mark': state.setManualWatch(card,season,[episode],true);break;
+        case 'unmark': if(state.manualWatch(card,season,episode))state.setWatched(card,season,episode,false,item.hash);break;
+        case 'clear':
+          if(series)element.timeclear?.();
+          state.clearProgress(card,season,episode,item.hash);break;
+        case 'previous':
+          state.setPreviousWatched(card,season,episode,changed,items.map(function(row){
+            return {episode:row.num,hash:row.hash,soon:row.soon || !rows.includes(row)};
+          }));break;
+        case 'allseen':
+          state.setAllWatched(card,changed);state.setWatchedRows(card,coords);break;
+        case 'allmarks':
+          for(var row of coords)if(state.manualWatch(card,row.season,row.episode))state.setWatched(card,row.season,row.episode,false,row.hash);
+          break;
+        case 'alltimes':
+          params.onClearAllTime?.();
+          for(var row of coords)state.clearProgress(card,row.season,row.episode,row.hash);
+          break;
+        case 'titletimes':
+          state.clearTitleProgress(card,coords.map(function(row){return row.hash;}));break;
       }
       changed();
     }
-    function confirmReset(entry){
-      Lampa.Select.hide();Lampa.Select.show({title:entry.title+'?',items:[{title:lampaViewText("Да, сбросить"),subtitle:entry.subtitle,action:entry.action},{title:lampaViewText("Отмена"),cancel:true}],onBack:bulkMenu,onSelect:function(choice){if(choice.cancel)bulkMenu();else execute(choice);}});
+    function openPlayers(){
+      Lampa.Select.hide();
+      menus.show(Lampa,{...options,title:lampaViewText('Плеер и ссылка'),items:players,onBack:mainMenu,
+        onSelect:function(entry){Lampa.Select.hide();options.onSelect?.(entry);}});
     }
+    var groupTitle=lampaViewText(series?'Сезон и сериал':'Варианты фильма'),bulk=[];
+    if(series){
+      if(episode>1 && episode<=500 && episodeSuffix(item) && season>0 &&
+         Array.from({length:episode},function(_,i){return i+1;}).every(function(n){return coords.some(function(row){return row.episode===n;});}))
+        bulk.push({title:lampaViewText('Отметить серии 1–{0}',[episode]),action:'previous'});
+      bulk.push({title:lampaViewText('Отметить все вышедшие серии'),action:'allseen'});
+    }
+    if(manual && (series || coords.length>1))bulk.push({title:lampaViewText(series?'Снять ручные отметки сезона {0}':'Снять ручные отметки вариантов',[season]),action:'allmarks'});
+    if(stored && (series || coords.length>1))bulk.push({title:lampaViewText(series?'Сбросить прогресс сезона {0}':'Сбросить прогресс всех вариантов',[season]),action:'alltimes',reset:true,
+      warning:lampaViewText(series?'Позиции серий этого сезона в текущем источнике будут сброшены.':'Позиции всех вариантов в текущем источнике будут сброшены.')});
+    if(series && (state.hasExactProgress(card) || state.lastWatched(card)))bulk.push({title:lampaViewText('Сбросить прогресс сериала'),action:'titletimes',reset:true,
+      warning:lampaViewText('Сбросить прогресс всех сезонов этого сериала.')});
     function bulkMenu(){
-      Lampa.Select.hide();var menu=[];
-      if(serial)menu.push({title:lampaViewText("Отметить все вышедшие серии"),subtitle:lampaViewText("Все сезоны сериала. Будущие серии не отмечаются."),action:'allseen'});
-      if(params.onClearAllMark)menu.push({title:serial?lampaViewText("Снять отметки текущего сезона"):lampaViewText("Снять отметки всех вариантов"),subtitle:serial?lampaViewText("Только сезон {0}. Другие сезоны сохранятся.", [season]):lampaViewText("Все варианты фильма в этом источнике."),action:'allmarks'});
-      if(params.onClearAllTime)menu.push({title:serial?lampaViewText("Очистить таймкоды текущего сезона"):lampaViewText("Очистить таймкоды всех вариантов"),subtitle:serial?lampaViewText("Сбросить позиции серий сезона {0}.", [season]):lampaViewText("Сбросить позиции всех вариантов фильма."),action:'alltimes'});
-      if(serial && state && state.clearTitleProgress)menu.push({title:lampaViewText("Очистить таймкоды всего сериала"),subtitle:lampaViewText("Сбросить прогресс всех сезонов этого сериала."),action:'titletimes'});
-      Lampa.Select.show({title:serial?lampaViewText("Сезон {0} и весь сериал", [season]):lampaViewText("Все варианты фильма"),items:menu,onBack:mainMenu,onSelect:function(entry){if(entry.action==='allseen')execute(entry);else confirmReset(entry);}});
+      Lampa.Select.hide();
+      menus.show(Lampa,{title:groupTitle,items:bulk,onBack:mainMenu,onSelect:function(entry){
+        if(entry.reset)menus.confirm(Lampa,entry,bulkMenu,execute);else execute(entry);
+      }});
     }
     function mainMenu(){
-      Lampa.Select.hide();var menu=[{title:seen?lampaViewText("Снять отметку просмотра"):(serial?lampaViewText("Отметить серию просмотренной"):lampaViewText("Отметить фильм просмотренным")),subtitle:seen && !film?lampaViewText("Снимет отметку и сбросит прогресс."):lampaViewText("Сохранённая позиция не изменится."),action:seen?'unmark':'mark'}];
-      if(serial && item.num>1 && state && state.setPreviousWatched)menu.push({title:lampaViewText("Отметить серии 1–{0} просмотренными", [item.num]),subtitle:lampaViewText("Только сезон {0}, включая выбранную серию {1}.", [season,item.num]),action:'previous'});
-      if(!film || record.time>0 || item.position>0)menu.push({title:lampaViewText("Очистить таймкод"),subtitle:lampaViewText("Удалить сохранённую позицию и прогресс {0}", [serial?lampaViewText("этой серии."):lampaViewText("этого варианта фильма.")]),action:'timeclear',noenter:!record.percent && !record.time});
-      if(serial || params.onClearAllMark || params.onClearAllTime)menu.push({title:serial?lampaViewText("Сезон и сериал…"):lampaViewText("Все варианты фильма…"),subtitle:lampaViewText("Массовые отметки и сброс прогресса."),submenu:true});
-      if(native)menu.push({title:lampaViewText("Действия с видео…"),subtitle:lampaViewText("Плеер и ссылка на видео."),action:'native'});
-      Lampa.Select.show({title:title,items:menu,onBack:restore,onSelect:function(entry){if(entry.submenu)bulkMenu();else execute(entry);}});
+      Lampa.Select.hide();
+      var list=[];
+      if(marked || !viewed)list.push({title:lampaViewText(marked?'Снять ручную отметку':'Отметить просмотренным'),action:marked?'unmark':'mark'});
+      if(record.percent>0 || record.time>0 || item.position>0 || item.percent>0)
+        list.push({title:lampaViewText('Сбросить прогресс'),action:'clear'});
+      if(bulk.length)list.push({title:groupTitle,action:'bulk',submenu:true});
+      if(players.length)list.push({title:lampaViewText('Плеер и ссылка'),action:'native',submenu:true});
+      if(!list.length)return restore();
+      menus.show(Lampa,{title:title,items:list,onBack:restore,onSelect:function(entry){
+        if(entry.action==='bulk')bulkMenu();
+        else if(entry.action==='native')openPlayers();
+        else if(entry.action==='clear')menus.confirm(Lampa,entry,mainMenu,execute);
+        else execute(entry);
+      }});
     }
     mainMenu();
   }
@@ -4066,7 +4093,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         paintThumb(thumb, fallbackArt() || officialBanner, true);
       } : null);
       if (!officialBanner && (!art || isFallback)) watchThumb(item, thumb);
-      if (item.viewed || isSeen(item)) {
+      if ((!serial || !modeWide()) && (item.viewed || isSeen(item))) {
         if (grid) thumb.append('<div class="nova-card__viewed">' + ICON.eye + '</div>');
         else card.find('.nova-card__side').append('<div class="nova-card__eye">' + ICON.eye + '</div>');
       }
@@ -4573,7 +4600,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var movieQuality=!season && tmdbKind(movie)==='movie' && target && shortQuality(target.quality);
     var top=ui.hero.children('.pt-watch-banner-top');
     top.children('.pt-watch-film-quality').remove();
-    if(movieQuality)top.append($('<span class="pt-watch-badge pt-watch-film-quality nova-hero__quality" data-quality-level="video"></span>').text(movieQuality));
+    if(movieQuality)top.append($('<span class="card__vote pt-watch-film-quality nova-hero__quality" data-quality-level="video"></span>').text(movieQuality));
   }
 
   function heroProgress(target,seasonScope) {
@@ -4582,29 +4609,31 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var film=tmdbKind(movie)==='movie';
     var seasonal=!!seasonScope;
     var percent = Math.min(100,seasonal?seasonProgress(seasonScope):percentOf(target));
+    var status='';
     if(film){
       var saved=progressReader()(0,0,target?.hash);
       var time=saved.time || target?.position || 0;
       var duration=saved.duration || Math.max(0,Number(movie.runtime) || 0)*60;
       var recorded=saved.found?saved.percent:percent;
       var manual=onlineState()?.manualWatch?.(movie,0,0);
+      var favorite=Lampa.Account?.Permit?.sync?Lampa.Favorite?.cloud?.(movie):Lampa.Favorite?.check?.(movie);
+      var viewed=favorite?.viewed || isSeen(target) || recorded>=SEEN_PERCENT;
+      var playback=watchReadoutPercent(saved.manual?saved.playbackPercent:recorded,time,duration);
       percent=Math.min(100,time>0 && duration>0?time/duration*100:manual?0:recorded);
+      if(viewed && !time){percent=100;status=lampaViewText('Просмотрено');}
       if(centeredWatchLayout()){
-        var favorite=Lampa.Account?.Permit?.sync?Lampa.Favorite?.cloud?.(movie):Lampa.Favorite?.check?.(movie);
-        var viewed=favorite?.viewed || isSeen(target) || recorded>=SEEN_PERCENT;
         var readout=ui.hero.children('.pt-movie-watch__readout');
         if(!readout.length)readout=$('<div class="pt-movie-watch__readout"></div>').insertBefore(progress);
         readout.empty();
-        if(percent)readout.append($('<span></span>').text((percent<1?Math.round(percent*100)/100:Math.round(percent))+'%'));
+        if(viewed || playback)readout.append(watchPercentBadge(viewed,playback));
         if(time>0)readout.append($('<span></span>').text(duration>0?wideClock(time)+' / '+wideClock(duration):wideClock(time)));
-        if(viewed)readout.append($('<span class="pt-movie-watch__viewed"></span>').append($(ICON.eye).attr('aria-hidden','true'),document.createTextNode(lampaViewText('Просмотрено'))));
         readout.toggle(!!readout.children().length);
       }
     }
     var arc=seasonScope?.group,selected=seasonal && selectedProviderSeason();
     var scope=seasonal?(!arc && selected?.seasonKnown===false?selected.title:seasonTitle(arc?.number ?? seasonNumber())):
       episodeSuffix(target).slice(3) || lampaViewText('Видео');
-    progress.attr('data-progress-scope',film?'movie':seasonal?'season':'episode').attr('aria-label',scope+': '+Math.round(percent*100)/100+'%');
+    progress.attr('data-progress-scope',film?'movie':seasonal?'season':'episode').attr('aria-label',scope+': '+(status || Math.round(percent*100)/100+'%'));
     if(film || seasonal || percent>0)progress.show().append('<div class="time-line"><div style="width:' + percent + '%"></div></div>');
     else progress.hide();
   }
@@ -4722,7 +4751,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       ui.hero_kind = kind;
       ui.hero = $('<div class="nova-hero pt-watch-hero">' +
         (withArt ? '<div class="nova-hero__bg"><img alt="" fetchpriority="high" decoding="async"></div><div class="nova-hero__shade"></div>' : '') +
-        (withArt ? '<div class="pt-watch-banner-top"><div class="nova-hero__meta"></div></div>' : '') +
+        (withArt ? '<div class="pt-watch-banner-top"><div class="card__vote nova-hero__meta"></div></div>' : '') +
         '<div class="nova-hero__voice" style="display:none"></div>' +
         '<div class="nova-hero__body">' +
         (withArt ? '<div class="nova-hero__title"></div>' : '') +
@@ -6400,6 +6429,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var record=read(season,serial ? item.num : 0,item.hash);
       if(record.found)percent=record.percent;
       item.position=record.time || 0;item.duration=record.duration || 0;item.updated=record.updated || 0;
+      item.manual=!!record.manual;item.playbackPercent=record.playbackPercent;
       item.recorded=!!record.found;item.percent = percent;
       if (item.origin) item.viewed = item.origin.find('.' + (item.px || '') + 'online-prestige__viewed').length>0;
 
@@ -6411,7 +6441,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if (box.length) {
         box.empty().append(progressLine(item));
       }
-      if (card.hasClass('nova-card--wide')) wideProgressReadout(card.find('.nova-card__thumb'), item);
+      if (serial && modeWide()) return wideProgressReadout(card, item);
 
       if (isSeen(item)) {
         item.nova_seen = true;
@@ -7255,18 +7285,36 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
   }
 
-  function wideProgressReadout(thumb, item) {
-    var percent = cardProgress(item);
-    var total = wideSeconds(item.time);
+  function watchReadoutPercent(percent,time,duration){
+    return Math.min(100,time>0 && duration>0?time/duration*100:Number(percent) || 0);
+  }
+
+  function watchPercentBadge(viewed,percent){
+    var badge=$('<span class="pt-watch-percent"></span>');
+    var precision=percent<1?2:0;
+    var value=percent>0 && percent<.01?'<0.01%':percent>0?Number(percent.toFixed(precision))+'%':'';
+    if(viewed){
+      var label=lampaViewText('Просмотрено');
+      badge.addClass('pt-watch-percent--seen').attr({role:'img','aria-label':[label,value].filter(Boolean).join(', '),title:label});
+      badge.append($(ICON.eye).attr('aria-hidden','true'));
+    }
+    if(value)badge.append(document.createTextNode(value));
+    return badge;
+  }
+
+  function wideProgressReadout(card, item) {
+    var thumb=card.find('.nova-card__thumb');
+    var viewed=isSeen(item),time=item.position;
+    var realPercent=item.manual?item.playbackPercent:item.recorded || !viewed ? item.percent : null;
+    var percent=watchReadoutPercent(realPercent,time,item.duration);
+    var total=item.duration || wideSeconds(item.time);
     var strip = thumb.children('.nova-card__strip');
-    if (!percent && !total) { strip.remove(); return; }
+    if (item.soon || !viewed && !percent && !time && !(total && card.hasClass('nova-card--wide'))) { strip.remove(); return; }
     if (!strip.length) strip = $('<div class="nova-card__strip"></div>').appendTo(thumb);
     strip.empty();
-    if (percent) strip.append($('<span class="nova-card__pct"></span>').text(percent + '%'));
-    if (total) {
-      var at = Math.round(total * percent / 100);
-      strip.append($('<span class="nova-card__clock"></span>').text((percent ? wideClock(at) + ' / ' : '') + wideClock(total)));
-    }
+    if (viewed || percent) strip.append(watchPercentBadge(viewed,percent).addClass('nova-card__pct'));
+    if (time || total && card.hasClass('nova-card--wide'))
+      strip.append($('<span class="nova-card__clock"></span>').text([time>0?wideClock(time):'',total>0?wideClock(total):''].filter(Boolean).join(' / ')));
   }
 
   function wideDress(card, item, readEpisodeBook) {
@@ -7306,7 +7354,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var line = card.find('.nova-card__line');
     if (line.length) line.removeClass('nova-card__line--body').appendTo(thumb);
 
-    wideProgressReadout(thumb, item);
+    wideProgressReadout(card, item);
 
     var head = $('<div class="nova-card__head"></div>');
     if (picked.rate) head.append($('<span class="nova-card__rate"></span>').text(picked.rate));
@@ -7344,6 +7392,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!serial && picked.rest.length) bits.push('<span>' + esc(picked.rest[0]) + '</span>');
     card.find('.nova-card__meta').html(bits.join(''));
 
+    wideProgressReadout(card, item);
     wideFillList(item, card, thumb, readEpisodeBook);
     return card;
   }

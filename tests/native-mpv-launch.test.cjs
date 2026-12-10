@@ -1,4 +1,22 @@
 const test=require('node:test'),assert=require('node:assert/strict'),native=require('./fixtures/native-lampa.cjs');
+const {identity}=require('../src/identity.cjs');
+
+test('only the verified native CUB movie or TV route supplies a missing TMDB ID',async()=>{
+ const f=await native({built:true,prepare(w,L){
+  L.Api.sources.cub.full=(params,done)=>done({movie:{id:params.id,source:'cub',name:'Fixture',media_type:'tv'}});
+ }});
+ try{
+  const {L}=f;
+  for(const id of [273552,299981]){
+   const card=(await new Promise(resolve=>L.Api.sources.cub.full({method:'tv',id},resolve))).movie;
+   assert.equal(identity(card).tmdb_id,id);
+  }
+  const alternate=(await new Promise(resolve=>L.Api.sources.cub.full({method:'kinopoisk',id:888},resolve))).movie;
+  assert.equal(identity(alternate).tmdb_id,undefined);
+  assert.equal(identity({...alternate,tmdb_id:1396}).tmdb_id,1396);
+  assert.equal(identity({source:'cub',id:1234,name:'Unverified'}).tmdb_id,undefined);
+ }finally{f.close();}
+});
 
 test('native MPV Plus launch reads the current Timeline for the selected episode only',async()=>{
  const launches=[];

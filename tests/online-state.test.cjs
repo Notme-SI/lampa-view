@@ -700,18 +700,20 @@ test('online context actions mark files and clear current or all timecodes witho
   async function action(name,bulk=false){
    s.root.find('.nova-card').first().trigger('contextmenu');assert.equal(L.Select.opened(),true);
    const pick=title=>{const button=L.Select.render().find('.selectbox-item').filter(function(){return w.jQuery(this).find('.selectbox-item__title').text().trim()===title;}).first();assert.equal(button.length,1,title+': '+L.Select.render().text());button.trigger('hover:enter');};
-   if(bulk)pick('Сезон и сериал…');pick(name);if(bulk && name!=='Отметить все вышедшие серии')pick('Да, сбросить');
+   if(bulk)pick('Сезон и сериал');pick(name);if(name.startsWith('Сбросить прогресс'))pick('Да, сбросить');
    await wait(100);assert.equal(L.Controller.enabled().name,'content');
   }
-  await action('Отметить серию просмотренной');assert.equal(s.root.find('.nova-card__viewed,.nova-card__eye').length,1);
-  await action('Снять отметку просмотра');assert.equal(s.root.find('.nova-card__viewed,.nova-card__eye').length,0);
-  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:35,time:300,duration:900});await wait(80);await action('Очистить таймкод');assert.equal(L.Timeline.view(L.Utils.hash('11Original')).time,0);assert.equal(L.Timeline.view(L.Utils.hash('12Original')).time,300);
-  await action('Очистить таймкоды текущего сезона',true);assert.equal(alltimes,1);assert.equal(L.Timeline.view(L.Utils.hash('12Original')).time,0);
+  await action('Отметить просмотренным');assert.equal(s.root.find('.pt-watch-percent--seen').length,1);
+  assert.equal(s.root.find('.pt-watch-percent--seen').text(),'33%');
+  await action('Снять ручную отметку');assert.equal(s.root.find('.pt-watch-percent--seen').length,0);
+  assert.equal(L.Timeline.view(L.Utils.hash('11Original')).time,300);
+  await action('Сбросить прогресс');assert.equal(L.Timeline.view(L.Utils.hash('11Original')).time,0);assert.equal(L.Timeline.view(L.Utils.hash('12Original')).time,300);
+  await action('Сбросить прогресс сезона 1',true);assert.equal(alltimes,1);assert.equal(L.Timeline.view(L.Utils.hash('12Original')).time,0);
   L.Timeline.update({hash:L.Utils.hash('26Original'),percent:40,time:720,duration:1800});L.Storage.set('online_watched_last',{[L.Utils.hash('Original')]:{season:2,episode:6},other:{season:1,episode:1}});
-  await action('Очистить таймкоды всего сериала',true);assert.equal(L.Timeline.view(L.Utils.hash('26Original')).time,0);assert.equal(L.Storage.get('online_watched_last',{})[L.Utils.hash('Original')],undefined);assert.equal(L.Storage.get('online_watched_last',{}).other.episode,1);
-  await action('Снять отметки текущего сезона',true);assert.equal(allmarks,1);assert.equal(nativeRequests,0);assert.equal(s.played(),0);assert.deepEqual(n.errors,[]);
-  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:35,time:300,duration:900});await wait(80);await action('Отметить серию просмотренной');
-  assert.match(s.root.find('[data-nova-focus=hero]').text(),/Серия 2/);assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 33.33%');assert.equal(L.Timeline.view(L.Utils.hash('11Original')).percent,100);assert.equal(L.Timeline.view(L.Utils.hash('12Original')).percent,0);assert.equal(w.LampaView.online.lastWatched(s.movie).episode,1);assert.equal(w.LampaView.online.resume(s.movie).episode,2);assert.equal(w.LampaView.online.resume(s.movie).percent,0);
+  await action('Сбросить прогресс сериала',true);assert.equal(L.Timeline.view(L.Utils.hash('26Original')).time,0);assert.equal(L.Storage.get('online_watched_last',{})[L.Utils.hash('Original')],undefined);assert.equal(L.Storage.get('online_watched_last',{}).other.episode,1);
+  assert.equal(allmarks,0);assert.equal(nativeRequests,5);assert.equal(s.played(),0);assert.deepEqual(n.errors,[]);
+  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:35,time:300,duration:900});await wait(80);await action('Отметить просмотренным');
+  assert.match(s.root.find('[data-nova-focus=hero]').text(),/Серия 2/);assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 33.33%');assert.equal(L.Timeline.view(L.Utils.hash('11Original')).percent,35);assert.equal(L.Timeline.view(L.Utils.hash('12Original')).percent,0);assert.equal(w.LampaView.online.lastWatched(s.movie).episode,1);assert.equal(w.LampaView.online.resume(s.movie).episode,2);assert.equal(w.LampaView.online.resume(s.movie).percent,0);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -755,12 +757,19 @@ test('logo metadata requests share the native API and deduplicate concurrent ful
 });
 
 test('the film banner keeps native watch progress when changing voices and updates after a new timecode',async()=>{
- const n=await native({built:true}),{L}=n;let s;try{
+ const n=await native({built:true}),{L,w}=n;let s;try{
   const hash=L.Utils.hash('Original');L.Timeline.update({hash,percent:55,time:3300,duration:6000});s=screen(n,{serial:false});await wait(190);
   const fill=()=>s.root.find('.nova-hero__progress .time-line>div');assert.equal(fill().css('width'),'55%');assert.equal(s.root.find('.nova-btn[data-nova-focus="hero"]').length,1);assert.equal(s.root.find('.nova-card').length,0);
   selectMovie(s,L,2);await wait(90);assert.equal(fill().css('width'),'55%');L.Timeline.update({hash,percent:70,time:4200,duration:6000});await wait(140);assert.equal(fill().css('width'),'70%');
   L.Timeline.update({hash,percent:0,time:18,duration:6509});await wait(140);assert.ok(Math.abs(parseFloat(fill()[0].style.width)-1800/6509)<.001);
+  w.LampaView.online.setManualWatch(s.movie,0,[0],true);await wait(140);
+  assert.ok(Math.abs(parseFloat(fill()[0].style.width)-1800/6509)<.001);
+  assert.equal(s.root.find('.pt-watch-percent--seen').text(),'0.28%');
+  w.LampaView.online.setManualWatch(s.movie,0,[0],false);
   L.Timeline.update({hash,percent:0,time:0,duration:6509});await wait(140);assert.equal(fill().length,1);assert.equal(fill()[0].style.width,'0%');
+  w.LampaView.online.setManualWatch(s.movie,0,[0],true);await wait(140);
+  assert.equal(fill()[0].style.width,'100%');assert.equal(s.root.find('.pt-watch-percent--seen').text(),'');
+  w.LampaView.online.setManualWatch(s.movie,0,[0],false);await wait(140);assert.equal(fill()[0].style.width,'0%');
   s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
@@ -932,7 +941,8 @@ test('tile and list progress fill from timeline and watched markers while empty 
   const widths=()=>Array.from(s.root.find('.nova-card__line .time-line>div'),n=>n.style.width);
   const first=()=>s.root.find('.nova-card').first();
   assert.deepEqual(widths(),['13%','100%','0%']);assert.equal(s.root.find('.nova-card__line .time-line.hide').length,0);
-  assert.equal(first().find('.nova-card__pct').text(),'13%');
+  assert.equal(first().find('.nova-card__pct').text(),'12%');
+  assert.equal(s.root.find('.nova-card').eq(1).find('.pt-watch-percent--seen').text(),'');
   L.Timeline.update({hash:L.Utils.hash('11Original'),percent:100,time:34,duration:34});await until(()=>widths()[0]==='100%','completed progress');
   assert.equal(first().find('.nova-card__pct').text(),'100%');
   L.Timeline.update({hash:L.Utils.hash('11Original'),percent:13,time:4,duration:34});await until(()=>widths()[0]==='13%','restored partial progress');
