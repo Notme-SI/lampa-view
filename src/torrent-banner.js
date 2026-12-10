@@ -26,7 +26,7 @@ export function bannerCountries(card,language='ru',L){
 export default function torrentBanner(L,loadLogo){
  const installed=new WeakMap();
  const sized=new WeakSet();
- function refresh(){
+ function refresh(progressOnly=false){
   const active=L.Activity && L.Activity.active();
   if(!active || active.component!=='torrents' || !active.activity)return;
   const rendered=active.activity.render(),body=rendered && (rendered.nodeType?rendered:rendered[0]);
@@ -44,7 +44,7 @@ export default function torrentBanner(L,loadLogo){
   root.classList.remove('minimal-torrent-view--classic');
   // Use Lampa's viewport calculation, including its header and mobile navigation.
   if(!root.classList.contains('layer--wheight')){root.classList.add('layer--wheight');sized.add(root);}
-  if(L.Layer && L.Layer.update)L.Layer.update(root);
+  if(!progressOnly && L.Layer && L.Layer.update)L.Layer.update(root);
   const mobile=document.body.classList.contains('pt-mobile');
   const paths=mobile?[card.poster_path,card.backdrop_path]:[card.backdrop_path,card.poster_path];
   const serial=watchKind(card)==='tv',online=window.LampaView?.online;
@@ -100,8 +100,8 @@ export default function torrentBanner(L,loadLogo){
   progress.setAttribute('aria-label',lampaViewText('Видео')+': '+percent+'%');
  }
  L.Listener.follow('activity',event=>{if(event.type==='start'){refresh();setTimeout(refresh,0);}});
- document.addEventListener('minimal:artwork-quality',refresh);
- L.Listener.follow('resize_end',refresh);
- for(const event of ['read','update'])L.Timeline?.listener?.follow(event,()=>setTimeout(refresh,0));
+ document.addEventListener('minimal:artwork-quality',()=>refresh());
+ L.Listener.follow('resize_end',()=>refresh());
+ for(const event of ['read','update'])L.Timeline?.listener?.follow(event,()=>setTimeout(()=>refresh(true),0));
  return refresh;
 }

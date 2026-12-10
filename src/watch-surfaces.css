@@ -219,7 +219,7 @@ body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv) .minimal-torrent-view.p
  display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:.65em;
 }
 body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv) .minimal-torrent-view.pt-torrent-banner-toolbar>.explorer__left {
- width:min(100%,48em);margin:0 auto;padding:0;
+ width:min(100%,48em,56dvh);margin:0 auto;padding:0;
 }
 body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv) .minimal-torrent-view.pt-torrent-banner-toolbar>.explorer__left .minimal-torrent-banner {max-height:34dvh}
 body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv) .minimal-torrent-view.pt-torrent-banner-toolbar>.explorer__files {
