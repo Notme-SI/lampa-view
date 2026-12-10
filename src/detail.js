@@ -1,4 +1,5 @@
 import studioContrast from './studio-contrast.js';
+import cardInfo from './card-info.js';
 import readableText from './readable-text.js';
 import {locale,pluralSource,text as lampaViewText} from './i18n.js';
 import {namedPartCount,publishedEpisodeCount,publishedSeasonCount} from './episode-metadata.js';
@@ -358,6 +359,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
 
  if(!event || event.type!=='complite' || !event.data || !event.data.movie)return;
  const card=event.data.movie,body=event.body && (event.body.nodeType?event.body:event.body[0]);if(!body)return;
+ cardInfo(L).remember(card,true);
  const title=body.querySelector('.full-start-new__title'),right=body.querySelector('.full-start-new__right');
  if(!title || !right || right.dataset.minimalDetail)return;
  right.dataset.minimalDetail='1';

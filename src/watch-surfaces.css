@@ -77,9 +77,14 @@ body.lampa_view[data-lampa-theme] .pt-watch-badge {
  color:var(--pt-text);font-size:.82em;font-weight:650;line-height:1.15;text-shadow:none;
 }
 body.lampa_view[data-lampa-theme] .pt-watch-banner-types,
-body.lampa_view[data-lampa-theme] .pt-watch-banner-types .nova-hero__seasons {
- display:inline;min-width:0;
+body.lampa_view[data-lampa-theme] .nova-plus-root .pt-watch-hero .nova-hero__seasons {
+ display:inline;position:static;inset:auto;min-width:0;font:inherit;
 }
+body.lampa_view[data-lampa-theme] .nova-plus-root .pt-watch-hero .nova-hero__seasons :is(.nova-hero__season-label,.nova-hero__season-name) {
+ display:inline;max-width:none;padding:0;background:none!important;
+}
+body.lampa_view[data-lampa-theme] .pt-watch-hero .nova-hero__progress {z-index:3;pointer-events:none}
+body.lampa_view[data-lampa-theme] .pt-watch-hero .nova-hero__progress .time-line>div {height:100%;background:var(--pt-accent)}
 body.lampa_view[data-lampa-theme] .pt-watch-banner-rating small {font-size:.78em;font-weight:650}
 body.lampa_view[data-lampa-theme] .pt-watch-corners {
  display:flex;align-items:end;justify-content:space-between;gap:.45em;margin-top:.32em;
@@ -88,7 +93,7 @@ body.lampa_view[data-lampa-theme] .pt-watch-corners .card__vote {
  position:static;inset:auto;margin:0 0 0 auto;min-width:3.3em;width:auto;padding-inline:.46em;
 }
 body.lampa_view[data-lampa-theme] .pt-watch-corners .pt-watch-duration {margin:0 auto 0 0;white-space:nowrap}
-body.lampa_view[data-lampa-theme] .pt-watch-corners .pt-watch-duration::after {content:' ';font-size:.48em;line-height:1.2;white-space:pre}
+body.lampa_view[data-lampa-theme] .pt-watch-corners .pt-watch-duration::after {content:none}
 body.lampa_view[data-lampa-theme] .pt-torrent-banner-copy {
  position:absolute;z-index:2;inset:auto .55em .55em;display:grid;gap:.35em;min-width:0;
 }

@@ -2081,13 +2081,19 @@
       }
       if (off && !Object.keys(urls).length) self.allOff = true;
       self.rootsLeft = Object.keys(urls).length;
-      self.fanout(urls, function (src, j) { return self.addRoot(src, j); }, function () { self.rootsDone = true; cb(); },
+      self.fanout(urls, function (src, j) { return self.addRoot(src, j,urls[src]); }, function () { self.rootsDone = true; cb(); },
         function (src) { self.rootsLeft--; self.answered[src] = 1; if (!self.rootsLeft) self.changed(); });
     }
   };
 
-  Session.prototype.addRoot = function (src, j) {
+  Session.prototype.addRoot = function (src, j,requestUrl) {
     var data = j.data || [];
+    if(!this.serial && j.type==='similar' && srcBase(src)==='filmix' && !srcOff(src) &&
+       window.lampac_plugin && window.LampaView?.online?.filmixMatches){
+      var expected=requestUrl || rootUrl(src,this.movie,BASE+'/lite/filmix');
+      var found=window.LampaView.online.filmixMatches(j,this.movie,expected,true);
+      if(found?.rows.length){this.filmixMatches=true;this.changed();}
+    }
     if (!data.length || j.type === 'similar' || j.service === true || srcOff(src)) return false;
     this.roots[src] = j;
     if (!this.serial) return true;
@@ -4911,7 +4917,7 @@
       if ((target && target.s === s) || model.stamp() !== model.memoStamp) soon();
       else paintRow(seasonRows[s]);
     };
-    var session = null, gen = 0, rt = 0, vt = 0;
+    var session = null, gen = 0, rt = 0, vt = 0, filmixFallback=false;
     var menuOpen = false, deadSig = '', rs = 0;   // «nothing found»: «Sources ›» open, what it was found with (see onSrc)
     var intent = null;      // a tap that waits for its data: {s, e, alive, timer} (see waitFor)
     var rows = [], cur = null, head = null, chips = null, seasonRows = {}, voiceRows = null, msgBox = null, msgRow = null;
@@ -4965,10 +4971,12 @@
     // the search (again: it found nothing and the sources / the server changed since, see onSrc)
     function search() {
       var my = ++gen, sig = srcSig();
+      filmixFallback=false;
       obtainSession(movie, function (s, why) {
         if (my !== gen) return;
         if (s) useSession(s);
         else {
+          filmixFallback=!!session?.filmixMatches;
           if (session) session.unlisten(soon);
           session = null; model.fail(why || [tr('not_found'), tr('nf_title')]);
           deadSig = sig; listDead(true);
@@ -5038,10 +5046,28 @@
         pct = progressPct(timelineOf(movie, 0, 0));
         text = (history == null ? pct : history) ? tr('resume') : tr('watch');
       }
+      paintFilmixHead();
       if (head.sig === text + pct) return;
       head.sig = text + pct;
       head.label.text(text);
       head.bar.toggleClass('hide', !pct).find('div').css('width', Math.max(4, pct) + '%');
+    }
+
+    function openFilmixNative(){
+      var title=movie.title || movie.name || movie.original_title || '';
+      Lampa.Activity.push({url:'',title:Lampa.Lang.translate('title_online'),component:'lampac',movie:movie,page:1,
+        search:title,search_one:title,search_two:movie.original_title || title,lampac_custom_select:'filmix'});
+    }
+    function paintFilmixHead(){
+      if(series || !(filmixFallback || session?.filmixMatches) || model.none){
+        head.filmix?.remove();head.filmix=null;return;
+      }
+      if(head.filmix)return;
+      var button=$('<div class="alc-ap__msg-btn selector pt-alc-filmix"></div>').text(window.LampaView.text('Выбрать совпадение Filmix'));
+      bindItem(head,button,openFilmixNative);
+      button.on('click.novaFilmix',function(event){event.preventDefault();event.stopImmediatePropagation();openFilmixNative();});
+      head.filmix=button.insertBefore(head.el.find('.alc-ap__more'));
+      if(enabled() && cur===head)focusRow(head);
     }
 
     // ---- the voice chips (series) ----
@@ -5488,7 +5514,8 @@
     // the card in place of the voices: the reason and what can be done (the sources, Lampa's torrents
     // when it has a parser); a series' TMDB episodes stay below it, disabled (a tap says why: see play)
     function showMsg(title, text) {
-      if (msgRow && msgRow.sig === title + '|' + text) return;   // refresh() calls again: drawn once
+      var filmix=!!(!series && (filmixFallback || session?.filmixMatches));
+      if (msgRow && msgRow.sig === title + '|' + text + '|' + filmix) return;   // refresh() calls again: drawn once
       var card = $('<div class="alc-ap__msg-card"><div class="alc-ap__msg-icon">' + NF_ICON + '</div><div class="alc-ap__msg-body">' +
         '<div class="alc-ap__msg-title"></div><div class="alc-ap__msg-text"></div><div class="alc-ap__msg-acts"></div></div></div>');
       card.find('.alc-ap__msg-title').text(title);
@@ -5497,12 +5524,13 @@
       if (chips) chips.el.addClass('hide');
       if (voiceRows) voiceRows.el.addClass('hide');
       var acts = card.find('.alc-ap__msg-acts');
-      msgRow = { kind: 'msg', el: acts, sig: title + '|' + text };
+      msgRow = { kind: 'msg', el: acts, sig: title + '|' + text + '|' + filmix };
       var act = function (label, fn) {
         var b = $('<div class="alc-ap__msg-btn selector"></div>').text(label);
         bindItem(msgRow, b, fn);
         acts.append(b);
       };
+      if(filmix && model.none)act(window.LampaView.text('Выбрать совпадение Filmix'),openFilmixNative);
       act(tr('sources') + ' ›', function () { menuOpen = true; sourcesMenu(function () { menuOpen = false; toContent(); retry(); }); });
       if (torrentsOn()) act(tr('torrents'), openTorrents);
       target = null;   // the screen stays on the reason, not on an episode that cannot play

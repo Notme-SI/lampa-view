@@ -134,5 +134,5 @@ export default function heroAssets(L,cards,loadLogo,element){
   trim();
   branding.clear();
  }
- return {cover,logo,studio,warm,ready,select,upgrade,cancelUpgrade,dispose};
+ return {cover,logo,studio,metadata,warm,ready,select,upgrade,cancelUpgrade,dispose};
 }

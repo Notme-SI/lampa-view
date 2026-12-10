@@ -12,10 +12,12 @@ export function yearWheel(L,label,initial,min,max,onChange){
   const button=document.createElement('button');
   button.type='button';
   button.className='minimal-year-wheel-step selector';
-  button.textContent=amount>0?'⌃':'⌄';
+  const arrow=document.createElement('span');arrow.className='minimal-year-wheel-chevron';
+  arrow.textContent=amount>0?'⌃':'⌄';arrow.setAttribute('aria-hidden','true');button.appendChild(arrow);
   button.title=label+' · '+t(amount>0?'Следующий год':'Предыдущий год');
   button.setAttribute('aria-label',button.title);
-  $(button).on('hover:enter',()=>change(year+amount)).on('click',event=>{event.stopImmediatePropagation();change(year+amount);});
+  const step=()=>{if(button.getAttribute('aria-disabled')!=='true')change(year+amount);};
+  $(button).on('hover:enter',step).on('click',event=>{event.stopImmediatePropagation();step();});
   return button;
  }
  const next=stepButton(1),previous=stepButton(-1);

@@ -70,6 +70,7 @@ import aniNet,{ANINET_SETTING,ANINET_HIDE_NATIVE} from './aninet.js';
 import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
+import cardInfo from './card-info.js';
 import {bannerRating,bannerType,bannerYear,bannerDuration,bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import {watchPlayOutline} from './watch-actions.js';
 import torrentSearch from './torrent-search.js';
@@ -550,10 +551,12 @@ if (!ROOT.LampaView) {
           }));
         };
         const release=card.minimal_shiki_banner_status;
-        showMeta(release);
+        let currentRelease=release;
+        showMeta(currentRelease);
+        assets.metadata(selected,()=>{if(token===logoToken && element[0].isConnected)showMeta(currentRelease);});
         if(card.source==='minimal_shiki' && kind==='tv' && !release?.season){
           requestShikiRelease(L,card,(_json,status)=>{
-            if(token===logoToken && element[0].isConnected && status)showMeta(status);
+            if(token===logoToken && element[0].isConnected && status){currentRelease=status;showMeta(currentRelease);}
           });
         }
         const tv=document.body.classList.contains('pt-tv');
@@ -771,6 +774,7 @@ if (!ROOT.LampaView) {
     initialized=true; L=ROOT.Lampa; $=ROOT.jQuery;
     L.Storage.set('lampa_view_enabled',true);loadLogo=logoLoader(L);
     P.bannerCountries=card=>bannerCountries(card,L.Storage.get('language','ru'),L);
+    P.fetchBannerCountries=(card,callback,alive)=>cardInfo(L).fetch(card,callback,alive);
     P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.paintBannerFields=paintBannerFields;P.paintWatchCorners=paintWatchCorners;P.watchPlayOutline=watchPlayOutline;
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
@@ -791,6 +795,10 @@ if (!ROOT.LampaView) {
     noticeInsets();
     welcomeTheme(L);
     installCardWatchMenu(L,()=>yes('lampa_view_enabled'));
+    L.Select?.listener?.follow('fullshow',event=>{
+      const root=event.html?.[0];
+      if(root)root.classList.toggle('pt-action-select',event.active?.title===L.Lang.translate('title_action'));
+    });
     P.aniNet=aniNet(L);
     favoriteMenu(L,()=>yes('lampa_view_enabled'));cubBackup(L);
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);

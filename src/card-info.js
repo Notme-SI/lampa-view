@@ -3,6 +3,17 @@ import tmdbGet from './tmdb.js';
 import {isAnime} from './metadata.js';
 import cacheControl from './cache-control.js';
 const instances=new WeakMap();
+export function mergeCountryCodes(...lists){
+ const seen=new Set(),result=[];
+ for(const value of lists.flatMap(list=>Array.isArray(list)?list:[])){
+  const name=typeof value==='string'?value:value?.iso_3166_1 || value?.iso_3166 || value?.code || value?.name;
+  if(typeof name!=='string' || !name.trim())continue;
+  const raw=name.trim(),upper=raw.toUpperCase(),key=upper==='UK'?'GB':upper;
+  if(seen.has(key))continue;
+  seen.add(key);result.push(/^[A-Z]{2}$/.test(key)?key:raw);
+ }
+ return result;
+}
 export function releaseYear(c){const value=c.first_air_date || c.release_date || c.aired_on || c.year || '';const match=/^(\d{4})(?:-\d{2}-\d{2})?$/.exec(String(value));return match && Number(match[1])>=1870 && Number(match[1])<=new Date().getFullYear()+20?match[1]:'';}
 
 // Saved native cards omit genres and custom flags. Retain only catalogue
@@ -25,7 +36,8 @@ export default function cardInfo(L){
   const genres=Array.from(new Set([...(c.genre_ids || []),...(c.genres || [])].map(g=>Number(g.id || g)).filter(Number.isFinite)));
   if(genres.length)entry.genre_ids=genres;
   if(c.original_language)entry.original_language=c.original_language;
-  if(c.origin_country && c.origin_country.length)entry.origin_country=c.origin_country;
+  const countries=mergeCountryCodes(c.production_countries,entry.origin_country,c.origin_country);
+  if(countries.length)entry.origin_country=countries;
   if(releaseYear(c)){const date=String(c.first_air_date || c.release_date || c.aired_on || c.year);entry[kind(c)==='tv'?'first_air_date':'release_date']=date;}
   const vote=Number(c.vote_average || (source(c)==='minimal_shiki' && c.score));
   if(ratings && !c.minimal_trakt && Number.isFinite(vote) && vote>0 && vote<=10){
@@ -59,7 +71,7 @@ export default function cardInfo(L){
    if(local)c={...c,title:local,...(kind(c)==='tv'?{name:local}:{})};
   }
   if(!fresh(entry))return c;
-  return {...c,...(source(c)==='minimal_shiki'?{episodes:entry.episodes,episodes_aired:entry.episodes_aired,status:entry.status}:{}),...(!releaseYear(c)?{...(entry.release_date?{release_date:entry.release_date}:{}),...(entry.first_air_date?{first_air_date:entry.first_air_date}:{})}:{}),...(!c.genre_ids || !c.genre_ids.length?{genre_ids:entry.genre_ids}:{}),...(!c.original_language?{original_language:entry.original_language}:{}),...(!c.origin_country || !c.origin_country.length?{origin_country:entry.origin_country}:{}),...(!(Number(c.vote_average)>0) && entry.vote_average?{vote_average:entry.vote_average,minimal_rating_source:entry.minimal_rating_source || (source(c)==='minimal_shiki'?'Shikimori':'TMDB')}:{}),...(entry.minimal_anime?{minimal_anime:true}:{})};
+  return {...c,...(source(c)==='minimal_shiki'?{episodes:entry.episodes,episodes_aired:entry.episodes_aired,status:entry.status}:{}),...(!releaseYear(c)?{...(entry.release_date?{release_date:entry.release_date}:{}),...(entry.first_air_date?{first_air_date:entry.first_air_date}:{})}:{}),...(!c.genre_ids || !c.genre_ids.length?{genre_ids:entry.genre_ids}:{}),...(!c.original_language?{original_language:entry.original_language}:{}),...(entry.origin_country?.length?{origin_country:mergeCountryCodes(c.production_countries,entry.origin_country,c.origin_country)}:{}),...(!(Number(c.vote_average)>0) && entry.vote_average?{vote_average:entry.vote_average,minimal_rating_source:entry.minimal_rating_source || (source(c)==='minimal_shiki'?'Shikimori':'TMDB')}:{}),...(entry.minimal_anime?{minimal_anime:true}:{})};
  }
  const paused=()=>document.body.matches('.pt-wheel-active,.pt-tv-busy') || document.hidden;
  function pump(){

@@ -744,9 +744,11 @@ body.lampa_view .pt-head-catalogue-count {
 }
 body.lampa_view .pt-head-catalogue-count[hidden],body.lampa_view .minimal-anime-status[hidden],
 body.lampa_view .minimal-catalogue-filter-sheet [hidden] {display:none!important}
-body.lampa_view:not(.pt-mobile) .head .open--search:has(+.pt-head-mic) {padding-inline-end:.8em}
+body.lampa_view:not(.pt-mobile) .head .open--search:has(+.pt-head-mic) {
+ padding-inline-end:calc(var(--pt-header-control) + .35em);
+}
 body.lampa_view:not(.pt-mobile) .head .pt-head-mic {
- margin-inline-start:var(--pt-header-gap);
+ margin-inline-start:calc(-1 * var(--pt-header-control));
 }
 body.lampa_view.pt-mobile .head .head__actions {
  display:grid!important;grid-template-columns:minmax(0,1fr) max-content max-content;align-items:center;
@@ -756,6 +758,19 @@ body.lampa_view.pt-mobile .head .pt-head-mic {
  grid-area:1/1;justify-self:end;margin:0;
 }
 body.lampa_view.pt-mobile .head .pt-head-catalogue {grid-area:1/2}
+body.lampa_view.pt-mobile .head .head__actions:has(>.pt-head-catalogue) {
+ border-radius:999px;background:var(--pt-header-glass,var(--pt-shell-surface));
+ box-shadow:inset 0 0 0 1px var(--pt-shell-border);
+}
+body.lampa_view.pt-mobile[data-lampa-theme] .head .head__body .head__actions:has(>.pt-head-catalogue)>.open--search:not(:is(.focus,.hover,:hover,:focus-visible,:active)) {
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+body.lampa_view.pt-mobile[data-lampa-theme] .head .head__body .head__actions:has(>.pt-head-catalogue)>.open--search:not(:is(.focus,:focus-visible)) {
+ border-color:transparent!important;
+}
+body.lampa_view.pt-mobile[data-lampa-theme] .head .head__body .head__actions:has(>.pt-head-mic:is(.focus,:focus-visible))>.open--search {
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;outline:none!important;
+}
 body.lampa_view .head .head__action.open--search {min-width:0!important;overflow:hidden}
 @media(max-width:860px){
  body.lampa_view:not(.pt-mobile) .head .head__body {--pt-header-gap:4px;--pt-header-control:max(32px,3.6 * var(--pt-tv-unit,0px))}
@@ -785,8 +800,24 @@ body.lampa_view .minimal-year-wheels {display:flex;justify-content:center;gap:1e
 body.lampa_view .minimal-year-wheel {
  display:grid;grid-template-columns:1fr;text-align:center;min-width:5.4em;font-variant-numeric:tabular-nums;color:var(--pt-muted);
 }
-body.lampa_view .minimal-year-wheel-step {min-height:36px;border-radius:.65em}
-body.lampa_view .minimal-year-wheel-step[aria-disabled=true] {opacity:.45}
+body.lampa_view .minimal-year-wheel-step {display:grid;place-items:center;min-height:44px;border-radius:.65em}
+body.lampa_view .minimal-year-wheel-step .minimal-year-wheel-chevron {
+ display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:.48em;
+ line-height:1;color:inherit;
+}
+body.lampa_view[data-lampa-theme] .minimal-catalogue-filter-sheet .minimal-year-wheel-step:is(.focus,:focus-visible),
+body.lampa_view[data-lampa-theme] .minimal-catalogue-filter-sheet .minimal-year-wheel-step[aria-disabled=true] {
+ outline:none!important;background:transparent!important;
+}
+body.lampa_view[data-lampa-theme] .minimal-year-wheel-step:not([aria-disabled=true]):is(.focus,.hover,:focus-visible,:active) .minimal-year-wheel-chevron {
+ outline:2px solid var(--pt-row-edge,var(--pt-accent));outline-offset:-2px;background:var(--pt-row-focus);
+}
+@media(hover:hover) and (pointer:fine) {
+ body.lampa_view[data-lampa-theme] .minimal-year-wheel-step:not([aria-disabled=true]):hover .minimal-year-wheel-chevron {
+  outline:2px solid var(--pt-row-edge,var(--pt-accent));outline-offset:-2px;background:var(--pt-row-focus);
+ }
+}
+body.lampa_view .minimal-year-wheel-step[aria-disabled=true] {opacity:.45;cursor:default}
 body.lampa_view .minimal-year-wheel-dial {
  padding:.25em .6em;border:1px solid var(--pt-line);border-radius:.7em;color:var(--pt-text);
  background:var(--pt-shell-surface);touch-action:none;cursor:ns-resize;font-size:1.3em;font-weight:650;
@@ -794,7 +825,7 @@ body.lampa_view .minimal-year-wheel-dial {
 body.lampa_view .minimal-year-wheel-dial:focus-visible {outline:2px solid var(--pt-accent)}
 
 body.lampa_view {
- --pt-settings-panel-width:min(clamp(300px,38vw,26rem),calc(100vw - 2 * var(--pt-shell-inset)),94vw);
+ --pt-settings-panel-width:min(clamp(272px,32vw,23rem),calc(100vw - 2 * var(--pt-shell-inset)),94vw);
  --pt-panel-row-font:1em;--pt-panel-row-height:max(44px,2.65em);--pt-panel-row-icon:1.35em;--pt-settings-panel-radius:1.7rem;
 }
 body.lampa_view.pt-tv {--pt-settings-panel-width:var(--pt-tv-panel-width);--pt-panel-row-font:var(--pt-tv-list-font);--pt-panel-row-height:var(--pt-tv-list-height)}
@@ -805,12 +836,23 @@ body.lampa_view[data-lampa-theme].pt-mobile .modal:has(.menu-modal) .modal__cont
  padding:.45em!important;border-radius:var(--pt-settings-panel-radius)!important;
 }
 body.lampa_view[data-lampa-theme] .settings .settings__content {width:var(--pt-settings-panel-width)!important;border-radius:var(--pt-settings-panel-radius)!important}
+body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv):is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left {padding:.4em!important}
+body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv) :is(.settings .settings-folder,body:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left .menu__item) {padding:.52em .75em!important}
 body.lampa_view[data-lampa-theme]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left>.scroll,
 body.lampa_view[data-lampa-theme]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left>.scroll>.scroll__content {
  max-height:calc(var(--pt-panel-room) - 1em)!important;
 }
 body.lampa_view[data-lampa-theme].pt-mobile .modal:has(.menu-modal) .modal__body>.scroll,
 body.lampa_view[data-lampa-theme].pt-mobile .modal:has(.menu-modal) .scroll__content {height:auto!important;max-height:calc(var(--pt-panel-room) - 4.3em)!important}
+@media(prefers-reduced-motion:no-preference){
+ body.lampa_view.pt-mobile :is(.settings--open .settings__content,.modal:has(.menu-modal)>.modal__content) {
+  animation:pt-navigation-panel-in .2s ease-out both!important;
+ }
+ @keyframes pt-navigation-panel-in {from {opacity:0}to {opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ body.lampa_view.pt-mobile :is(.settings__content,.modal:has(.menu-modal)>.modal__content) {animation:none!important;transition:none!important}
+}
 body.lampa_view[data-lampa-theme] :is(.settings .settings-folder,.menu-modal .menu__item,body:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left .menu__item) {
  font-size:var(--pt-panel-row-font);min-height:var(--pt-panel-row-height);height:auto;line-height:1.35;
  border-radius:.7em;padding:.65em .85em!important;box-sizing:border-box;

@@ -162,6 +162,7 @@ export function filmixMatches(body,card,providerUrl,movieCard=false){
   if(!title)continue;
   let url;
   try{url=new URL(raw.url,base);}catch(error){continue;}
+  if(movieCard && base.protocol==='https:' && url.protocol==='http:' && url.hostname===base.hostname && !url.port)url.protocol='https:';
   if(url.origin!==base.origin || url.pathname!==base.pathname || url.username || url.password)continue;
   const year=String(raw.start_date || raw.year || '').slice(0,4);
   const knownYear=/^[1-9]\d{3}$/.test(year)?year:'';

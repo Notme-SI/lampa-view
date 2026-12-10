@@ -46,6 +46,17 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settin
  border-color:var(--pt-glass-border)!important;box-shadow:var(--pt-glass-edge),0 8px 30px #00000047!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content) {background:var(--pt-overlay-panel)!important}
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-lampa-theme] :is(
+ .modal:has(.menu-modal)>.modal__content,
+ .minimal-catalogue-filter-modal>.modal__content,
+ .pt-notices>.modal__content,
+ .pt-anime-catalogue-select>.selectbox__content,
+ .pt-action-select>.selectbox__content
+) {
+ background:var(--pt-overlay-panel)!important;border-color:var(--pt-glass-border)!important;
+ backdrop-filter:var(--pt-overlay-filter)!important;-webkit-backdrop-filter:var(--pt-overlay-filter)!important;
+ box-shadow:var(--pt-glass-edge),0 8px 30px #00000047!important;
+}
 /* Text dialogs share one matte surface; blur only within the floating panel. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content) {background:var(--pt-dialog-panel)!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions,.main-search .search,.search-box) {background:var(--pt-overlay-page)!important}

@@ -3,13 +3,15 @@ import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
 import {bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import {cardReleaseQuality} from './online-quality.js';
+import cardInfo,{mergeCountryCodes} from './card-info.js';
 
 export function bannerCountries(card,language='ru',L){
- const countries=(card.production_countries || []).length?card.production_countries:(card.origin_country || []);
+ const enriched=L?cardInfo(L).read(card):card;
+ const countries=mergeCountryCodes(enriched.production_countries,enriched.origin_country);
  let regions;try{if(typeof Intl.DisplayNames==='function')regions=new Intl.DisplayNames([language],{type:'region'});}catch(error){}
  return [...new Set(countries.map(country=>{
   const name=country && typeof country==='object'?country.name || '':'',code=String(typeof country==='string'?country:country && country.iso_3166_1 || '').toUpperCase();
-  if(!/^[A-Z]{2}$/.test(code))return name || code;
+  if(!/^[A-Z]{2}$/.test(code))return name || country;
   // The full card uses this same native country dictionary (US -> «США»).
   if(L && L.TMDB && typeof L.TMDB.parseCountries==='function'){
    try{const values=L.TMDB.parseCountries({production_countries:[{iso_3166_1:code,name:name || code}]});if(values && values[0])return values[0];}catch(error){}
@@ -49,19 +51,22 @@ export default function torrentBanner(L,loadLogo){
   const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
   const season=Number(active.season || active.season_number);
   const known=cardReleaseQuality(card);
-  paintBannerFields(meta,bannerFields(card,{
+  const paintMeta=()=>paintBannerFields(meta,bannerFields(card,{
    season:season>0?lampaViewText('Сезон {0}',[season]):'',
    quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
   }));
+  paintMeta();
   if(known)meta.dataset.qualityLevel='title-release';
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
-  if(meta.textContent)text.appendChild(meta);
+  text.appendChild(meta);
   paintWatchCorners(text,card);
   banner.appendChild(text);
   left.prepend(banner);
   if(loadLogo)loadLogo(card,path=>{
-   if(!path || !banner.isConnected || left.querySelector('.minimal-torrent-banner')!==banner)return;
+   if(!banner.isConnected || left.querySelector('.minimal-torrent-banner')!==banner)return;
+   paintMeta();
+   if(!path)return;
    const logo=document.createElement('img');logo.alt=title.textContent;logo.className='minimal-torrent-banner__logo';
    logo.onload=()=>{if(banner.isConnected){title.textContent='';title.appendChild(logo);}};
    logo.src=L.Api.img(path,'w500');
