@@ -20,7 +20,12 @@ export default function pageScrollbar(L,enabled){
   scroll=root && root.Scroll;
   if(!scroll || !scroll.vieport){track.hidden=true;return;}
   const view=scroll.vieport(),content=root.querySelector('.scroll__content'),padding=content?parseInt(getComputedStyle(content).paddingTop,10)||0:0;
-  range=Math.max(0,view.body+(root.classList.contains('pt-browser-catalogue')?0:padding*2)-view.content);track.hidden=!active || range<2;if(track.hidden)return;
+  const matches=content?.querySelector(':scope > .scroll__body > .nova-plus-root > .pt-source-results');
+  range=Math.max(0,matches && !L.Platform?.screen?.('tv')
+   ?root.scrollHeight-root.clientHeight
+   :view.body+(root.classList.contains('pt-browser-catalogue')?0:padding*2)-view.content);
+  track.hidden=range<2;
+  if(track.hidden){track.setAttribute('aria-valuemax','0');track.setAttribute('aria-valuenow','0');return;}
   const height=track.clientHeight,size=Math.min(height,Math.max(32,height*view.content/(view.content+range))),position=Math.max(0,Math.min(range,Math.abs(scroll.position())));
   travel=Math.max(1,height-size);thumb.style.height=size+'px';thumb.style.transform='translateY('+(position/range*travel)+'px)';track.setAttribute('aria-valuemax',String(Math.round(range)));track.setAttribute('aria-valuenow',String(Math.round(position)));
  }
