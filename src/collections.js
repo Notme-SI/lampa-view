@@ -7,7 +7,6 @@ import catalogue,{animeMode,cataloguePlan,catalogueRow,SHIKI_WATCH} from './cata
 import {traktPlan} from './trakt.js';
 import animeStatus from './anime-tabs.js';
 import continueWatching,{CONTINUE,ANIME_HISTORY,isWatching} from './continue-watching.js';
-import watchHistory from './watch-history.js';
 import discoverySource from './discovery-source.js';
 import {DISCOVERY_KINDS,discoveryState,discoverySelected} from './discovery-model.js';
 export function rowKey(row){return String(row.minimal_row_id || row.url || row.title || lampaViewText("Без названия"));}
@@ -64,7 +63,7 @@ export default function collections(L,shiki,kino,kinoFeeds){
 
  const key='minimal_collections',knownKey='minimal_collection_rows_v2';
  const read=()=>L.Storage.get(key,{}) || {},known=()=>L.Storage.get(knownKey,{}) || {};
- const captured=new Set(),homeRows=continueWatching(L),history=watchHistory(L);
+ const captured=new Set(),homeRows=continueWatching(L);
  let mainSource=null;
  const labels={'main:':lampaViewText("Главная"),'category:movie':lampaViewText("Фильмы"),'category:tv':lampaViewText("Сериалы"),'category:tvshow':lampaViewText("ТВ-шоу"),'category:cartoon':lampaViewText("Мультфильмы"),'category:anime':lampaViewText("Аниме")};
  const animeContext=o=>'category:anime:'+animeMode(L,o);
@@ -137,23 +136,11 @@ export default function collections(L,shiki,kino,kinoFeeds){
  // Recheck the visible history after local changes and when returning to an
  // archived activity that was opened under a different profile.
  let historyTimer,profileRefresh=false;
- const activityProfiles=new WeakMap(),changedHistory=new WeakSet();
+ const activityProfiles=new WeakMap();
  function activeHistory(active){
   if(active.component==='main')return CONTINUE;
   if(active.component==='category' && (active.url || active.cat)==='anime')return ANIME_HISTORY;
   if(active.component==='category_full' && active.source==='minimal_continue')return active.url;
-  if(active.component==='watch_history' && !active.friend_id || active.component==='favorite' && active.type==='history')return CONTINUE;
- }
- const separateHistory=active=>['category_full','watch_history','favorite'].includes(active.component);
- function hideHistoryCard(active,url,key){
-  const component=active.activity?.component;
-  const owner=separateHistory(active)?active.activity:component?.items?.find(item=>item.data?.url===url);
-  const rendered=owner?.render?.(true),root=rendered?.nodeType?rendered:rendered?.[0];
-  if(!root)return;
-  for(const node of root.querySelectorAll('.card')){
-   const card=node.card_data || node._minimalCardData;
-   if(card?.id && history.cardKey(card)===key)node.classList.add('hide');
-  }
  }
  function refreshHistory(profileChanged=false){
   profileRefresh=profileRefresh || profileChanged;
@@ -163,41 +150,27 @@ export default function collections(L,shiki,kino,kinoFeeds){
    const url=active && activeHistory(active);
    if(!url || !L.Activity.replace){profileRefresh=false;return;}
    if(L.Select && L.Select.opened && L.Select.opened()){historyTimer=setTimeout(refresh,500);return;}
-   if(profileRefresh || changedHistory.has(active) && separateHistory(active)){
-    changedHistory.delete(active);
+   if(profileRefresh){
     profileRefresh=false;activityProfiles.set(active,homeRows.profile());return L.Activity.replace({page:1});
    }
-   if(separateHistory(active) || (prefs(context(active)).hidden || []).includes(url))return;
+   if(active.component==='category_full' || (prefs(context(active)).hidden || []).includes(url))return;
    const component=active.activity && active.activity.component,items=component && component.items;
    if(!items)return;
    const row=items.find(item=>item.data && item.data.url===url);
    const signature=data=>JSON.stringify([(data?.results || []).map(card=>[card.source,card.media_type || (card.name?'tv':'movie'),card.id]),(data?.total_pages || 1)>1]);
    homeRows.preview(url,preview=>{
-    if(L.Activity.active()!==active || L.Select?.opened?.())return;
-    changedHistory.delete(active);
-    if(signature(row?.data)!==signature(preview))L.Activity.replace({page:1});
+    if(L.Activity.active()===active && !(L.Select && L.Select.opened && L.Select.opened()) && signature(row?.data)!==signature(preview))L.Activity.replace({page:1});
    });
   };
   historyTimer=setTimeout(refresh,400);
  }
  if(L.Listener && L.Listener.follow){
   L.Listener.follow('state:changed',event=>{if(event.target==='favorite' && event.reason!=='sync')refreshHistory(event.reason==='profile');});
-  L.Listener.follow('state:changed',event=>{
-   if(event.target!=='watch-history')return;
-   const active=L.Activity.active?.();
-   for(const screen of new Set([...(L.Activity.all?.() || []),active])){
-    const url=screen && activeHistory(screen);if(!url)continue;
-    changedHistory.add(screen);
-    if(event.reason==='remove')hideHistoryCard(screen,url,event.key);
-   }
-   refreshHistory();
-  });
   L.Listener.follow('activity',event=>{
    const active=event.object;
    if(event.type!=='start' || !active || !activeHistory(active))return;
    const profile=homeRows.profile(),previous=activityProfiles.get(active);activityProfiles.set(active,profile);
    if(previous!==undefined && previous!==profile)refreshHistory(true);
-   else if(changedHistory.has(active))refreshHistory();
   });
  }
  const category=L.Api.category;

@@ -5,8 +5,7 @@ import playbackProgress from './playback-progress.js';
 // CUB owns bookmarks and history. Lampac shares the actual native Timeline.
 export default function progressSync(L,enabled,online){
  const torrents=torrserverProgress(L,enabled);
- const history=watchHistory(L);
- const playback=playbackProgress(L,enabled,torrents,online,history.recordPlayback),shared=sharedTimeline(L,enabled);
+ const playback=playbackProgress(L,enabled,torrents,online),shared=sharedTimeline(L,enabled),history=watchHistory(L);
  let refreshed=0,timer,pending=false;
  function refresh(force=false,card){
   pending=false;

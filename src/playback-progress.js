@@ -19,7 +19,7 @@ export function closingSegment(segments,duration,time){
 // Save the native player's measured position while it is still playing. Its
 // two-minute save interval can leave another screen/device on the last manual
 // mark. Never create progress merely because a file was opened.
-export default function playbackProgress(L,enabled,torrents,online,recordHistory){
+export default function playbackProgress(L,enabled,torrents,online){
  const bindings=new Map(),wrapped=new WeakSet(),torrentPlayback=new WeakMap(),bindingKey='minimal_playback_links_v1',limit=2000;
  const explicitTorrents=new WeakMap(),positionRoutes=new WeakSet(),replayTimelines=new WeakSet();
  let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null,replayOnline=null;
@@ -169,7 +169,7 @@ export default function playbackProgress(L,enabled,torrents,online,recordHistory
    };
    wrapped.add(timeline);
   }
-  return {video,card,scope,savedAt:0,sample:null,startedAt:Date.now()};
+  return {video,scope,savedAt:0,sample:null};
  }
  if(L.Timeline && L.Timeline.update){
   const update=L.Timeline.update;
@@ -335,27 +335,13 @@ export default function playbackProgress(L,enabled,torrents,online,recordHistory
  }
  if(video && video.follow)video.follow('loadeddata',bindMedia);
  function position(event,flush=false){
-  if(!active() || !current || !event || !L.Player.playdata || L.Player.playdata()!==current.video || current.scope!==profileScope(L))return;
+  if(!active() || !current || !event || !L.Player.playdata || L.Player.playdata()!==current.video)return;
   const time=Number(event.current),duration=Number(event.duration);
   if(!Number.isFinite(time) || time<=0 || !Number.isFinite(duration) || duration<=0 || time>duration+2)return;
   const timeline=current.video.timeline;
   const resumeMode=L.Storage && L.Storage.field && L.Storage.field('player_timecode');
   // The first frame can arrive before the native resume seek completes.
   if(!current.sample && resumeMode!=='again' && !timeline.continued_bloc && Number(timeline.time)>time+2 && Number(timeline.time)<duration)return;
-  if(recordHistory && !current.historyRecorded){
-   const tick=Date.now(),previous=current.historyTick;
-   current.historyTick={tick,time};
-   if(previous){
-    const elapsed=(tick-previous.tick)/1000,step=time-previous.time,rate=Number(media?.playbackRate) || 1;
-    if(elapsed>0 && elapsed<3 && step>0 && step<=elapsed*rate*1.5+.25){
-     current.watchedSeconds=(current.watchedSeconds || 0)+step;
-     if(current.watchedSeconds>=3){
-      current.historyRecorded=true;
-      recordHistory(current.card,current.startedAt);
-     }
-    }
-   }
-  }
   current.sample={time:Math.min(time,duration),duration,percent:Math.min(100,Math.round(time/duration*100))};
   if(flush || !current.savedAt || Date.now()-current.savedAt>=10000)save(current,flush);
  }

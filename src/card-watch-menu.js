@@ -4,7 +4,6 @@ import {profileScope} from './timeline-meta.cjs';
 import {animeTarget} from './anime-index.js';
 import {shikiReleaseStatus} from './series-status.js';
 import {WATCHED_PERCENT} from './watch-threshold.js';
-import watchHistory from './watch-history.js';
 
 const integer=value=>Number.isInteger(Number(value)) && Number(value)>0?Number(value):0;
 const aired=date=>/^\d{4}-\d{2}-\d{2}/.test(String(date || '')) && Date.parse(date)<=Date.now();
@@ -50,7 +49,7 @@ export function installCardWatchMenu(L,enabled){
   };
  }
  if(!L.Select?.show)return;
- let activePoster, menuRevision=0;
+ let activePoster;
  function rememberPoster(event){
   if(event.type==='hover:enter' && !event.target?.closest?.('.card__more,.card__menu'))return;
   const poster=event.target?.closest?.('.card');
@@ -62,7 +61,6 @@ export function installCardWatchMenu(L,enabled){
  document.addEventListener('hover:enter',rememberPoster,true);
  const show=L.Select.show;
  L.Select.show=function(options,...args){
-  const revision=++menuRevision;
   const poster=activePoster;
   const card=poster?.card_data || poster?._minimalCardData;
   const items=options?.items;
@@ -74,26 +72,12 @@ export function installCardWatchMenu(L,enabled){
   const onlineTitles=new Set([t('Онлайн'),L.Lang?.translate?.('title_online'),'Онлайн','Online','Lampac'].filter(Boolean).map(title=>title.toLowerCase()));
   const actions=items.filter(item=>!onlineTitles.has(String(item?.title || '').trim().toLowerCase()));
   const mark=manualWatchOption(L,card,options.onBack);
-  const history=watchHistory(L),profile=history.profile(),screen=L.Activity?.active?.();
-  const display=()=>{
-   if(revision!==menuRevision || !poster.isConnected || screen!==L.Activity?.active?.() || profile!==history.profile())return;
-   const remove=!screen?.friend_id && history.displayed(card)?{
-    title:t('Убрать из истории просмотра'),
-    onSelect(){
-     const result=history.remove(card,profile);
-     if(result==='hidden')L.Noty?.show?.(t('Скрыто из истории на этом устройстве'));
-     if(typeof options.onBack==='function')options.onBack();
-    }
-   }:null;
-   if(mark || remove){
-    const bookmark=actions.findIndex(item=>item?.where==='book' || item?.type==='book');
-    const position=bookmark>0 && actions[bookmark-1]?.separator?bookmark-1:bookmark;
-    actions.splice(position,0,...[mark,remove].filter(Boolean));
-   }
-   return show.call(this,{...options,items:actions},...args);
-  };
-  if(!screen?.friend_id && !history.displayed(card) && history.lookupDisplayed(card,display))return;
-  return display();
+  if(mark){
+   const bookmark=actions.findIndex(item=>item?.where==='book' || item?.type==='book');
+   const position=bookmark>0 && actions[bookmark-1]?.separator?bookmark-1:bookmark;
+   actions.splice(position,0,mark);
+  }
+  return show.call(this,{...options,items:actions},...args);
  };
 }
 
