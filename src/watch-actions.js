@@ -66,7 +66,7 @@ export function showWatchState(L,card){
  update();
 }
 
-export const watchPlayOutline='<path d="M7 4.5a.75.75 0 0 0-1.15.64v13.72a.75.75 0 0 0 1.15.64l11-6.86a.75.75 0 0 0 0-1.28Z" transform="translate(1.05)" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>';
+export const watchPlayOutline='<polygon points="7.5,4.5 20.5,12 7.5,19.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>';
 
 // Reuse the installed online provider's own handler and card metadata.
 export function onlineButton(root){

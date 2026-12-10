@@ -3478,8 +3478,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function numberFromOrigin(origin, episodeText, fallback) {
     var native = origin.data('nova-native-actions')?.element?.episode;
     var stored = origin.attr('data-minimal-episode');
-    if (native != null && Number.isInteger(Number(native)) && Number(native) >= 0) return Number(native);
-    if (stored != null) return Number(stored);
+    if (native != null && String(native).trim() && Number.isInteger(Number(native)) && Number(native) >= 0) return Number(native);
+    if (stored != null && stored.trim() && Number.isInteger(Number(stored)) && Number(stored) >= 0) return Number(stored);
     return /\d/.test(episodeText) ? digits(episodeText) : fallback;
   }
 
@@ -4056,9 +4056,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   var movieContextUntil=0,movieTouchHold=false;
   function movieBannerContext(){
-    if(!centeredWatchLayout() || nav || !pickResume(items) || Lampa.Select.opened())return;
+    var target=ui.play?.data('nova-play-target');
+    if(!centeredWatchLayout() || nav || !target || Lampa.Select.opened())return;
     movieContextUntil=Date.now()+650;
-    longPress(pickResume(items),'hero');
+    longPress(target,'hero');
   }
 
   function bindPlay(node) {
@@ -4069,7 +4070,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
     return bind(node, function () {
       if(centeredWatchLayout() && (Date.now()<movieContextUntil || Lampa.Select.opened()))return;
-      var target=pickResume(items);
+      var target=centeredWatchLayout()?node.data('nova-play-target'):pickResume(items);
       if(target && centeredWatchLayout())focusNode(node,true);
       play(target);
     }, function () {
@@ -4090,7 +4091,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function episodeSuffix(item) {
-    if (!item || !serial || !item.numbered) return '';
+    if (!item || !serial || !Number.isInteger(item.num) || !item.numbered && numberFromOrigin(item.origin,'',null)===null) return '';
     var label=item.num===0 && additionalEpisodeSource()?lampaViewText('Дополнительный выпуск'):text('torrent_serial_episode', 'nova_plus_episode')+' '+displayEpisodeNumber(item);
     return ' \u00b7 '+label;
   }
@@ -4509,9 +4510,28 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!ui.hero) return;
     var progress = ui.hero.find('.nova-hero__progress').empty();
     var film=tmdbKind(movie)==='movie';
-    var saved=film && progressReader()(0,0);
-    var percent = Math.min(100,Math.max(0,target?.percent || saved?.percent || 0));
-    progress.attr('data-progress-scope',film?'movie':'episode').attr('aria-label',(film || !target?lampaViewText("Видео"):lampaViewText("Серия {0}", [displayEpisodeNumber(target)]))+': '+percent+'%');
+    var percent = Math.min(100,percentOf(target));
+    if(film){
+      var saved=progressReader()(0,0,target?.hash);
+      var time=saved.time || target?.position || 0;
+      var duration=saved.duration || Math.max(0,Number(movie.runtime) || 0)*60;
+      var recorded=saved.found?saved.percent:percent;
+      percent=Math.min(100,recorded || (time>0 && duration>0?Math.round(time/duration*100):0));
+      if(centeredWatchLayout()){
+        var favorite=Lampa.Account?.Permit?.sync?Lampa.Favorite?.cloud?.(movie):Lampa.Favorite?.check?.(movie);
+        var viewed=favorite?.viewed || isSeen(target) || recorded>=SEEN_PERCENT;
+        var manual=onlineState()?.manualWatch?.(movie,0,0) && !time;
+        var readout=ui.hero.children('.pt-movie-watch__readout');
+        if(!readout.length)readout=$('<div class="pt-movie-watch__readout"></div>').insertBefore(progress);
+        readout.empty();
+        if(percent && !manual)readout.append($('<span></span>').text(Math.round(percent)+'%'));
+        if(time>0)readout.append($('<span></span>').text(duration>0?wideClock(time)+' / '+wideClock(duration):wideClock(time)));
+        if(viewed)readout.append($('<span class="pt-movie-watch__viewed"></span>').append($(ICON.eye).attr('aria-hidden','true'),document.createTextNode(lampaViewText('Просмотрено'))));
+        readout.toggle(!!readout.children().length);
+      }
+    }
+    var scope=episodeSuffix(target).slice(3) || lampaViewText('Видео');
+    progress.attr('data-progress-scope',film?'movie':'episode').attr('aria-label',scope+': '+percent+'%');
     if(percent>0)progress.show().append('<div class="time-line"><div style="width:' + percent + '%"></div></div>');
     else progress.hide();
   }
@@ -4534,8 +4554,13 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function updateHeroAction(button, target) {
-    var started = target.percent > 0 && target.percent < SEEN_PERCENT;
-    var label = watchLabel(started,target) + episodeSuffix(target);
+    var started = isStarted(target),suffix=episodeSuffix(target);
+    var shortLabel=watchLabel(started,target);
+    var continueText=text('nova_continue','nova_plus_continue');
+    var continuing=serial && (shortLabel===continueText || items.some(function(item){
+      return !item.folder && !item.soon && !item.unassigned && (isSeen(item) || isStarted(item));
+    }));
+    var label = (continuing?continueText:shortLabel) + suffix;
     if (started && target.position > 0) {
       var seconds = Math.floor(target.position);
       var minutes = Math.floor(seconds / 60);
@@ -4545,12 +4570,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     button.toggleClass('nova-btn--movie', !serial).toggleClass('pt-film-play',centeredWatchLayout());
     if(centeredWatchLayout()){
       button.attr({role:'button',tabindex:'0'});
+      button.data('nova-play-target',target);
       button.find('svg').attr('aria-hidden','true');
       button.find('.nova-btn__label').attr('aria-hidden','true');
-      var time=button.parent().children('.pt-film-play-time,.pt-series-play-label');
-      if(!time.length)time=$('<span aria-hidden="true"></span>').insertAfter(button);
-      var caption=serial?(started?watchLabel(true,target)+episodeSuffix(target):''):(started && target.position>0?label.split(' · ').pop():'');
-      time.attr('class',serial?'pt-series-play-label':'pt-film-play-time').text(caption).toggle(!!caption);
+      var caption=button.parent().children('.pt-series-play-label');
+      if(continuing){
+        if(!caption.length)caption=$('<span class="pt-series-play-label" aria-hidden="true"></span>').insertAfter(button);
+        caption.text(lampaViewText('Продолжить просмотр')+suffix);
+      }else caption.remove();
     }
     if (button.attr('aria-label') !== label) {
       button.find('.nova-btn__label').text(label);
@@ -4667,7 +4694,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     if (!target) {
       button.detach();
-      if(ui.movieWatch)ui.movieWatch.find('.pt-film-play-time').remove();
+      button.removeData('nova-play-target');
+      if(ui.movieWatch)ui.movieWatch.find('.pt-series-play-label').remove();
       heroStatic(withArt);
       return null;
     }
@@ -6265,7 +6293,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function refreshMarks() {
-    if (!inSkin() || !items.length) return;
+    if (!inSkin()) return;
+    if(!items.length){if(ui.hero && movieWatchLayout())heroProgress(null);return;}
     var grid = !!(ui.list && ui.list.hasClass('nova__list--grid'));
     var read=progressReader(),season=serial?seasonNumber():0;
 

@@ -1833,6 +1833,7 @@
   "ro": "Vizionează · S%s, E%s",
   "pl": "Oglądaj · S%s, E%s"
  },
+ "Продолжить просмотр": {"en":"Continue watching","uk":"Продовжити перегляд","be":"Працягнуць прагляд","zh":"继续观看","pt":"Continuar a assistir","bg":"Продължи гледането","he":"להמשיך לצפות","cs":"Pokračovat ve sledování","ro":"Continuă vizionarea","fr":"Reprendre le visionnage","pl":"Kontynuuj oglądanie","es":"Seguir viendo"},
  "Продолжить": {
   "en": "Continue",
   "uk": "Продовжити",
