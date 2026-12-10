@@ -63,14 +63,15 @@ export default function torrentBanner(L,loadLogo){
    showImage(path);banner.appendChild(image);
   }
   const shade=document.createElement('div');shade.className='minimal-torrent-banner__shade';banner.appendChild(shade);
+  const top=document.createElement('div');top.className='pt-watch-banner-top';
   const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
+  top.appendChild(meta);banner.appendChild(top);
   const paintMeta=()=>paintBannerFields(meta,bannerFields(card,{
    countries:bannerCountries(card,L.Storage.get('language','ru'),L)
   }));
   paintMeta();
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
-  text.appendChild(meta);
   paintWatchCorners(text,card);
   banner.appendChild(text);
   installed.set(root,key);

@@ -891,6 +891,8 @@ if (!ROOT.LampaView) {
       };
     });
     ROOT.addEventListener('keydown',event=>{
+      if(/^(?:Arrow(?:Up|Down|Left|Right)|Tab|Enter| )$/.test(event.key || ''))
+        document.documentElement.classList.remove('pt-watch-pointer');
       if(!yes('lampa_view_enabled') || !/^Arrow/.test(event.key || '') ||
         event.target.closest?.('input,textarea,[contenteditable=true]'))return;
       if(document.body.matches('.pt-tv.pt-arrow-navigation'))return;
@@ -901,8 +903,10 @@ if (!ROOT.LampaView) {
     },true);
     ROOT.addEventListener('pointermove',event=>{
       if(event.pointerType==='touch')return;
+      document.documentElement.classList.add('pt-watch-pointer');
       document.body.classList.remove('pt-arrow-navigation');
     },{passive:true});
+    ROOT.addEventListener('pointerdown',()=>document.documentElement.classList.add('pt-watch-pointer'),{capture:true,passive:true});
     $(document).on('hover:focus.lampaViewHeader','.head .selector',function(){
       document.querySelectorAll('.head .focus,.head .hover').forEach(node=>{if(node!==this)node.classList.remove('focus','hover');});
       if(document.activeElement!==this && document.activeElement?.closest('.head'))document.activeElement.blur();

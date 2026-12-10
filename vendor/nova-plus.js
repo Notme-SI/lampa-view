@@ -4524,8 +4524,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       }
     }
     var movieQuality=!season && tmdbKind(movie)==='movie' && target && shortQuality(target.quality);
-    ui.hero.children('.pt-watch-film-quality').remove();
-    if(movieQuality)ui.hero.append($('<span class="pt-watch-badge pt-watch-film-quality nova-hero__quality" data-quality-level="video"></span>').text(movieQuality));
+    var top=ui.hero.children('.pt-watch-banner-top');
+    top.children('.pt-watch-film-quality').remove();
+    if(movieQuality)top.append($('<span class="pt-watch-badge pt-watch-film-quality nova-hero__quality" data-quality-level="video"></span>').text(movieQuality));
   }
 
   function heroProgress(target) {
@@ -4579,10 +4580,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var started = isStarted(target),suffix=episodeSuffix(target);
     var shortLabel=watchLabel(started,target);
     var centered=centeredWatchLayout();
-    var caption=serial && centered?(complete?lampaViewText('Смотреть заново'):
-      (started?lampaViewText('Продолжить просмотр'):text('nova_watch','nova_plus_watch'))+suffix):'';
-    var label = caption || shortLabel + suffix;
-    if (started && target.position > 0) {
+    var caption=serial && centered && !complete?
+      (started?lampaViewText('Продолжить просмотр'):text('nova_watch','nova_plus_watch'))+suffix:'';
+    var replay=complete?lampaViewText('Смотреть заново'):'';
+    var label = replay || caption || shortLabel + suffix;
+    if (!replay && started && target.position > 0) {
       var seconds = Math.floor(target.position);
       var minutes = Math.floor(seconds / 60);
       var hours = Math.floor(minutes / 60);
@@ -4591,6 +4593,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     button.toggleClass('nova-btn--movie', !serial).toggleClass('pt-film-play',centered).toggleClass('pt-series-play--replay',!!complete);
     if(centered){
       button.attr({role:'button',tabindex:'0'});
+      if(replay)button.attr('title',replay);
+      else button.removeAttr('title');
       button.data('nova-play-target',target).data('nova-play-replay',!!complete);
       button.find('svg').attr('aria-hidden','true');
       button.find('.nova-btn__label').attr('aria-hidden','true');
@@ -4601,7 +4605,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       }else copy.remove();
       var status=button.parent().children('.pt-series-play-status');
       if(complete){
-        if(!status.length)status=$('<span class="pt-series-play-status"></span>').insertBefore(button);
+        if(!status.length)status=$('<span class="pt-series-play-status"></span>').insertAfter(button);
         status.text(lampaViewText(complete));
       }else status.remove();
     }
@@ -4667,9 +4671,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       ui.hero_kind = kind;
       ui.hero = $('<div class="nova-hero pt-watch-hero">' +
         (withArt ? '<div class="nova-hero__bg"><img alt="" fetchpriority="high" decoding="async"></div><div class="nova-hero__shade"></div>' : '') +
+        (withArt ? '<div class="pt-watch-banner-top"><div class="nova-hero__meta"></div></div>' : '') +
         '<div class="nova-hero__voice" style="display:none"></div>' +
         '<div class="nova-hero__body">' +
-        (withArt ? '<div class="nova-hero__title"></div><div class="nova-hero__meta"></div>' : '') +
+        (withArt ? '<div class="nova-hero__title"></div>' : '') +
         '<div class="nova-hero__actions">' +
         (withArt ? '' : '<div class="nova-hero__mark"></div>') +
         '<div class="nova-hero__hint"></div></div>' +
@@ -7388,10 +7393,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function wideHeroTune() {
     if (!ui.hero || !wideOn()) return;
-
-    var meta = ui.hero.find('.nova-hero__meta');
-    var body=ui.hero.find('.nova-hero__body');
-    if (meta.length && !meta.parent().is(body))meta.insertBefore(body.children('.nova-hero__actions'));
 
     var hint = ui.hero.find('.nova-hero__hint');
     var actions = ui.hero.find('.nova-hero__actions');
