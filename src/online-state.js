@@ -152,6 +152,7 @@ export function sourceMatches(body,card,providerUrl,movieCard=false){
  const filmixMovie=movieCard && /^\/lite\/filmix$/i.test(base.pathname);
  let json=body;
  if(typeof body==='string'){try{json=JSON.parse(body);}catch(error){json=null;}}
+ if(json?.rch || json?.accsdb || json?.blocked || json?.error || json?.error_details)return null;
  const similar=json?.type==='similar',seasonList=json?.type==='season';
  const html=!json && /\bvideos__season\b|\bsimilar\b/.test(body)?htmlRows(body):null;
  if(html?.some(row=>/^(play|call)$/.test(row.method)))return null;
@@ -186,7 +187,7 @@ export function sourceMatches(body,card,providerUrl,movieCard=false){
   const previous=rows.get(route.href);
   const explicit=identity==='confirmed';
   rows.set(route.href,{text:title,year,img,url:url.href,detail:[...new Set(detail)],ref,
-   confirmed:previous?previous.confirmed && explicit:explicit});
+   knownRelease:!!release && identity!=='conflict',confirmed:previous?previous.confirmed && explicit:explicit});
  }
  // Only identifiers supplied on the result itself prove a match. Root request
  // parameters, provider IDs, titles and years are not external identities.

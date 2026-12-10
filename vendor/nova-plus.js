@@ -2822,7 +2822,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     };
     function resetAvailability(source) {
       availabilityGeneration++;requestSource=source || '';
-      comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewSourceChoices=null;
+      comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewSourceChoices=null;comp.lampaViewSourceNoMatches=false;
     }
     resetAvailability(initialSource?initialSource[1]:'');
 
@@ -3061,21 +3061,25 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var state=onlineState(),isMovie=card && tmdbKind(card)==='movie';
         var search=state && state.sourceMatches(str,card,providerUrl,isMovie);
         comp.lampaViewSourceChoices=null;
+        comp.lampaViewSourceNoMatches=false;
         if(search){
           if(search.target && folderChain.length<6 && folderChain.indexOf(search.target)<0){
             parsing=true;
             try { if(typeof comp.reset==='function')comp.reset();return comp.request(search.target); }
             finally { parsing=false; }
           }
-          var distinctSeasons=!isMovie && state.folderSeasons(state.folderRows(str),card);
-          if(!distinctSeasons || !distinctSeasons.length){
-            // Hold the source in place while the viewer chooses a catalogue hit.
-            comp.lampaViewSourceChoices=search.rows;
-            if(typeof comp.empty==='function'){
-              var emptyResult=comp.empty();
-              if(responseGeneration===availabilityGeneration)comp.lampaViewSourceChoices=search.rows;
-              return emptyResult;
+          var candidateFolders=!isMovie && state.folderRows(str);
+          var distinctSeasons=candidateFolders && state.folderSeasons(candidateFolders,card);
+          var metadata=window.LampaView && window.LampaView.episodeMetadata;
+          // A season/cour menu needs the native release map even when two parts share a season.
+          var releaseMenu=candidateFolders && search.rows.length>1 && metadata?.isAnime(card) && search.rows.every(function(row){return row.knownRelease;});
+          if(!distinctSeasons?.length && !releaseMenu){
+            if(search.rows.length){
+              comp.lampaViewSourceChoices=search.rows;
+              if(componentNow()===comp)scheduleNow();
+              return;
             }
+            comp.lampaViewSourceNoMatches=true;
             str='<div class="videos__line"></div>';
             arguments[0]=str;
           }
@@ -3181,7 +3185,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         }
         // Lampac uses "similar" folders for provider search hits. Follow only
         // a unique title/season match; never start the video or pick a sequel.
-        if(!comp.lampaViewSourceChoices && !filmixMovieCard(card,responseSource))try {
+        if(!comp.lampaViewSourceNoMatches && !filmixMovieCard(card,responseSource))try {
           // Ordinary episode responses need no extra HTML parsing. Only provider
           // search/season folders need title disambiguation, not episode files.
           var folderState=onlineState(),folders=folderState && folderState.folderRows(str);
@@ -3246,7 +3250,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
             if(index>=0){var choice=comp.getChoice();choice.season=index;comp.saveChoice(choice);}
           } catch (error) {}
         }
-        var availability = comp.lampaViewSourceChoices?{state:'unknown',count:0}:sourceAvailability(str);
+        var availability = sourceAvailability(str);
         try { learnBody(str); } catch (e) {}
         var result;
         parsing=true;
@@ -3543,11 +3547,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function collect() {
     var list = [],episodes={},series=!!movie && tmdbKind(movie)==='tv';
-    var readProgress=progressReader(),season=series?seasonNumber():0,hideFilmixFolders=filmixMovieCard(movie,currentSourceKey());
+    var readProgress=progressReader(),season=series?seasonNumber():0;
     $(host).find('.online-prestige--full,.online-prestige--folder,.onl-online-prestige--full,.onl-online-prestige--folder').each(function () {
       if ($(this).closest('.nova-plus-root').length) return;
       var item=readCard(this,list.length,readProgress,season,series);
-      if(hideFilmixFolders && item.folder)return;
       if(series && !item.folder && !item.soon && !item.unassigned && Number.isInteger(item.num)){
         var key=String(item.num),existing=episodes[key];
         if(existing){(existing.variants || (existing.variants=[existing])).push(item);return;}
@@ -5457,12 +5460,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function nativeState() {
     var empty = $(host).find('.online-empty,.onl-online-empty')
       .not('.nova-plus-root .online-empty,.nova-plus-root .onl-online-empty').first();
-    if(componentNow()?.lampaViewSourceChoices)return {kind:'note',node:empty,sourceChoices:true};
-    if(!empty.length && filmixMovieCard(movie,currentSourceKey())){
-      var content=$(host),folders=content.find('.online-prestige--folder,.onl-online-prestige--folder');
-      if(folders.length && !content.find('.online-prestige--full,.onl-online-prestige--full').length)
-        return {kind:'note',node:folders,sourceChoices:true};
-    }
+    var owner=componentNow(),rows=owner?.lampaViewSourceChoices;
+    if(rows?.length)return {kind:'matches',node:empty,owner:owner,rows:rows};
+    if(owner?.lampaViewSourceNoMatches)return {kind:'note',node:empty,noMatches:true};
     if (!empty.length) return null;
     if (empty.find('.broadcast__scan').length &&
       !empty.find('.online-empty__title,.onl-online-empty__title').length) {
@@ -5571,8 +5571,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function noteStamp(native) {
     return [
       native.node.find('.online-empty__title,.onl-online-empty__title').text().trim(),
-      !!native.sourceChoices,
-      JSON.stringify(componentNow()?.lampaViewSourceChoices),
+      !!native.noMatches,
       currentSourceKey(),
       sourceTitle(),
       (groups.sort || []).length,
@@ -5581,8 +5580,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function drawSourceMatches(owner,rows,provider){
-    var list=$('<div class="pt-source-matches" role="group"></div>');
-    list.attr('aria-label',lampaViewText('Совпадения в источнике {0}',[provider]));
+    var title=lampaViewText('Совпадения в источнике {0}',[provider]);
+    var panel=$('<section class="pt-source-results"></section>').attr('aria-label',title);
+    panel.append($('<h2 class="pt-source-results__title"></h2>').text(title));
+    var list=$('<div class="pt-source-matches"></div>').appendTo(panel);
     rows.forEach(function(row,index){
       var detail=[row.year].concat(row.detail,row.ref?provider+' #'+row.ref:[]).filter(Boolean).join(' · ');
       var node=$('<div class="pt-source-match selector" role="button"></div>').attr('data-nova-focus','match:'+index);
@@ -5603,7 +5604,33 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       });
       list.append(node);
     });
-    return list;
+    return panel;
+  }
+
+  function sourceMatchesPanel(native){
+    var provider=splitSourceName(sourceTitle()).name || currentSourceKey();
+    if(ui.sourceMatches?.[0].isConnected && ui.sourceMatchesRows===native.rows && ui.sourceMatchesProvider===provider)return;
+    if(ui.sourceMatches)ui.sourceMatches.remove();
+    uiFrame();
+    loadingStop();
+    lockRelease();
+    switchDone();
+    hopStop();
+    note_sig='';
+    ui_open='';
+    buildHero();
+    buildRows();
+    listFree();
+    ui.list.empty();
+    if(ui.strip)ui.strip.hide();
+    var panel=ui.sourceMatches=drawSourceMatches(native.owner,native.rows,provider);
+    ui.sourceMatchesRows=native.rows;
+    ui.sourceMatchesProvider=provider;
+    if(ui.movieWatchStatus)ui.movieWatchStatus.empty().append(panel);
+    else panel.insertAfter(ui.hero_box);
+    refreshCollection();
+    var wanted=seek(ui_focus) || panel.find('.selector').first();
+    if(wanted?.length)focusNode(wanted,true);
   }
 
   function notePanel(native) {
@@ -5634,14 +5661,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var statusOwner=componentNow();
     if (dead && movie && statusOwner && !statusOwner.lampaViewManualNavigation && statusOwner.lampaViewAvailabilitySource === dead && statusOwner.lampaViewAvailability === 'empty') probeSave(qualityScope(), dead, 'empty', 0);
 
-    var matches=statusOwner?.lampaViewSourceChoices || [];
     var provider=splitSourceName(sourceTitle()).name || dead;
-    note.addClass(matches.length?'pt-watch-note--matches':'pt-watch-note--error');
-    note.find('.nova-note__title').text(native.sourceChoices?lampaViewText(matches.length?'Совпадения в источнике {0}':'Нет подтверждённых совпадений в источнике {0}',[provider]):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
-    if(!native.sourceChoices)note.find('.nova-note__text').text(native.node.find('.online-empty__time,.onl-online-empty__time').text().trim());
+    note.addClass('pt-watch-note--error');
+    note.find('.nova-note__title').text(native.noMatches?lampaViewText('Нет подтверждённых совпадений в источнике {0}',[provider]):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
+    if(!native.noMatches)note.find('.nova-note__text').text(native.node.find('.online-empty__time,.onl-online-empty__time').text().trim());
 
     var actions = note.find('.nova-note__actions');
-    if(matches.length)drawSourceMatches(statusOwner,matches,provider).insertBefore(actions);
 
     var addAction = function (label, icon, run, keep_hop) {
       var button = $('<div class="nova-btn selector"></div>');
@@ -5664,7 +5689,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var available=sourceList();
     var next = nextSource();
     var owner=componentNow();
-    var auto = !native.sourceChoices && !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
+    var auto = !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
 
     if (next) {
       addAction(text('nova_try_source', 'nova_plus_try_source')
@@ -5866,6 +5891,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     extras = readExtras();
 
     var native = nativeState();
+    if(native?.kind!=='matches' && ui.sourceMatches){
+      ui.sourceMatches.remove();
+      ui.sourceMatches=null;
+      ui.sourceMatchesRows=null;
+    }
     if (native) {
       cardListVersion++;
       busy = true;
@@ -5880,7 +5910,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           return;
         }
         loadingPanel();
-      } else notePanel(native);
+      } else if(native.kind==='matches')sourceMatchesPanel(native);
+      else notePanel(native);
       busy = false;
       return;
     }

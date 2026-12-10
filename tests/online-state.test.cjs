@@ -283,7 +283,7 @@ function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,comp
  Object.assign(component,{render:()=>root});L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component}});L.Listener.send('activity',{type:'start'});return {root,body,movie,filter,component,played:()=>played,close(){L.Listener.send('activity',{type:'destroy'});root.remove();}};
 }
 
-test('Filmix opens only an externally identified singleton and hides unconfirmed folders in a film',async()=>{
+test('Filmix opens only an externally identified singleton and keeps unconfirmed folders out of the error state',async()=>{
  const n=await native({built:true}),{w}=n;let s;
  const base='https://online.example.test/lite/filmix?title=The+Odyssey&tmdb_id=1368337';
  const a={method:'link',similar:true,text:'Одиссея / The Odyssey',year:2026,img:'/a.jpg',url:'/lite/filmix?postid=187924'};
@@ -301,16 +301,28 @@ test('Filmix opens only an externally identified singleton and hides unconfirmed
   function similar(rows){return JSON.stringify({type:'similar',data:rows});}
   open([a,b].map(tag).join(''));
   assert.deepEqual(requests,[base]);
-  assert.equal(parsed[0],'<div class="videos__line"></div>');
+  assert.equal(parsed.length,0);
+  assert.equal(comp.lampaViewSourceChoices.length,2);
+  assert.equal(comp.lampaViewSourceNoMatches,false);
   open(similar([]));
   assert.deepEqual(requests,[base]);
   assert.equal(parsed[0],'<div class="videos__line"></div>');
+  assert.equal(comp.lampaViewSourceChoices,null);
+  assert.equal(comp.lampaViewSourceNoMatches,true);
   open(similar([{...a,url:a.url+'&tmdb_id=1368337'}]));
   assert.deepEqual(requests,[base]);
-  assert.equal(comp.parseJsonDate(parsed[0]).length,0);
+  assert.equal(parsed.length,0);
+  assert.equal(comp.lampaViewSourceChoices.length,1);
   open(similar([{...a,tmdb_id:'1368337'},b]));
   assert.deepEqual(requests,[base]);
-  assert.equal(comp.parseJsonDate(parsed[0]).length,0);
+  assert.equal(parsed.length,0);
+  assert.equal(comp.lampaViewSourceChoices.length,2);
+  const error={type:'similar',data:[],error:'Технический сбой'};
+  open(error);
+  assert.deepEqual(requests,[base]);
+  assert.equal(parsed[0],error);
+  assert.equal(comp.lampaViewSourceChoices,null);
+  assert.equal(comp.lampaViewSourceNoMatches,false);
   open(similar([{...a,tmdb_id:'1368337'},{...b,tmdb_id:'999999'}]));
   assert.deepEqual(requests,[base,'https://online.example.test'+a.url]);
   assert.equal(parsed.length,0);
