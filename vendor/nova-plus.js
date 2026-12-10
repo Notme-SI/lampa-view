@@ -1273,6 +1273,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return !!card && tmdbKind(card)==='movie' && /^filmix$/i.test(source || '');
   }
 
+  function showSeasonGroup(){
+    var options=groups.season?.items;
+    return options?.length>0 && !(tmdbKind(movie)==='movie' && /^kinobase$/i.test(currentSourceKey()) &&
+      options.length===1 && sourceSeason(options[0])===1);
+  }
+
   function additionalEpisodeSource(){return /^(?:aladin|hdvb)$/i.test(currentSourceKey());}
 
   function kodikSeasons(){
@@ -2816,7 +2822,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     };
     function resetAvailability(source) {
       availabilityGeneration++;requestSource=source || '';
-      comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewFilmixMovieUnmatched=false;
+      comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewFilmixMovieUnmatched=false;comp.lampaViewFilmixFilmChoices=null;
     }
     resetAvailability(initialSource?initialSource[1]:'');
 
@@ -3056,6 +3062,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var state=onlineState(),filmixSearch=state && state.filmixMatches(str,card,providerUrl,filmixMovie);
         comp.lampaViewFilmixMatches=!filmixMovie && filmixSearch && filmixSearch.rows;
         comp.lampaViewFilmixMovieUnmatched=false;
+        comp.lampaViewFilmixFilmChoices=null;
         if(filmixSearch){
           var confirmed=filmixSearch.target;
           if(confirmed && folderChain.length<6 && folderChain.indexOf(confirmed)<0){
@@ -3065,9 +3072,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           }
           if(filmixMovie){
             comp.lampaViewFilmixMovieUnmatched=true;
+            comp.lampaViewFilmixFilmChoices=filmixSearch.rows;
             if(typeof comp.empty==='function'){
               var emptyResult=comp.empty();
               comp.lampaViewFilmixMovieUnmatched=true;
+              comp.lampaViewFilmixFilmChoices=filmixSearch.rows;
               return emptyResult;
             }
           }
@@ -4453,16 +4462,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var meta = ui.hero.find('.nova-hero__meta').empty();
     var badge = target ? shortQuality(target.quality) : '';
     var view = window.LampaView || {};
-    var type = view.bannerType && view.bannerType(movie);
-    var fields=[type],seasonFields=[];
+    var fields=[],seasonFields=[];
     var paint=view.paintBannerFields;
     var year = view.bannerYear ? view.bannerYear(movie) : String(movie.release_date || movie.first_air_date || '').slice(0, 4);
     var countries = '';
     try { if (window.LampaView.bannerCountries) countries = window.LampaView.bannerCountries(movie); } catch (e) {}
     var date = $('<span class="nova-hero__date"></span>');
     if (year || countries) {
-      if(paint)paint(date[0],[year,countries]);
-      else date.text([year,countries].filter(Boolean).join(' · '));
+      if(paint)paint(date[0],[countries,year]);
+      else date.text([countries,year].filter(Boolean).join(' · '));
     }
     if(tmdbKind(movie)==='tv' && !wideAnimePending() && (groups.season || currentContinuation() || wideAnimeCurrent() || movie.seasons && movie.seasons.length || Number(movie.number_of_seasons)>0)) {
       var arc=currentContinuation() || wideAnimeCurrent(),number=arc?arc.number:(seasonNumber()),api=window.LampaView && window.LampaView.episodeMetadata;
@@ -4616,6 +4624,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       ui.hero_box.empty().append(ui.hero);
     }
 
+    ui.hero.toggleClass('pt-series-watch-hero',tmdbKind(movie)==='tv' && Boolean(target));
     movieWatchBlock(target,button);
 
     if (!target) {
@@ -5048,7 +5057,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       addChip('source', text('nova_source', 'nova_plus_source'), parts.name, {});
     }
 
-    if (groups.season && groups.season.items.length > 0) {
+    if (showSeasonGroup()) {
       if (serial) {
         addChip('season', groups.season.title || text('torrent_serial_season', 'nova_plus_season'),
           groups.season.subtitle || '', {});
@@ -5529,11 +5538,35 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return [
       native.node.find('.online-empty__title,.onl-online-empty__title').text().trim(),
       !!native.filmixUnmatched || !!componentNow()?.lampaViewFilmixMovieUnmatched,
+      (componentNow()?.lampaViewFilmixFilmChoices || []).map(function(row){return row.url;}).join(','),
       currentSourceKey(),
       sourceTitle(),
       (groups.sort || []).length,
       movie ? movie.id : 0
     ].join('|');
+  }
+
+  function showFilmixMatches(owner,rows){
+    var focus=ui_focus;
+    Lampa.Select.show({title:lampaViewText('Совпадения Filmix'),items:rows.map(function(row){
+      var number=new URL(row.url).searchParams.get('postid'),detail=[row.year,number?'Filmix #'+number:''].filter(Boolean).join(' · ');
+      return {title:esc(row.text),subtitle:esc(detail),match:row};
+    }),onDraw:function(node,item){
+      if(!item.match.img)return;
+      var src;
+      try{src=new URL(item.match.img,item.match.url);}catch(error){return;}
+      if(!/^https?:$/.test(src.protocol) || src.username || src.password)return;
+      node.addClass('pt-filmix-option').prepend($('<img class="pt-filmix-option__poster" alt="" loading="lazy">').attr('src',src.href));
+    },onSelect:function(item){
+      Lampa.Select.hide();contentEnable();
+      if(componentNow()!==owner)return;
+      owner.lampaViewManualNavigation=true;
+      switchStart('source');
+      if(typeof owner.reset==='function')owner.reset();
+      owner.request(item.match.url);
+    },onBack:function(){
+      Lampa.Select.hide();contentEnable();ui_focus=focus;restoreFocus(false);
+    }});
   }
 
   function notePanel(native) {
@@ -5565,7 +5598,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (dead && movie && statusOwner && !statusOwner.lampaViewManualNavigation && statusOwner.lampaViewAvailabilitySource === dead && statusOwner.lampaViewAvailability === 'empty') probeSave(qualityScope(), dead, 'empty', 0);
 
     var filmixUnmatched=!!native.filmixUnmatched || filmixMovieCard(movie,dead) && statusOwner && statusOwner.lampaViewFilmixMovieUnmatched;
-    note.find('.nova-note__title').text(filmixUnmatched?lampaViewText('Filmix: фильм не найден однозначно'):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
+    var filmixChoices=filmixUnmatched && statusOwner?.lampaViewFilmixFilmChoices || [];
+    note.find('.nova-note__title').text(filmixChoices.length?lampaViewText('Совпадения Filmix'):filmixUnmatched?lampaViewText('Filmix: фильм не найден однозначно'):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
     if(!filmixUnmatched)note.find('.nova-note__text').text(native.node.find('.online-empty__time,.onl-online-empty__time').text().trim());
 
     var actions = note.find('.nova-note__actions');
@@ -5593,6 +5627,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var owner=componentNow();
     var auto = !filmixUnmatched && !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
 
+    if(filmixChoices.length){
+      addAction(lampaViewText('Выбрать совпадение Filmix'),ICON.chevron,function(){
+        showFilmixMatches(statusOwner,filmixChoices);
+      }).addClass('pt-note-primary');
+    }
     if (next) {
       addAction(text('nova_try_source', 'nova_plus_try_source')
         .replace('{name}', splitSourceName(next.title).name || next.title), ICON.play, function () {
@@ -5658,6 +5697,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
 
     if(movieWatchLayout() && ui.movieWatch){
+      if(!actions.children('.pt-note-primary').length)actions.children().first().addClass('pt-note-primary');
+      actions.children(':not(.pt-note-primary)').addClass('pt-note-secondary');
       ui.list.empty();
       ui.movieWatch.find('.pt-movie-watch__action').empty().append(note);
     }else ui.list.empty().append(note);
@@ -8002,7 +8043,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
             onSelect:function(entry){Lampa.Select.hide();contentEnable();chooseArc(entry.arc);},onBack:function(){Lampa.Select.hide();contentEnable();restoreFocus(false);}});
         });
       }else seasonOptions.forEach(function(g){put(animeSeasons,'anime-season:'+g.number,lampaViewText("Сезон {0}",[g.number]),wideCount(g.count),{plain:true,active:g.number===activeArc.number},function(){chooseArc(g);});});
-    }else if (!wideAnimePending() && groups.season && groups.season.items.length > 0) {
+    }else if (!wideAnimePending() && showSeasonGroup()) {
       var seasons = group('', 'season');
       if(groups.season.items.length > 4)compactGroup('season',groups.season.title || label('nova_plus_seasons'),seasons);
       else aniNetChoices('season',groups.season.items,function(item){return displaySeason(sourceSeason(item));}).forEach(function (item) {

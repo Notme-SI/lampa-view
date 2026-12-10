@@ -51,7 +51,7 @@ export default function torrentBanner(L,loadLogo){
   const known=cardReleaseQuality(card);
   paintBannerFields(meta,bannerFields(card,{
    season:season>0?lampaViewText('Сезон {0}',[season]):'',
-   viewing:true,quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
+   quality:known,countries:bannerCountries(card,L.Storage.get('language','ru'),L)
   }));
   if(known)meta.dataset.qualityLevel='title-release';
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';

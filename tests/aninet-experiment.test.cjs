@@ -27,22 +27,56 @@ function screen(n,card=movie){
  const {w,L}=n,$=w.jQuery;
  const root=$('<div class="explorer"><div class="explorer__files"><div class="explorer__files-head"></div><div class="explorer__files-body"><div class="scroll"><div class="scroll__content"><div class="scroll__body"></div></div></div></div></div></div>').appendTo(w.document.body);
  const filter=new L.Filter({search:false,sort:true,filter:true});
- const controls=voices.map(([text,id])=>({text,method:'link',url:'https://online.example.test/lite/kodik?s=1&kid=serial-'+id}));
- const component={render:()=>root,changeBalanser(){},request(){},parseJsonDate(body,selector){return selector==='.videos__button'?controls:[];}};
+ let voiceSeason=1;
+ const component={render:()=>root,changeBalanser(){},request(){},parseJsonDate(body,selector){
+  return selector==='.videos__button'?voices.map(([text,id])=>({text,method:'link',url:'https://online.example.test/lite/kodik?s='+voiceSeason+'&kid=serial-'+id})):[];
+ }};
  root.find('.explorer__files-head').append(filter.render());
  root.find('.scroll__body').append('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__title">Серия 1</div><div class="online-prestige__episode-number">1</div></div>');
  L.Activity.active=()=>({component:'online_test',movie:card,activity:{render:()=>root,component}});
  L.Listener.send('activity',{type:'start'});
- function source(name,seasons){
+ function source(name,seasons,selected=1){
+  voiceSeason=selected;
   filter.set('sort',[{title:name,source:name,selected:true}]);
-  filter.set('filter',[{stype:'season',title:'Сезон',items:seasons.map((number,index)=>({title:'Сезон '+number,index,selected:number===1}))},
+  filter.set('filter',[{stype:'season',title:'Сезон',items:seasons.map((number,index)=>({title:'Сезон '+number,index,selected:number===selected}))},
    ...(name==='kodik'?[{stype:'voice',title:'Озвучка',items:voices.map(([title],index)=>({title,index,selected:index===0}))}]:[])]);
-  component.request('https://online.example.test/lite/'+name+'?s=1');
+  component.request('https://online.example.test/lite/'+name+'?s='+selected);
   component.parseJsonDate('','.videos__button');
   L.Listener.send('activity',{type:'start'});
  }
  return {root,filter,component,source,close(){L.Listener.send('activity',{type:'destroy'});root.remove();}};
 }
+
+test('an exactly indexed Kodik season can receive AniNet percentages with an ongoing release count of zero',async()=>{
+ const releases=[
+  {animeId:34572,seasonNumber:1,episodes:170,name:'Black Clover'},
+  {animeId:61967,seasonNumber:2,episodes:0,name:'Black Clover 2nd Season'}
+ ];
+ const requests=[];
+ const n=await experiment({prepare(w,L){
+  L.Storage.set('nova_plus_enabled',true);
+  L.Storage.set('nova_plus_meta',false);
+  L.Storage.set(setting,true);
+  w.fetch=async url=>{
+   const id=Number(new URL(url).searchParams.get('id'));
+   requests.push(id);
+   return {ok:true,json:async()=>({...releases.find(row=>row.animeId===id),related:releases,kodikStudios:studios})};
+  };
+ }});
+ let online;
+ try{
+  online=screen(n,{id:73223,source:'tmdb',media_type:'tv',name:'Чёрный клевер',number_of_seasons:2,seasons:[{season_number:1,episode_count:170},{season_number:2,episode_count:0}]});
+  await until(()=>online.component.nova_host_hooked,'Kodik component hooks');
+  online.source('kodik',[1,2],2);
+  await until(()=>online.root.find('[data-nova-focus=voice]').length,'voice menu');
+  online.root.find('[data-nova-focus=voice]').trigger('hover:enter');
+  await until(()=>n.L.Select.render().text().includes('%'),'matching season 2 voice percentages');
+  assert.deepEqual(requests,[34572,61967]);
+  assert.equal((n.L.Select.render().text().match(/\d+%/g) || []).length,4);
+  n.L.Storage.set(setting,false);
+  assert.doesNotMatch(n.L.Select.render().text(),/\d+%/);
+ }finally{if(online)online.close();n.close();}
+});
 
 test('isolated AniNet build changes only known online choices and can be disabled from an open menu',async()=>{
  const calls=[];

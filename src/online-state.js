@@ -169,16 +169,27 @@ export function filmixMatches(body,card,providerUrl,movieCard=false){
   rows.push({method:'link',similar:true,text:title,year:knownYear,img,url:url.href,
    tmdb_id:raw.tmdb_id,imdb_id:raw.imdb_id,kinopoisk_id:raw.kinopoisk_id});
  }
+ if(movieCard && card){
+  const aliases=new Set([card.title,card.original_title,card.name,card.original_name].flatMap(value=>String(value || '').split(/\s*[\/|]\s*/).map(titleClean)).filter(Boolean));
+  const year=String(card.release_date || '').slice(0,4);
+  const exact=rows.filter(row=>filmixIdentity(row,card));
+  const relevant=rows.filter(row=>exact.includes(row) || (!year || !row.year || row.year===year) &&
+   row.text.split(/\s*[\/|]\s*/).some(part=>aliases.has(titleClean(part.replace(/\s*[([–-]?\s*(?:19|20)\d{2}[)\]]?\s*$/,'')))));
+  return {rows:relevant,target:exact.length===1 && relevant.length===1 && exact[0].url!==base.href?exact[0].url:null};
+ }
  const row=rows[0];
  // Only identifiers supplied on the result itself prove a match. Root request
  // parameters, provider IDs, titles and years are not external identities.
- const ids=rows.length===1 && folders.length===1 && card?[
+ const target=rows.length===1 && folders.length===1 && card && filmixIdentity(row,card) && row.url!==base.href?row.url:null;
+ return {rows,target};
+}
+function filmixIdentity(row,card){
+ const ids=[
   [row.tmdb_id,card.tmdb_id || (card.source==='tmdb'?card.id:''),/^[1-9]\d*$/],
   [row.imdb_id,card.imdb_id,/^tt[1-9]\d*$/i],
   [row.kinopoisk_id,card.kinopoisk_id,/^[1-9]\d*$/]
- ].filter(([a,b,pattern])=>pattern.test(String(a || '')) && pattern.test(String(b || ''))):[];
- const target=ids.length && ids.every(([a,b])=>String(a).toLowerCase()===String(b).toLowerCase()) && row.url!==base.href?row.url:null;
- return {rows,target};
+ ].filter(([a,b,pattern])=>pattern.test(String(a || '')) && pattern.test(String(b || '')));
+ return ids.length>0 && ids.every(([a,b])=>String(a).toLowerCase()===String(b).toLowerCase());
 }
 function htmlRows(body){
  if(typeof body!=='string')return [];

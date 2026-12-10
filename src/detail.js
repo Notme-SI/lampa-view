@@ -166,7 +166,7 @@ function arrangeDetailHeader(L,right,left,card,book,calendarIcon,duration,series
   if(head){
    const date=String(card.release_date || card.first_air_date || '').slice(0,4);
    const countries=detailCountries(L,card);
-   headText.data=[/^\d{4}$/.test(date) && Number(date)>0?date:'',countries.slice(0,5).join(', '),
+   headText.data=[countries.slice(0,5).join(', '),/^\d{4}$/.test(date) && Number(date)>0?date:'',
     card.media_type==='movie' || !card.name && card.release_date?duration:''].filter(Boolean).join(' · ');
    head.classList.toggle('hide',!headText.data && !counts?.childElementCount && !head.querySelector('.minimal-detail-studio:not([hidden])'));
   }

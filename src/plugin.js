@@ -71,7 +71,6 @@ import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
 import {bannerRating,bannerType,bannerYear,bannerDuration,bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
-import {cardReleaseQuality} from './online-quality.js';
 import {watchPlayOutline} from './watch-actions.js';
 import torrentSearch from './torrent-search.js';
 import installTrakt from './trakt.js';
@@ -547,7 +546,7 @@ if (!ROOT.LampaView) {
           const release=status?releaseCaption(status,0):'';
           paintBannerFields(metaText[0],bannerFields(item,{
            season:season>0?lampaViewText('Сезон {0}',[season]):'',detail:release,
-           quality:cardReleaseQuality(card),countries:bannerCountries(card,L.Storage.get('language','ru'),L)
+           countries:bannerCountries(card,L.Storage.get('language','ru'),L)
           }));
         };
         const release=card.minimal_shiki_banner_status;

@@ -751,10 +751,10 @@ test('film facts stay on the banner while the compact main button retains select
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{id:996,serial:false});Object.assign(s.movie,{release_date:'2026-07-29',runtime:145,production_countries:[{iso_3166_1:'US',name:'United States of America'}],vote_average:8.5});await wait(220);
   const root=s.root,button=root.find('[data-nova-focus=hero]');
-  assert.match(root.find('.nova-hero__meta').text(),/2026 · США/);
+  assert.match(root.find('.nova-hero__meta').text(),/США · 2026/);
   assert.doesNotMatch(root.find('.nova-hero__meta').text(),/02:25|8\.5/);
-  assert.equal(root.find('.pt-watch-corners .card__vote').attr('aria-label'),'8.5 TMDB');
-  assert.equal(root.find('.pt-watch-value--duration').text(),'02:25');
+  assert.equal(root.find('.pt-watch-corners [data-rating-source]').attr('aria-label'),'8.5 TMDB');
+  assert.equal(root.find('.pt-watch-duration').text(),'02:25');
   assert.equal(root.find('.pt-movie-watch__facts,.nova-hero__season-label').length,0);
   assert.equal(root.find('.pt-movie-watch__action [data-nova-focus=hero]').length,1);
   assert.equal(button.attr('aria-label'),'Смотреть');

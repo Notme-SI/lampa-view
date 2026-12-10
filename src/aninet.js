@@ -61,9 +61,9 @@ function seasonCatalogue(card,index,detail){
  if(!rootTitle)return [];
  for(const [number,release] of related){
   const native=index.local.get(number);
-  if(!release || !release.id || !release.count)continue;
+  if(!release?.id)continue;
   if(native?.mal===release.id){confirmed.push(release);continue;}
-  if(index.local.has(number))continue;
+  if(!release.count || index.local.has(number))continue;
   // An extra related release needs a distinct catalogue season and a matching title.
   // The number of releases in a franchise does not establish a provider's availability.
   const expected=catalogue.get(number),expectedDate=String(expected?.air_date || '').slice(0,10);

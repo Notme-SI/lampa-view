@@ -56,7 +56,7 @@ export function paintWatchCorners(container,card){
  if(!rating && !duration)return;
  const corners=document.createElement('div');corners.className='pt-watch-corners';
  if(duration){
-  const time=document.createElement('span');time.className='pt-watch-value pt-watch-value--duration';time.textContent=duration;corners.appendChild(time);
+  const time=document.createElement('span');time.className='card__vote pt-watch-duration';time.textContent=duration;corners.appendChild(time);
  }
  if(rating){
   const score=document.createElement('span');score.className='card__vote';score.dataset.ratingSource=rating.source;
@@ -65,8 +65,6 @@ export function paintWatchCorners(container,card){
  container.appendChild(corners);
 }
 
-export function bannerFields(card,{season,detail,quality,countries,viewing=false}={}){
- const rating=!viewing && bannerRating(card);
- return [bannerType(card),season,detail,quality,rating?rating.value+' '+rating.source:'',
-  bannerYear(card),countries,viewing?null:{kind:'duration',text:bannerDuration(card)}];
+export function bannerFields(card,{season,detail,quality,countries}={}){
+ return [season,detail,quality,countries,bannerYear(card)];
 }
