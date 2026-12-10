@@ -2,7 +2,6 @@ import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
 import {bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
-import {watchKind} from './watch-kind.cjs';
 import cardInfo,{mergeCountryCodes} from './card-info.js';
 
 export function bannerCountries(card,language='ru',L){
@@ -26,7 +25,7 @@ export function bannerCountries(card,language='ru',L){
 export default function torrentBanner(L,loadLogo){
  const installed=new WeakMap();
  const sized=new WeakSet();
- function refresh(progressOnly=false){
+ function refresh(){
   const active=L.Activity && L.Activity.active();
   if(!active || active.component!=='torrents' || !active.activity)return;
   const rendered=active.activity.render(),body=rendered && (rendered.nodeType?rendered:rendered[0]);
@@ -45,16 +44,10 @@ export default function torrentBanner(L,loadLogo){
   root.classList.remove('minimal-torrent-view--classic');
   // Use Lampa's viewport calculation, including its header and mobile navigation.
   if(!root.classList.contains('layer--wheight')){root.classList.add('layer--wheight');sized.add(root);}
-  if(!progressOnly && L.Layer && L.Layer.update)L.Layer.update(root);
+  if(L.Layer && L.Layer.update)L.Layer.update(root);
   const paths=mobile?[card.poster_path,card.backdrop_path]:[card.backdrop_path,card.poster_path];
-  const serial=watchKind(card)==='tv',online=window.LampaView?.online;
-  const last=serial?online?.lastWatched?.(card):online?.reader?.(card)(0,0);
-  const requestedSeason=active.season ?? active.season_number;
-  const season=serial?Number(requestedSeason ?? last?.season ?? 1):null;
-  const percent=last && (!serial || last.season===season)?Math.max(0,Math.min(100,Number(last.percent)||0)):0;
-  const key=[card.source,card.id,mobile,season,...paths,artworkSize(L,mobile?'poster':'backdrop')].join(':');
-  const previous=installed.get(root);
-  if(previous?.key===key){paintProgress(previous.progress,percent);return;}
+  const key=[card.source,card.id,mobile,...paths,artworkSize(L,mobile?'poster':'backdrop')].join(':');
+  if(installed.get(root)===key)return;
   left.querySelectorAll('.minimal-torrent-banner').forEach(node=>node.remove());
   const banner=document.createElement('div');banner.className='minimal-torrent-banner';
   const image=document.createElement('img');image.className='minimal-torrent-banner__image';image.alt='';
@@ -78,12 +71,9 @@ export default function torrentBanner(L,loadLogo){
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
   text.appendChild(meta);
-  paintWatchCorners(text,card,Number.isFinite(season)?season:null);
+  paintWatchCorners(text,card);
   banner.appendChild(text);
-  const progress=document.createElement('div');progress.className='pt-torrent-banner-progress';
-  progress.appendChild(document.createElement('div'));
-  paintProgress(progress,percent);banner.appendChild(progress);
-  installed.set(root,{key,progress});
+  installed.set(root,key);
   left.prepend(banner);
   if(loadLogo)loadLogo(card,path=>{
    if(!banner.isConnected || left.querySelector('.minimal-torrent-banner')!==banner)return;
@@ -94,14 +84,8 @@ export default function torrentBanner(L,loadLogo){
    logo.src=L.Api.img(path,'w500');
   });
  }
- function paintProgress(progress,percent){
-  progress.hidden=!percent;
-  progress.firstElementChild.style.width=percent+'%';
-  progress.setAttribute('aria-label',lampaViewText('Видео')+': '+percent+'%');
- }
  L.Listener.follow('activity',event=>{if(event.type==='start'){refresh();setTimeout(refresh,0);}});
  document.addEventListener('minimal:artwork-quality',()=>refresh());
  L.Listener.follow('resize_end',()=>refresh());
- for(const event of ['read','update'])L.Timeline?.listener?.follow(event,()=>setTimeout(()=>refresh(true),0));
  return refresh;
 }

@@ -267,11 +267,6 @@ body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-banner__title {font
 body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-banner__logo {margin-inline:auto;max-height:2.6em}
 body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-banner .minimal-torrent-banner__meta {padding:0;font-size:clamp(.55rem,1.85vw,.8rem)}
 body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-banner .pt-watch-corners {flex-wrap:wrap;gap:.18em;font-size:clamp(.55rem,1.85vw,.8rem)}
-body.lampa_view[data-lampa-theme] .pt-torrent-banner-progress {
- position:absolute;z-index:3;inset:auto 0 0;height:.28em;background:#ffffff33;pointer-events:none;
-}
-body.lampa_view[data-lampa-theme] .pt-torrent-banner-progress[hidden] {display:none}
-body.lampa_view[data-lampa-theme] .pt-torrent-banner-progress>div {height:100%;background:var(--pt-accent)}
 body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root.nova-plus .pt-watch-hero:not(.nova-hero--compact) {
  aspect-ratio:var(--pt-mobile-watch-ratio);height:auto;max-height:none;min-height:0;
 }
