@@ -35,7 +35,8 @@ export default function torrentBanner(L,loadLogo){
   if(!card || !left)return;
   const files=root.querySelector(':scope > .explorer__files');
   const head=root.querySelector('.explorer__files-head');
-  const enabled=flag(L,'lampa_view_enabled'),toolbar=!!(enabled && head && files && !document.body.classList.contains('pt-tv'));
+  const enabled=flag(L,'lampa_view_enabled'),mobile=document.body.classList.contains('pt-mobile');
+  const toolbar=!!(enabled && mobile && head && files && !document.body.classList.contains('pt-tv'));
   root.classList.toggle('pt-torrent-banner-toolbar',toolbar);
   if(toolbar && head.parentNode!==root)root.prepend(head);
   if(!toolbar && head?.parentNode===root)files?.prepend(head);
@@ -45,7 +46,6 @@ export default function torrentBanner(L,loadLogo){
   // Use Lampa's viewport calculation, including its header and mobile navigation.
   if(!root.classList.contains('layer--wheight')){root.classList.add('layer--wheight');sized.add(root);}
   if(!progressOnly && L.Layer && L.Layer.update)L.Layer.update(root);
-  const mobile=document.body.classList.contains('pt-mobile');
   const paths=mobile?[card.poster_path,card.backdrop_path]:[card.backdrop_path,card.poster_path];
   const serial=watchKind(card)==='tv',online=window.LampaView?.online;
   const last=serial?online?.lastWatched?.(card):online?.reader?.(card)(0,0);
