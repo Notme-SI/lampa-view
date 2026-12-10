@@ -43,7 +43,7 @@ test('native UI displays the canonical season and metadata while retaining a pro
  const n=await native({built:true}),{w}=n;try{
   w.LampaView.episodeMetadata.groups=(c,f,done)=>done(null);w.LampaView.animeBase.providerBook=(c,s,n,f,done)=>done({1:{season_number:1,episode_number:1,name:'Первая серия: начало',overview:'Описание первой серии',still_path:'/frame.jpg'}});
   const view=await scene(n,{id:31911,name:'Brotherhood',minimal_anime:true,source:'tmdb',number_of_seasons:1,seasons:[{season_number:1,episode_count:1}]},[2],[1],{lampaViewProviderSeasons:{2:{number:1,mal:5114}}});
-  assert.equal(view.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(view.root.find('.nova-card__title').text(),'Первая серия: начало');assert.equal(view.root.find('.nova-card__overview').text(),'Описание первой серии');assert.equal(view.root.find('[data-nova-focus="season:0"] .nova-chip__label').text(),'Сезон 1');assert.deepEqual(n.errors,[]);
+  assert.equal(view.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(view.root.find('.nova-card__title').text(),'Первая серия: начало');assert.equal(view.root.find('.nova-card__overview').text(),'Описание первой серии');assert.equal(view.root.find('[data-nova-season-control="season"] .nova-chip__label').text(),'Сезон 1');assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 

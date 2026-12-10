@@ -145,8 +145,10 @@ test('isolated AniNet build changes only known online choices and can be disable
   await until(()=>percentages().length,'AniNet popularity metadata');
   L.Select.hide();
   online.source('animedia',[1,3]);
-  await until(()=>online.root.find('[data-nova-focus="season:1"]').text().includes('3'),'AniMedia native S1/S3');
-  assert.equal(online.root.find('[data-nova-group=season]').text().includes('Сезон 2'),false);
+  await until(()=>online.root.find('[data-nova-focus=season]').length,'AniMedia native season menu');
+  online.root.find('[data-nova-focus=season]').trigger('hover:enter');
+  assert.deepEqual(Array.from(L.Select.render().find('.selectbox-item__title'),node=>node.textContent.trim()),['Сезон 1','Сезон 3']);
+  L.Select.hide();
   assert.equal(ref().length,0,'no separate AniNet control');
   assert.equal(calls.length,4,'no comments endpoint is requested');
 

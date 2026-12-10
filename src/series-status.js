@@ -126,7 +126,7 @@ function watchFooter(L,node,data,series){
   slot.removeAttribute('data-watch-state');
  }
  const state=window.LampaView && window.LampaView.online;
- const shared=series?latestEpisode(data,state,data.watch_history || watchHistory(L).entry(data)):null;
+ const shared=series?latestEpisode(data,state,watchHistory(L).entry(data)):null;
  const savedBadge=node.querySelector('.pt-card-watch__episode-only');
  if(series && shared && !shared.hash){
   if(wrap)wrap.classList.add('pt-card-watch--empty');clearProgress();
@@ -311,13 +311,19 @@ export default function seriesStatus(L,schedule){
  }
  // Reconcile existing captions after sync/removal without fetching metadata
  // for every card. A newly changed native favorite also gets its first caption.
- if(L.Listener && L.Listener.follow)L.Listener.follow('state:changed',event=>{
-  if(event.target==='timeline' || event.target==='favorite'){
+ if(L.Listener && L.Listener.follow){
+  const refreshWatchCards=event=>{
    const nodes=new Set([...document.querySelectorAll('.card.focus,.card.hover,.card.pt-card-pointer,.card.pt-card-touch'),...Array.from(document.querySelectorAll('.card__view>.pt-card-watch__meter'),meter=>meter.closest('.card'))]);
    for(const slot of document.querySelectorAll('.pt-card-watch')){const node=slot.closest('.card'),data=cards.get(node);if(slot.classList.contains('pt-card-watch--has-progress') || event.card && data && String(data.id)===String(event.card.id))nodes.add(node);}
    for(const node of nodes)if(cards.has(node) && activeCard(node))schedule(node);
-  }
- });
+  };
+  L.Listener.follow('state:changed',event=>{
+   if(event.target==='timeline' || event.target==='favorite')refreshWatchCards(event);
+  });
+  L.Listener.follow('activity',event=>{
+   if(event.type==='start')requestAnimationFrame(()=>refreshWatchCards(event));
+  });
+ }
  return {track(node,data){
   cards.set(node,data);
   if(!node.querySelector('.pt-card-watch')){const slot=document.createElement('div');slot.className='pt-card-watch';node.appendChild(slot);}

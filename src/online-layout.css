@@ -4,7 +4,9 @@ body.lampa_view .nova-plus-root.nova-plus {box-sizing:border-box;width:100%;max-
 body.lampa_view .nova-plus-root.nova-plus>.nova__hero {box-sizing:border-box}
 body.lampa_view .nova-plus-root.nova-plus>.nova-plus__strip {box-sizing:border-box;padding:.6em 0;width:100%;margin-top:1.2em}
 body.lampa_view .nova-plus-root .nova__list--row>.nova-card--wide {width:24%!important;flex:0 0 24%!important;max-width:24%!important}
-body.lampa_view .nova-plus-root .nova-card--wide>.nova-card__thumb>.nova-card__line {left:.6em;right:.6em;bottom:.2em;border-radius:1em;overflow:hidden;pointer-events:none}
+body.lampa_view .nova-plus-root :is(.nova-card--wide>.nova-card__thumb>.nova-card__line,.pt-watch-hero>.nova-hero__progress) {
+ left:.6em;right:.6em;bottom:.2em;width:auto;height:.22em;border-radius:1em;overflow:hidden;pointer-events:none;
+}
 body.lampa_view .nova-plus-root .nova-chip[data-nova-label]:before {display:none}
 body.lampa_view.pt-mobile .nova-plus-root.nova-plus {max-width:42em;padding:1em 1.1em calc(6em + env(safe-area-inset-bottom,0px))}
 body.lampa_view.pt-mobile .nova-plus-root.nova-plus>.nova__hero {padding:0;flex:0 0 100%;width:100%;max-width:100%}
@@ -18,7 +20,7 @@ body.lampa_view .nova-plus-root .nova__list--grid:not(.nova__list--row)>.nova-ca
 body.lampa_view.pt-mobile .nova-plus-root .nova__list--grid:not(.nova__list--row) {grid-template-columns:minmax(0,1fr)}
 /* Keep the film synopsis and ratings in the full card. Online is for choosing
    playback: a restrained banner, source, season, audio and episode summaries. */
-/* Shared placement: view/direction, source and audio, then seasons below. */
+/* Movie parts may still have a row of their own. */
 body.lampa_view .nova-plus-root .nova-plus__panel>[data-nova-group=season] {margin-top:1em}
 body.lampa_view .nova-plus-root [data-nova-group=season] .nova-plus__row {display:flex;flex-wrap:wrap;gap:.5em}
 body.lampa_view .nova-plus-root [data-nova-group=season] .nova-chip {margin:0}
@@ -27,6 +29,8 @@ body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>.nova-toolbar__label {
 body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>.nova-chip {box-sizing:border-box;min-width:0;margin:0;min-height:44px}
 body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>.nova-chip--view-icon {flex:0 0 44px;width:44px}
 body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>[data-nova-focus=source],body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>[data-nova-focus=voice],body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>[data-nova-status=voice],body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>[data-nova-focus=movievoice] {flex:1 1 0;max-width:none}
+body.lampa_view.pt-mobile .nova-plus-root .nova-plus__bar>[data-nova-season-control] {flex:0 1 auto;max-width:100%}
+body.lampa_view .nova-plus-root .nova-chip[data-nova-season-control]:not(.selector) {cursor:default}
 body.lampa_view.pt-mobile .nova-plus-root [data-nova-group=season] .nova-chip {min-height:44px;box-sizing:border-box;max-width:100%}
 body.lampa_view.pt-mobile .nova-plus-root .nova-chip__label {min-width:0;overflow:hidden;text-overflow:ellipsis}
 body.lampa_view.pt-theme-glass .nova-plus-root .nova-hero__meta {background:#18181866;text-shadow:none;font-size:.8em;gap:.5em}

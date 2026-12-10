@@ -1139,10 +1139,16 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         // Provider order and selected-first lists are not chronological.
         // Keep native indexes so its URL table still receives the correct key.
         var seasons=group.items.map(function(item,seat){
-          var number=digits(item.title);
-          return $.extend({},item,{index:typeof item.index==='number'?item.index:seat,seasonNumber:number,title:seasonTitle(number)});
+          var title=String(item.title || '').trim(),explicit=item.seasonNumber ?? item.season;
+          var number=explicit!=null && String(explicit).trim() && Number.isInteger(Number(explicit)) && Number(explicit)>=0?Number(explicit):
+            /^(?:спецвыпуски|specials?)$/i.test(title)?0:
+              (/^\d+(?:\s|$)|(?:сезон|season|part|часть)\s*\d+|^s\d+\b/i.test(title)?digits(title):null);
+          return $.extend({},item,{index:typeof item.index==='number'?item.index:seat,seasonNumber:number??0,
+            seasonKnown:number!=null,title:number==null?title:seasonTitle(number)});
         });
-        seasons.sort(function(a,b){var av=displaySeason(sourceSeason(a)),bv=displaySeason(sourceSeason(b));return av-bv;});
+        var numbered=seasons.filter(function(item){return item.seasonKnown;});
+        numbered.sort(function(a,b){return displaySeason(sourceSeason(a))-displaySeason(sourceSeason(b));});
+        var at=0;seasons=seasons.map(function(item){return item.seasonKnown?numbered[at++]:item;});
         out.season=$.extend({},group,{items:seasons});
       }
       if (group.stype === 'voice') {
@@ -1307,11 +1313,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return Number(number)===0?lampaViewText("Спецвыпуски"):lampaViewText("Сезон {0}",[number]);
   }
 
+  function selectedProviderSeason(){
+    return groups.season?.items.find(function(item){return item.selected;});
+  }
+
   function seasonNumber() {
     var part=currentContinuation();
     if(part)return part.part.season;
     if(!groups.season){var comp=componentNow();return comp && comp.lampaViewSelectedRelease?comp.lampaViewSelectedRelease.season:1;}
-    var selected=groups.season.items.filter(function(item){return item.selected;})[0];
+    var selected=selectedProviderSeason();
     return selected?sourceSeason(selected):digits(groups.season.subtitle);
   }
 
@@ -3526,6 +3536,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       soon: soon,
       percent: percent,
       position: progress.time || 0,
+      duration: progress.duration || 0,
       updated: progress.updated || 0,
       recorded: !!progress.found,
       hash: hash,
@@ -3569,7 +3580,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function isSeen(item) {
     if (!item) return false;
-    if (item.viewed) return true;
+    if (item.viewed && (!serial || !item.recorded)) return true;
     return percentOf(item) >= SEEN_PERCENT;
   }
 
@@ -3660,13 +3671,49 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return next;
   }
 
-  function seriesHeroAction(){
-    var season=displaySeason(seasonNumber()),group=currentContinuation() || wideAnimeCurrent();
+  function heroSeason(){
+    var source=seasonNumber(),season=displaySeason(source),group=currentContinuation() || wideAnimeCurrent();
+    var gate=wide_metadata_gate,book=gate.ready && gate.key===wideMetadataContext()?gate.book:null;
     var next=movie.next_episode_to_air;
-    var future=!group && Number(next?.season_number)===season && Date.parse(next.air_date)>Date.now()?Number(next.episode_number):null;
+    var now=Date.now();
+    var future=!group && Number(next?.season_number)===season && Date.parse(next.air_date)>now?Number(next.episode_number):null;
+    var isFuture=function(episode){
+      return (future!=null && episode>=future) || Date.parse(book?.[episode]?.air_date)>now;
+    };
     var available=wideAnimeFilter(items).filter(function(item){
-      return !item.folder && !item.soon && !item.unassigned && !(item.num===future && episodeSuffix(item));
+      return !item.folder && !item.soon && !item.unassigned && !(episodeSuffix(item) && isFuture(item.num));
     });
+    var named=selectedProviderSeason()?.seasonKnown===false;
+    return {source:source,season:season,group:group,book:book,grouped:!!(book && gate.grouped),named:named,available:available,isFuture:isFuture};
+  }
+
+  function seasonProgress(scope){
+    var available=scope.available,group=scope.group;
+    var catalogue=Array.isArray(movie.seasons) && movie.seasons.find(function(row){return Number(row.season_number)===scope.season;});
+    var full=group ? Number(group.canonical_count || (group.broadcast && group.end-group.offset) ||
+      (group.native || group.anime_release || group.part) && group.count) :
+      scope.named ? 0 : scope.grouped ? Object.keys(scope.book).length : Number(catalogue?.episode_count) ||
+      (scope.book?Object.keys(scope.book).length:0);
+    if(full>0 && additionalEpisodeSource())available=available.filter(function(item){return item.num!==0;});
+    var credit=function(percent,time,duration){return Math.min(100,Number(percent) || (duration>0?100*time/duration:0));};
+    var total=available.reduce(function(sum,item){return sum+(isSeen(item)?100:credit(item.percent,item.position,item.duration));},0);
+    // A previous viewing can count even if the current dub omits that file.
+    // Only consult absent positions when the numbering is canonical.
+    if(full>0 && full<=500 && !group && !scope.grouped && scope.source===scope.season &&
+       available.every(function(item){return episodeSuffix(item) && item.num>0 && item.num<=full;})){
+      var pictured=new Set(available.map(function(item){return item.num;})),read=progressReader();
+      for(var episode=1;episode<=full;episode++){
+        if(pictured.has(episode) || scope.isFuture(episode))continue;
+        var saved=read(scope.source,episode);
+        if(saved.found)total+=saved.percent>=SEEN_PERCENT?100:credit(saved.percent,saved.time,saved.duration);
+      }
+    }
+    var count=Math.max(full || 0,available.length);
+    return count?total/count:0;
+  }
+
+  function seriesHeroAction(scope){
+    var available=scope.available;
     if(!available.length)return {target:null};
     var unwatched=available.filter(function(item){return !isSeen(item);});
     if(unwatched.length){
@@ -3676,7 +3723,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     available.sort(function(a,b){return a.num-b.num;});
     var first=available.find(function(item){return item.num>0;}) || available[0];
     var numbers=available.filter(function(item){return episodeSuffix(item);}).map(function(item){return displayEpisodeNumber(item);});
-    var complete=!group && window.LampaView?.bannerSeriesCompletion?.(movie,season,numbers);
+    var complete=!scope.group && !scope.named && window.LampaView?.bannerSeriesCompletion?.(movie,scope.season,numbers);
     return {target:first,complete:complete || 'Доступные серии просмотрены'};
   }
 
@@ -3738,7 +3785,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if(progress && progress.setAllWatched)progress.setAllWatched(movie,changed);
         if(progress && progress.setWatchedRows)progress.setWatchedRows(movie,rows.map(function(row){return {season:season,episode:row.num,hash:row.hash};}));
       }else if(entry.action==='allmarks'){
-        if(params.onClearAllMark)params.onClearAllMark();
+        if(params.onClearAllMark && (!serial || !progress?.setWatched))params.onClearAllMark();
         if(progress && progress.setWatched)rows.forEach(function(row){progress.setWatched(movie,season,serial?row.num:0,false,row.hash);});
       }else if(entry.action==='titletimes'){
         if(params.onClearAllMark)params.onClearAllMark();
@@ -3746,7 +3793,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       }else if(/^(mark|unmark)$/.test(entry.action)){
         // The shared writer preserves genuine elapsed time. Some providers'
         // mark() handlers synthesize an entire runtime for a manual mark.
-        if(entry.action==='unmark' && !film && element.unmark)element.unmark();
         if(progress && progress.setWatched)progress.setWatched(movie,season,serial?item.num:0,entry.action==='mark',item.hash);
         else if(typeof element[entry.action]==='function')element[entry.action]();
       }else if(/^(timeclear|alltimes)$/.test(entry.action)){
@@ -4504,8 +4550,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var arc=currentContinuation() || wideAnimeCurrent();
     var season=tmdbKind(movie)==='tv' && !wideAnimePending()?(arc?arc.number:seasonNumber()):null;
     var body=ui.hero.find('.nova-hero__body')[0];
-    if(body && view.paintWatchCorners)view.paintWatchCorners(body,movie,season==null?null:seasonTitle(season));
-    if(season!=null){
+    var named=!arc && selectedProviderSeason()?.seasonKnown===false;
+    if(body && view.paintWatchCorners)view.paintWatchCorners(body,movie,season==null?null:named?selectedProviderSeason().title:seasonTitle(season));
+    if(season!=null && !named){
       var badge=ui.hero.find('.pt-watch-season'),api=view.episodeMetadata,alternate=!arc && alternateSeasons();
       var name=arc?.name || (!alternate && api?.seasonName?.(movie,displaySeason(season)));
       function showSeasonName(value){
@@ -4529,37 +4576,40 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(movieQuality)top.append($('<span class="pt-watch-badge pt-watch-film-quality nova-hero__quality" data-quality-level="video"></span>').text(movieQuality));
   }
 
-  function heroProgress(target) {
+  function heroProgress(target,seasonScope) {
     if (!ui.hero) return;
     var progress = ui.hero.find('.nova-hero__progress').empty();
     var film=tmdbKind(movie)==='movie';
-    var percent = Math.min(100,percentOf(target));
+    var seasonal=!!seasonScope;
+    var percent = Math.min(100,seasonal?seasonProgress(seasonScope):percentOf(target));
     if(film){
       var saved=progressReader()(0,0,target?.hash);
       var time=saved.time || target?.position || 0;
       var duration=saved.duration || Math.max(0,Number(movie.runtime) || 0)*60;
       var recorded=saved.found?saved.percent:percent;
-      percent=Math.min(100,recorded || (time>0 && duration>0?Math.round(time/duration*100):0));
+      var manual=onlineState()?.manualWatch?.(movie,0,0);
+      percent=Math.min(100,time>0 && duration>0?time/duration*100:manual?0:recorded);
       if(centeredWatchLayout()){
         var favorite=Lampa.Account?.Permit?.sync?Lampa.Favorite?.cloud?.(movie):Lampa.Favorite?.check?.(movie);
         var viewed=favorite?.viewed || isSeen(target) || recorded>=SEEN_PERCENT;
-        var manual=onlineState()?.manualWatch?.(movie,0,0) && !time;
         var readout=ui.hero.children('.pt-movie-watch__readout');
         if(!readout.length)readout=$('<div class="pt-movie-watch__readout"></div>').insertBefore(progress);
         readout.empty();
-        if(percent && !manual)readout.append($('<span></span>').text(Math.round(percent)+'%'));
+        if(percent)readout.append($('<span></span>').text((percent<1?Math.round(percent*100)/100:Math.round(percent))+'%'));
         if(time>0)readout.append($('<span></span>').text(duration>0?wideClock(time)+' / '+wideClock(duration):wideClock(time)));
         if(viewed)readout.append($('<span class="pt-movie-watch__viewed"></span>').append($(ICON.eye).attr('aria-hidden','true'),document.createTextNode(lampaViewText('Просмотрено'))));
         readout.toggle(!!readout.children().length);
       }
     }
-    var scope=episodeSuffix(target).slice(3) || lampaViewText('Видео');
-    progress.attr('data-progress-scope',film?'movie':'episode').attr('aria-label',scope+': '+percent+'%');
-    if(percent>0)progress.show().append('<div class="time-line"><div style="width:' + percent + '%"></div></div>');
+    var arc=seasonScope?.group,selected=seasonal && selectedProviderSeason();
+    var scope=seasonal?(!arc && selected?.seasonKnown===false?selected.title:seasonTitle(arc?.number ?? seasonNumber())):
+      episodeSuffix(target).slice(3) || lampaViewText('Видео');
+    progress.attr('data-progress-scope',film?'movie':seasonal?'season':'episode').attr('aria-label',scope+': '+Math.round(percent*100)/100+'%');
+    if(film || seasonal || percent>0)progress.show().append('<div class="time-line"><div style="width:' + percent + '%"></div></div>');
     else progress.hide();
   }
 
-  function heroStatic(withArt) {
+  function heroStatic(withArt,seasonScope) {
     if (!ui.hero) return;
 
     if (withArt) heroMetadata(null);
@@ -4572,7 +4622,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     ui.hero.find('.nova-hero__hint').text(hint.join(' \u00b7 '));
     heroVoice();
 
-    heroProgress(null);
+    heroProgress(null,seasonScope);
     wideHeroTune();
   }
 
@@ -4655,7 +4705,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       return null;
     }
 
-    var action=nav?{target:null}:serial && centeredWatchLayout()?seriesHeroAction():{target:pickResume(items)};
+    var seasonScope=!nav && serial && centeredWatchLayout()?heroSeason():null;
+    var action=nav?{target:null}:seasonScope?seriesHeroAction(seasonScope):{target:pickResume(items)};
     var target=action.target;
     var button = playButton();
     var kind = target ? 'full' : 'static';
@@ -4727,7 +4778,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!target) {
       button.detach();
       button.removeData('nova-play-target nova-play-replay');
-      heroStatic(withArt);
+      heroStatic(withArt,seasonScope);
       return null;
     }
 
@@ -4754,7 +4805,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     wideHeroTune();
 
-    heroProgress(target);
+    heroProgress(target,seasonScope);
 
     return button;
   }
@@ -6058,6 +6109,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           clearTimeout(gate.timer);
           var readers=gate.readers.splice(0);
           if(root && root[0]===gate.owner && wideMetadataContext()===gate.key)readers.forEach(function(read){read(book,grouped);});
+          if(book)setTimeout(function(){
+            if(wide_metadata_gate===gate && ui.hero && inSkin() && wideMetadataContext()===gate.key)buildHero();
+          },0);
         };
         var activeSeason=seasonNumber(),numbers=providerSeasonNumbers(),moreParts=alternateSeasons() && numbers.filter(function(n){return n>0;}).length>Number(movie.number_of_seasons);
         var counts=(wideAnimeCurrent() || currentContinuation()?[]:numbers).filter(function(number){
@@ -6344,7 +6398,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if (raw) percent = parseFloat(raw[1]) || 0;
       }
       var record=read(season,serial ? item.num : 0,item.hash);
-      if(record.found){percent=record.percent;item.position=record.time;item.updated=record.updated;}
+      if(record.found)percent=record.percent;
+      item.position=record.time || 0;item.duration=record.duration || 0;item.updated=record.updated || 0;
       item.recorded=!!record.found;item.percent = percent;
       if (item.origin) item.viewed = item.origin.find('.' + (item.px || '') + 'online-prestige__viewed').length>0;
 
@@ -6459,7 +6514,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     try {
       if (window.LampaView && window.LampaView.watchHistory) window.LampaView.watchHistory.subscribe(refreshBurst);
       Lampa.Listener.follow('state:changed', function (e) {
-        if (e && e.target === 'favorite') refreshBurst();
+        if (e && (e.target === 'favorite' || e.target === 'timeline' && e.reason === 'read')) refreshBurst();
       });
       if (Lampa.Timeline && Lampa.Timeline.listener && Lampa.Timeline.listener.follow) {
         Lampa.Timeline.listener.follow('update', refreshBurst);
@@ -7432,8 +7487,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var group = groups[name];
       if (!group || !group.items) return;
       var selected=group.items.filter(function(item){return item.selected;})[0] || group.items[0];
-      var compact=ui.rows.find('[data-nova-focus="'+name+'"]').first();
-      if(compact.length && selected){compact.find('.nova-chip__label').text(selected.title);if(name==='season'){compact.find('.nova-chip__sub').text(wideSeasonCaption(sourceSeason(selected),compact));}}
+      var compact=ui.rows.find(name==='season'?'[data-nova-season-control="season"]':'[data-nova-focus="'+name+'"]').first();
+      if(compact.length && selected){compact.find('.nova-chip__label').text(selected.title);if(name==='season'){compact.find('.nova-chip__sub').text(selected.seasonKnown===false?'':wideSeasonCaption(sourceSeason(selected),compact));}}
       group.items.forEach(function (item, seat) {
         var index = typeof item.index === 'number' ? item.index : seat;
         var box = ui.rows.find('[data-nova-focus="' + name + ':' + index + '"]').first();
@@ -8095,22 +8150,42 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       return box;
     };
 
-    // Dubbing always uses the same native selection menu, independent of
-    // provider and option count. Small season groups stay beside episodes.
+    var seasonControl=function(key,value,count,open,row){
+      var extra={plain:!open},control=open?tool(key,'',value,extra,open):chip(key,value,extra);
+      control.attr('data-nova-season-control',key);
+      var label=control.find('.nova-chip__label'),stack=$('<span class="nova-chip__stack"></span>');
+      var subtitle=$('<span class="nova-chip__sub"></span>').text(count || '');
+      label.before(stack);stack.append(label,subtitle);control.addClass('nova-chip--stack');
+      if(open){
+        control.attr({role:'button',tabindex:'0','aria-haspopup':'dialog'});
+        control.on('keydown.novaSeason keyup.novaSeason',function(event){
+          if(!['Enter',' '].includes(event.key))return;
+          event.preventDefault();event.stopPropagation();
+          if(event.type==='keydown' && !event.repeat)open();
+        });
+      }else control.removeClass('selector').removeAttr('data-nova-focus');
+      if(row)row.append(control);
+      else if(!open)bar.append(control);
+      return control;
+    };
+
     var compactGroup=function(name,title,row){
       var options=groups[name],selected=options.items.filter(function(item){return item.selected;})[0] || options.items[0];
-      var control=tool(name,name==='season'?'':title,selected.title,{},function(){
+      var open=function(){
         var choices=aniNetChoices(name,options.items,function(item){return displaySeason(sourceSeason(item));});
         var ranking=name==='voice'?aniNetVoices(choices):{items:choices};
         Lampa.Select.show({title:title,items:ranking.items.map(function(item){
           var percent=ranking.percent && ranking.percent.get(item);
-          return {title:item.title,subtitle:name==='season'?wideSeasonCaption(sourceSeason(item)):'',aniNetPercent:percent,selected:!!item.selected,index:typeof item.index==='number'?item.index:options.items.indexOf(item)};
+          return {title:item.title,subtitle:name==='season' && item.seasonKnown!==false?wideSeasonCaption(sourceSeason(item)):'',aniNetPercent:percent,selected:!!item.selected,index:typeof item.index==='number'?item.index:options.items.indexOf(item)};
         }),
           onDraw:function(node,item){aniNetChoiceDraw(name,node,item);},
           onSelect:function(item){Lampa.Select.hide();ui_focus=name;contentEnable();wideChooseOption(name,item.index,name);restoreFocus(false);},
           onBack:function(){Lampa.Select.hide();ui_focus=name;contentEnable();restoreFocus(false);}});
-      }).attr('aria-label',title);
-      if(name==='season'){var label=control.find('.nova-chip__label'),stack=$('<span class="nova-chip__stack"></span>');label.before(stack);stack.append(label).append('<span class="nova-chip__sub"></span>');control.addClass('nova-chip--stack');}if(row)control.appendTo(row);
+      };
+      if(name==='season'){
+        var control=seasonControl(name,selected.title,'',options.items.length>1?open:null,row);
+        if(selected.seasonKnown!==false)control.find('.nova-chip__sub').text(wideSeasonCaption(sourceSeason(selected),control));
+      }else tool(name,title,selected.title,{},open).attr('aria-label',title);
     };
 
     if(serial && !nav){
@@ -8133,7 +8208,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var continuations=kodikSeasons(),part=currentContinuation();
     if(wideAnimeCurrent() || continuations && !wideAnimePending()){
-      var animeSeasons=group('','season'),activeArc=part || wideAnimeCurrent() || {number:1,count:continuations.count};
+      var activeArc=part || wideAnimeCurrent() || {number:1,count:continuations.count};
       var seasonOptions=wideAnimeCurrent()?wide_anime.groups:continuations.groups || [{number:1,count:continuations.count}];
       if(continuations){
         // Metadata may settle before this provider component is patched.
@@ -8143,7 +8218,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       }
       seasonOptions=aniNetChoices('season',seasonOptions,function(entry){return entry.part?0:entry.number;});
       var chooseArc=function(entry){
-        if(entry.number===activeArc.number)return;
+        if(entry.number===activeArc.number)return restoreFocus(false);
         if(continuations && (entry.part || part)){
           if(!entry.part){continuations.baseSelection=entry.number;wide_anime.selected=entry.number;}
           ui_focus='anime-season';
@@ -8153,10 +8228,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         }
         wide_anime.selected=entry.number;
         if(continuations)continuations.baseSelection=entry.number;
-        wide_sig='';ui_focus=seasonOptions.length>4?'anime-season':'anime-season:'+entry.number;redraw();
+        wide_sig='';ui_focus='anime-season';redraw();
       };
-      if(seasonOptions.length>4){
-        put(animeSeasons,'anime-season',lampaViewText("Сезон {0}",[activeArc.number]),wideCount(part?wideFiles() || activeArc.count:activeArc.count),{},function(){
+      var arcTitle=function(arc){return Number(arc.number)===0?lampaViewText("Спецвыпуски"):lampaViewText("Сезон {0}",[arc.number]);};
+      var arcCount=function(arc){return Number(arc.count)>0?wideCount(arc.count):'';};
+      seasonControl('anime-season',arcTitle(activeArc),arcCount(activeArc),seasonOptions.length>1?function(){
           Lampa.Select.show({title:label('nova_plus_seasons')+' · '+seasonOptions.length,items:seasonOptions.reduce(function(options,g,index){
             var previous=index?seasonOptions[index-1]:null;
             if(continuations && (!previous || !!previous.part!==!!g.part || g.part && previous.part && previous.part.season!==g.part.season)){
@@ -8165,25 +8241,28 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
               header.find('span').text(heading);
               options.push({title:header.find('span').html(),separator:true});
             }
-            options.push({title:lampaViewText("Сезон {0}",[g.number]),subtitle:wideCount(g.count),arc:g,selected:g.number===activeArc.number});
+            options.push({title:arcTitle(g),subtitle:arcCount(g),arc:g,selected:g.number===activeArc.number});
             return options;
           },[]),onFullDraw:function(scroll){
             var entries=scroll.body().find('.settings-param-title');
             entries.addClass('minimal-season-section');
            },onDraw:function(node,item){aniNetChoiceDraw('anime-season',node,item);},
-            onSelect:function(entry){Lampa.Select.hide();contentEnable();chooseArc(entry.arc);},onBack:function(){Lampa.Select.hide();contentEnable();restoreFocus(false);}});
-        });
-      }else seasonOptions.forEach(function(g){put(animeSeasons,'anime-season:'+g.number,lampaViewText("Сезон {0}",[g.number]),wideCount(g.count),{plain:true,active:g.number===activeArc.number},function(){chooseArc(g);});});
+            onSelect:function(entry){Lampa.Select.hide();ui_focus='anime-season';contentEnable();chooseArc(entry.arc);},
+            onBack:function(){Lampa.Select.hide();ui_focus='anime-season';contentEnable();restoreFocus(false);}});
+      }:null);
     }else if (!wideAnimePending() && showSeasonGroup()) {
-      var seasons = group('', 'season');
-      if(groups.season.items.length > 4)compactGroup('season',groups.season.title || label('nova_plus_seasons'),seasons);
-      else aniNetChoices('season',groups.season.items,function(item){return displaySeason(sourceSeason(item));}).forEach(function (item) {
-        var index = typeof item.index === 'number' ? item.index : groups.season.items.indexOf(item);
-        var key = 'season:' + index;
-        put(seasons, key, serial ? item.title : partTitle(item.title), '', { active: !!item.selected, plain: true }, function () {
-          wideChooseOption('season', index, key);
+      if(serial)compactGroup('season',groups.season.title || label('nova_plus_seasons'));
+      else if(groups.season.items.length>4)compactGroup('season',groups.season.title || label('nova_plus_seasons'),group('','season'));
+      else {
+        var seasons=group('','season');
+        aniNetChoices('season',groups.season.items,function(item){return displaySeason(sourceSeason(item));}).forEach(function (item) {
+          var index = typeof item.index === 'number' ? item.index : groups.season.items.indexOf(item);
+          var key = 'season:' + index;
+          put(seasons, key, partTitle(item.title), '', { active: !!item.selected, plain: true }, function () {
+            wideChooseOption('season', index, key);
+          });
         });
-      });
+      }
     }
 
     if (groups.voice && groups.voice.items.length > 0) compactGroup('voice',groups.voice.title || label('nova_plus_voices'));
@@ -8206,7 +8285,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
 
     if (widePosBottom()) panel.append(bar);
-    // Season buttons and the larger-season menu share one lower row.
+    // Movie parts retain their original row.
     panel.children('[data-nova-group=season]').insertAfter(bar);
 
     wideTouch();

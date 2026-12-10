@@ -17,8 +17,8 @@ if(output)fs.mkdirSync(output,{recursive:true});
      if(cls==='minimal-detail-studio'){const header=document.createElement('div');header.className='minimal-detail-header';header.appendChild(button);host.appendChild(header);}
      else host.appendChild(button);
     }
-    document.body.appendChild(host);window.qaButtons=[...document.querySelectorAll('.nova-plus-root .nova-chip,.nova-plus-root .nova-btn,.nova-plus-root .nova-group,#qa-controls button')].filter(n=>n.offsetParent!==null);
-    window.qaSetFocus=index=>{document.querySelectorAll('.focus,.hover').forEach(n=>n.classList.remove('focus','hover'));qaButtons[index].classList.add('focus');};qaSetFocus(0);
+    document.body.appendChild(host);window.qaButtons=[...document.querySelectorAll('.nova-plus-root .nova-chip.selector,.nova-plus-root .nova-btn,.nova-plus-root .nova-group,#qa-controls button')].filter(n=>n.offsetParent!==null);
+    window.qaSetFocus=index=>{document.querySelectorAll('.focus,.hover').forEach(n=>n.classList.remove('focus','hover'));document.documentElement.classList.remove('pt-watch-pointer');document.body.classList.add('pt-arrow-navigation');qaButtons[index].classList.add('focus');};qaSetFocus(0);
    });
    await page.mouse.move(0,0);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
    const before=await page.screenshot({animations:'disabled',caret:'hide'});
@@ -28,6 +28,8 @@ if(output)fs.mkdirSync(output,{recursive:true});
     if(style.class.includes('minimal-detail-studio')){
      assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'4px');
      assert.equal(style.outlineColor,'rgb(216, 195, 154)');assert.equal(style.shadow,'none');
+    }else if(style.class.includes('pt-film-play')){
+     assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'1px');
     }else if(style.season){
      assert.ok(style.radius>0 && style.radius<style.height/2,'Dark season chips keep their original rounded rectangular shape');
      assert.equal(style.outlineStyle,'solid');assert.equal(style.outline,'2px');assert.equal(style.outlineOffset,'2px');

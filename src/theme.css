@@ -742,7 +742,7 @@ body.lampa_view .nova-plus-root .nova-chip--active,body.lampa_view .nova-plus-ro
 body.lampa_view .nova-plus-root .nova-btn.focus,body.lampa_view .nova-plus-root .nova-btn.hover,body.lampa_view .nova-plus-root .nova-btn:hover,body.lampa_view .nova-plus-root .nova-chip.focus,body.lampa_view .nova-plus-root .nova-chip.hover,body.lampa_view .nova-plus-root .nova-chip:hover,body.lampa_view .nova-plus-root .nova-group.focus,body.lampa_view .nova-plus-root .nova-group:hover {background:var(--pt-high)!important;color:var(--pt-text)!important;border-color:var(--pt-accent)!important;box-shadow:0 0 0 1px var(--pt-accent)!important}
 body.lampa_view .nova-plus-root .nova-card.focus {background:var(--pt-high)!important;color:var(--pt-text)!important;box-shadow:inset 0 0 0 2px var(--pt-accent)!important}
 body.lampa_view .nova-plus-root .nova__list--grid .nova-card.focus {background:none!important;box-shadow:none!important}
-body.lampa_view .nova-plus-root .nova-card .nova-card__line {background:rgba(15,17,20,.62)!important;box-shadow:inset 0 0 0 1px #ffffff38}
+body.lampa_view .nova-plus-root :is(.nova-card .nova-card__line,.pt-watch-hero>.nova-hero__progress) {background:rgba(15,17,20,.62)!important;box-shadow:inset 0 0 0 1px #ffffff38}
 body.lampa_view .nova-plus-root .nova-card__line .time-line>div,body.lampa_view .nova-plus-root .nova-hero__progress .time-line>div {background:var(--pt-accent)!important}
 /* Native torrent focus has an outer white pseudo-element; use one accent border. */
 body.lampa_view .torrent-item.focus::after {display:none!important;content:none!important}
