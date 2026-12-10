@@ -5605,6 +5605,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       node.append(copy).append(ICON.chevron);
       node.find('svg').attr('aria-hidden','true');
       node.on('keydown keyup',function(event){
+        // Lampa's global keypad cancels the browser's default Tab navigation.
+        if(event.key==='Tab'){event.stopPropagation();return;}
         if(!['Enter',' '].includes(event.key))return;
         event.preventDefault();
         event.stopPropagation();
