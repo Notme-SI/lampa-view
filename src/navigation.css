@@ -340,14 +340,15 @@ body.lampa_view:not(.pt-menu-pinned) .wrap__left {left:var(--pt-shell-inset)!imp
 body.lampa_view .wrap__left .menu__item {min-height:44px}
 /* Touch keeps one search above and one set of navigation controls below. */
 body.lampa_view.pt-mobile {
- --pt-safe-top:env(safe-area-inset-top,0px);--pt-shell-top:calc(12px + var(--pt-safe-top));
+ --pt-safe-top:env(safe-area-inset-top,0px);--pt-shell-top:calc(12px + var(--pt-safe-top) + var(--pt-mobile-head-gap,0px));
  --pt-mobile-overlay-top:var(--pt-safe-top);
- --pt-header-space:calc(68px + var(--pt-safe-top));--pt-dock-y:var(--pt-header-space);
+ --pt-header-space:calc(68px + var(--pt-safe-top) + var(--pt-mobile-head-gap,0px));--pt-dock-y:var(--pt-header-space);
  --pt-shell-inset:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
  --pt-mobile-nav-height:calc(68px + env(safe-area-inset-bottom,0px));--pt-mobile-viewport:100vh;
  --pt-mobile-page-top:var(--pt-header-space);--pt-panel-room:calc(var(--pt-mobile-viewport) - var(--pt-dock-y) - var(--pt-mobile-nav-height));
  --pt-mobile-panel-width:var(--pt-expanded-menu-width);--pt-mobile-item-font:calc(16px * var(--pt-interface-scale,1));
 }
+html:is(.pt-ios,.pt-ios-standalone) body.lampa_view.pt-mobile {--pt-mobile-head-gap:4px}
 body.lampa_view.pt-mobile.pt-tablet {--pt-mobile-panel-width:min(28rem,calc(100vw - 2 * var(--pt-shell-inset)))}
 @supports(height:100dvh){body.lampa_view.pt-mobile {--pt-mobile-viewport:100dvh}}
 /* Home Screen uses the CSS canvas for body, layers, scrolling and the dock.
@@ -654,6 +655,7 @@ body.lampa_view.pt-mobile .minimal-catalogue-filter-modal .modal__body>.scroll {
 }
 body.lampa_view.pt-mobile .minimal-catalogue-filter-modal .scroll__content {max-height:none!important;padding:0}
 body.lampa_view.pt-mobile.selectbox--open:has(.minimal-catalogue-filter-modal) .selectbox {z-index:125!important}
+body.lampa_view.pt-mobile.selectbox--open:has(.selectbox .pt-catalogue-option) .minimal-catalogue-filter-modal>.modal__content {visibility:hidden}
 body.lampa_view .minimal-catalogue-filter-sheet {padding:.72em .85em .85em;color:var(--pt-text);line-height:1.3}
 body.lampa_view .minimal-catalogue-filter-sheet>header {display:flex;justify-content:space-between;align-items:center;gap:.5em}
 body.lampa_view .minimal-catalogue-filter-sheet h2 {margin:0;font-size:1.2em;font-weight:650;line-height:1.3}
@@ -678,6 +680,16 @@ body.lampa_view .minimal-catalogue-filter-sheet button:is(.focus,:focus-visible)
  outline:2px solid var(--pt-row-edge,var(--pt-accent));outline-offset:-2px;
 }
 body.lampa_view .minimal-catalogue-filter-actions>.minimal-catalogue-filter-apply:is(.focus,:focus-visible) {outline-color:var(--pt-accent-ink,#202020)}
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] :is(.minimal-catalogue-filter-field,.selectbox .selectbox-item.pt-catalogue-option) {
+ box-sizing:border-box;min-height:44px;border:1px solid transparent!important;border-radius:999px!important;color:var(--pt-text)!important;
+}
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] :is(.minimal-catalogue-filter-field.pt-catalogue-filter-selected,.selectbox .selectbox-item.pt-catalogue-option.selected) {
+ background-color:var(--pt-row-focus)!important;background-image:none!important;
+}
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] :is(.minimal-catalogue-filter-field,.selectbox .selectbox-item.pt-catalogue-option):is(.focus,:focus-visible) {
+ background:var(--pt-row-focus)!important;box-shadow:none!important;
+ border-color:var(--pt-row-edge)!important;outline:0!important;
+}
 body.lampa_view.pt-home .head .head__actions>.head__action.open--home {display:none!important}
 /* Home Screen iOS: let the scene canvas occupy the safe area too. Reserve
    search room inside the cover, keeping its subject below the floating pill. */
@@ -761,14 +773,17 @@ body.lampa_view.pt-mobile .head .head__actions:has(>:is(.pt-head-catalogue,.pt-h
 }
 html:is(.pt-ios-standalone,.pt-ios) body.lampa_view.pt-mobile.pt-theme-glass[data-lampa-theme="glass"] .head .head__body .head__actions:has(>:is(.pt-head-catalogue,.pt-head-mic)) {
  box-shadow:inset 0 0 0 1px var(--pt-glass-border);
- backdrop-filter:var(--pt-glass-filter);-webkit-backdrop-filter:var(--pt-glass-filter);
+}
+html:is(.pt-ios-standalone,.pt-ios) body.lampa_view.pt-mobile.pt-theme-glass[data-lampa-theme="glass"] .head :is(.head__body,.head__actions) {
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .head .head__body .head__actions:has(>:is(.pt-head-catalogue,.pt-head-mic))>:is(.open--search,.pt-head-mic,.pt-head-catalogue) {
  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .head .head__body .head__actions:has(>:is(.pt-head-catalogue,.pt-head-mic))>:is(.open--search,.pt-head-mic,.pt-head-catalogue):is(.focus,:focus-visible) {
- outline:2px solid var(--pt-accent)!important;outline-offset:-2px!important;
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .head .head__body .head__actions:has(>:is(.pt-head-catalogue,.pt-head-mic))>:is(.open--search,.pt-head-mic,.pt-head-catalogue):is(.focus,:focus-visible,[aria-expanded=true]) {
+ background:var(--pt-row-focus)!important;border-color:transparent!important;
+ box-shadow:inset 0 0 0 1px var(--pt-row-edge)!important;outline:0!important;
 }
 body.lampa_view .head .head__action.open--search {min-width:0!important;overflow:hidden}
 @media(max-width:860px){

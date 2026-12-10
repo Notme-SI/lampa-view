@@ -2822,7 +2822,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     };
     function resetAvailability(source) {
       availabilityGeneration++;requestSource=source || '';
-      comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewFilmixMovieUnmatched=false;comp.lampaViewFilmixFilmChoices=null;
+      comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewSourceChoices=null;
     }
     resetAvailability(initialSource?initialSource[1]:'');
 
@@ -3058,32 +3058,27 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       comp.parse = function (str) {
         var responseGeneration=availabilityGeneration,responseSource=requestSource || currentSourceKey();
         var active=Lampa.Activity.active(),card=object && (object.movie || object.card) || active && active.activity && active.activity.component===comp && (active.movie || active.card) || (componentNow()===comp ? movie : null);
-        var filmixMovie=filmixMovieCard(card,responseSource);
-        var state=onlineState(),filmixSearch=state && state.filmixMatches(str,card,providerUrl,filmixMovie);
-        comp.lampaViewFilmixMatches=!filmixMovie && filmixSearch && filmixSearch.rows;
-        comp.lampaViewFilmixMovieUnmatched=false;
-        comp.lampaViewFilmixFilmChoices=null;
-        if(filmixSearch){
-          var confirmed=filmixSearch.target;
-          if(confirmed && folderChain.length<6 && folderChain.indexOf(confirmed)<0){
+        var state=onlineState(),isMovie=card && tmdbKind(card)==='movie';
+        var search=state && state.sourceMatches(str,card,providerUrl,isMovie);
+        comp.lampaViewSourceChoices=null;
+        if(search){
+          if(search.target && folderChain.length<6 && folderChain.indexOf(search.target)<0){
             parsing=true;
-            try { if(typeof comp.reset==='function')comp.reset();return comp.request(confirmed); }
+            try { if(typeof comp.reset==='function')comp.reset();return comp.request(search.target); }
             finally { parsing=false; }
           }
-          if(filmixMovie){
-            comp.lampaViewFilmixMovieUnmatched=true;
-            comp.lampaViewFilmixFilmChoices=filmixSearch.rows;
+          var distinctSeasons=!isMovie && state.folderSeasons(state.folderRows(str),card);
+          if(!distinctSeasons || !distinctSeasons.length){
+            // Hold the source in place while the viewer chooses a catalogue hit.
+            comp.lampaViewSourceChoices=search.rows;
             if(typeof comp.empty==='function'){
               var emptyResult=comp.empty();
-              comp.lampaViewFilmixMovieUnmatched=true;
-              comp.lampaViewFilmixFilmChoices=filmixSearch.rows;
+              if(responseGeneration===availabilityGeneration)comp.lampaViewSourceChoices=search.rows;
               return emptyResult;
             }
+            str='<div class="videos__line"></div>';
+            arguments[0]=str;
           }
-          str=!filmixMovie && filmixSearch.rows.length?filmixSearch.rows.map(function(row){
-            return $('<div class="videos__item videos__season"></div>').attr('data-json',JSON.stringify(row)).text(row.text)[0].outerHTML;
-          }).join(''):'<div class="videos__line"></div>';
-          arguments[0]=str;
         }
         var unresolved=card && tmdbKind(card)==='tv' && state && state.veoveoUnnumberedDefault && state.veoveoUnnumberedDefault(str,providerUrl);
         if(unresolved){
@@ -3186,7 +3181,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         }
         // Lampac uses "similar" folders for provider search hits. Follow only
         // a unique title/season match; never start the video or pick a sequel.
-        if(!filmixSearch && !filmixMovie)try {
+        if(!comp.lampaViewSourceChoices && !filmixMovieCard(card,responseSource))try {
           // Ordinary episode responses need no extra HTML parsing. Only provider
           // search/season folders need title disambiguation, not episode files.
           var folderState=onlineState(),folders=folderState && folderState.folderRows(str);
@@ -3251,7 +3246,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
             if(index>=0){var choice=comp.getChoice();choice.season=index;comp.saveChoice(choice);}
           } catch (error) {}
         }
-        var availability = comp.lampaViewFilmixMovieUnmatched?{state:'unknown',count:0}:sourceAvailability(str);
+        var availability = comp.lampaViewSourceChoices?{state:'unknown',count:0}:sourceAvailability(str);
         try { learnBody(str); } catch (e) {}
         var result;
         parsing=true;
@@ -3271,8 +3266,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var showSimilar=comp.similars;
       comp.similars=function(rows){
         var active=Lampa.Activity.active(),card=lookupCard || active && active.activity && active.activity.component===comp && (active.movie || active.card);
-        if(filmixMovieCard(card,requestSource || currentSourceKey()) && /\/lite\/filmix(?:\?|$)/i.test(providerUrl))
-          return comp.parse({type:'similar',data:rows});
+        var response={type:'similar',data:rows},state=onlineState();
+        if(state && state.sourceMatches(response,card,providerUrl,tmdbKind(card || {})==='movie'))return comp.parse(response);
         return showSimilar.apply(comp,arguments);
       };
     }
@@ -3553,8 +3548,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if ($(this).closest('.nova-plus-root').length) return;
       var item=readCard(this,list.length,readProgress,season,series);
       if(hideFilmixFolders && item.folder)return;
-      var owner=componentNow(),match=item.folder && owner && owner.lampaViewFilmixMatches && owner.lampaViewFilmixMatches[list.length];
-      if(match && match.text===item.title)item.meta=match.year?[match.year]:[];
       if(series && !item.folder && !item.soon && !item.unassigned && Number.isInteger(item.num)){
         var key=String(item.num),existing=episodes[key];
         if(existing){(existing.variants || (existing.variants=[existing])).push(item);return;}
@@ -4572,24 +4565,25 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var block=ui.movieWatch;
     if(!movieWatchLayout()){
       if(block)block.remove();
+      if(ui.movieWatchStatus)ui.movieWatchStatus.remove();
       ui.movieWatch=null;
+      ui.movieWatchStatus=null;
       ui.root.removeClass('pt-movie-watch');
       return;
     }
     ui.root.addClass('pt-movie-watch');
-    if(!block){
-      block=ui.movieWatch=$('<div class="pt-movie-watch__block"><div class="pt-movie-watch__action"></div></div>');
+    if(!ui.movieWatchStatus || ui.movieWatchStatus[0].parentNode!==ui.root[0]){
+      ui.movieWatchStatus=$('<div class="pt-movie-watch__status"></div>').insertAfter(ui.hero_box);
     }
-    block.toggleClass('pt-movie-watch__block--play',!!target);
-    if(target){
-      if(!block.parent().is(ui.hero))ui.hero.prepend(block);
-    }else if(!block.parent().is(ui.root))block.insertAfter(ui.hero_box);
-    var action=block.find('.pt-movie-watch__action');
-    if(target && action[0]!==button[0].parentNode)action.append(button);
-    if(target)action.children('.nova-note,.nova-loading').remove();
+    if(!target){if(block)block.detach();return;}
+    if(!block)block=ui.movieWatch=$('<div class="pt-movie-watch__block pt-movie-watch__block--play"><div class="pt-movie-watch__action"></div></div>');
+    if(block[0].parentNode!==ui.hero[0])ui.hero.prepend(block);
+    if(button[0].parentNode!==block[0].firstChild)block.find('.pt-movie-watch__action').append(button);
+    ui.movieWatchStatus.empty();
   }
 
   function buildHero() {
+    ui.root.toggleClass('pt-series-watch',!!(movie && tmdbKind(movie)==='tv' && wideOn() && window.LampaView));
     if (!heroEnabled()) {
       ui.hero_box.empty();
       ui.hero = null;
@@ -5463,10 +5457,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function nativeState() {
     var empty = $(host).find('.online-empty,.onl-online-empty')
       .not('.nova-plus-root .online-empty,.nova-plus-root .onl-online-empty').first();
+    if(componentNow()?.lampaViewSourceChoices)return {kind:'note',node:empty,sourceChoices:true};
     if(!empty.length && filmixMovieCard(movie,currentSourceKey())){
       var content=$(host),folders=content.find('.online-prestige--folder,.onl-online-prestige--folder');
       if(folders.length && !content.find('.online-prestige--full,.onl-online-prestige--full').length)
-        return {kind:'note',node:folders,filmixUnmatched:true};
+        return {kind:'note',node:folders,sourceChoices:true};
     }
     if (!empty.length) return null;
     if (empty.find('.broadcast__scan').length &&
@@ -5529,11 +5524,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     ui.root && ui.root.addClass('nova-initial-loading');
     note_sig = '';
 
-    ui.hero_box.empty();
-    ui.hero = null;
-    ui.hero_kind = '';
     ui.rows.empty();
-    if(ui.strip)ui.strip.children('.pt-filmix-matches-title').remove();
+    if(ui.play)ui.play.detach();
 
     if (!ui.load) {
       loading_started = Date.now();
@@ -5542,16 +5534,16 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         '<div class="nova-loading__text"></div>' +
         '<div class="nova-loading__bar" aria-hidden="true"><div></div></div>' +
         '</div>');
-      ui.load[0].style.setProperty('max-width', 'min(28em, 100%)', 'important');
+      if(!movieWatchLayout())ui.load[0].style.setProperty('max-width','min(28em, 100%)','important');
       ui.load.find('.nova-loading__title').text(text('nova_loading_title', 'nova_plus_loading_title'));
     }
 
     listFree();
-    ui.list.empty();
+    ui.list.empty();if(ui.strip)ui.strip.hide();
     if(movieWatchLayout()){
       buildHero();
       if(groups.sort && groups.sort.length)buildRows();
-      if(ui.movieWatch)ui.movieWatch.find('.pt-movie-watch__action').append(ui.load);
+      if(ui.movieWatchStatus)ui.movieWatchStatus.empty().append(ui.load);
       else ui.root.prepend(ui.load);
     }else ui.root.prepend(ui.load);
     loadingText();
@@ -5579,8 +5571,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function noteStamp(native) {
     return [
       native.node.find('.online-empty__title,.onl-online-empty__title').text().trim(),
-      !!native.filmixUnmatched || !!componentNow()?.lampaViewFilmixMovieUnmatched,
-      (componentNow()?.lampaViewFilmixFilmChoices || []).map(function(row){return row.url;}).join(','),
+      !!native.sourceChoices,
+      JSON.stringify(componentNow()?.lampaViewSourceChoices),
       currentSourceKey(),
       sourceTitle(),
       (groups.sort || []).length,
@@ -5588,28 +5580,30 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     ].join('|');
   }
 
-  function showFilmixMatches(owner,rows){
-    var focus=ui_focus;
-    Lampa.Select.show({title:lampaViewText('Совпадения Filmix'),items:rows.map(function(row){
-      var number=new URL(row.url).searchParams.get('postid'),detail=[row.year,number?'Filmix #'+number:''].filter(Boolean).join(' · ');
-      return {title:esc(row.text),subtitle:esc(detail),match:row};
-    }),onDraw:function(node,item){
-      node.on('click.novaFilmixChoice',function(event){event.preventDefault();event.stopImmediatePropagation();node.trigger('hover:enter');});
-      if(!item.match.img)return;
-      var src;
-      try{src=new URL(item.match.img,item.match.url);}catch(error){return;}
-      if(!/^https?:$/.test(src.protocol) || src.username || src.password)return;
-      node.addClass('pt-filmix-option').prepend($('<img class="pt-filmix-option__poster" alt="" loading="lazy">').attr('src',src.href));
-    },onSelect:function(item){
-      Lampa.Select.hide();contentEnable();
-      if(componentNow()!==owner)return;
-      owner.lampaViewManualNavigation=true;
-      switchStart('source');
-      if(typeof owner.reset==='function')owner.reset();
-      owner.request(item.match.url);
-    },onBack:function(){
-      Lampa.Select.hide();contentEnable();ui_focus=focus;restoreFocus(false);
-    }});
+  function drawSourceMatches(owner,rows,provider){
+    var list=$('<div class="pt-source-matches" role="group"></div>');
+    list.attr('aria-label',lampaViewText('Совпадения в источнике {0}',[provider]));
+    rows.forEach(function(row,index){
+      var detail=[row.year].concat(row.detail,row.ref?provider+' #'+row.ref:[]).filter(Boolean).join(' · ');
+      var node=$('<div class="pt-source-match selector" role="button"></div>').attr('data-nova-focus','match:'+index);
+      var copy=$('<div class="pt-source-match__copy"></div>').append($('<div class="pt-source-match__title"></div>').text(row.text));
+      if(detail)copy.append($('<div class="pt-source-match__detail"></div>').text(detail));
+      if(row.img)try{
+        var src=new URL(row.img,row.url);
+        if(/^https?:$/.test(src.protocol) && !src.username && !src.password)
+          node.append($('<img class="pt-source-match__poster" alt="" loading="lazy">').attr('src',src.href));
+      }catch(error){}
+      node.append(copy).append(ICON.chevron);
+      bind(node,function(){
+        if(componentNow()!==owner || owner.lampaViewSourceChoices!==rows)return;
+        owner.lampaViewManualNavigation=true;
+        switchStart('source');
+        if(typeof owner.reset==='function')owner.reset();
+        owner.request(row.url);
+      });
+      list.append(node);
+    });
+    return list;
   }
 
   function notePanel(native) {
@@ -5640,13 +5634,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var statusOwner=componentNow();
     if (dead && movie && statusOwner && !statusOwner.lampaViewManualNavigation && statusOwner.lampaViewAvailabilitySource === dead && statusOwner.lampaViewAvailability === 'empty') probeSave(qualityScope(), dead, 'empty', 0);
 
-    var filmixUnmatched=!!native.filmixUnmatched || filmixMovieCard(movie,dead) && statusOwner && statusOwner.lampaViewFilmixMovieUnmatched;
-    var filmixChoices=filmixUnmatched && statusOwner?.lampaViewFilmixFilmChoices || [];
-    note.addClass(filmixChoices.length?'pt-watch-note--matches':'pt-watch-note--error');
-    note.find('.nova-note__title').text(filmixChoices.length?lampaViewText('Совпадения Filmix'):filmixUnmatched?lampaViewText('Filmix: фильм не найден однозначно'):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
-    if(!filmixUnmatched)note.find('.nova-note__text').text(native.node.find('.online-empty__time,.onl-online-empty__time').text().trim());
+    var matches=statusOwner?.lampaViewSourceChoices || [];
+    var provider=splitSourceName(sourceTitle()).name || dead;
+    note.addClass(matches.length?'pt-watch-note--matches':'pt-watch-note--error');
+    note.find('.nova-note__title').text(native.sourceChoices?lampaViewText(matches.length?'Совпадения в источнике {0}':'Нет подтверждённых совпадений в источнике {0}',[provider]):native.node.find('.online-empty__title,.onl-online-empty__title').text().trim());
+    if(!native.sourceChoices)note.find('.nova-note__text').text(native.node.find('.online-empty__time,.onl-online-empty__time').text().trim());
 
     var actions = note.find('.nova-note__actions');
+    if(matches.length)drawSourceMatches(statusOwner,matches,provider).insertBefore(actions);
 
     var addAction = function (label, icon, run, keep_hop) {
       var button = $('<div class="nova-btn selector"></div>');
@@ -5669,13 +5664,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var available=sourceList();
     var next = nextSource();
     var owner=componentNow();
-    var auto = !filmixUnmatched && !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
+    var auto = !native.sourceChoices && !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
 
-    if(filmixChoices.length){
-      addAction(lampaViewText('Выбрать совпадение Filmix'),ICON.chevron,function(){
-        showFilmixMatches(statusOwner,filmixChoices);
-      }).addClass('pt-note-primary');
-    }
     if (next) {
       addAction(text('nova_try_source', 'nova_plus_try_source')
         .replace('{name}', splitSourceName(next.title).name || next.title), ICON.play, function () {
@@ -5740,20 +5730,17 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       actions.append(clarify);
     }
 
-    if(movieWatchLayout() && ui.movieWatch){
+    if(movieWatchLayout() && ui.movieWatchStatus){
       if(!actions.children('.pt-note-primary').length)actions.children().first().addClass('pt-note-primary');
       actions.children(':not(.pt-note-primary)').addClass('pt-note-secondary');
       ui.list.empty();
-      ui.movieWatch.find('.pt-movie-watch__action').empty().append(note);
+      ui.movieWatchStatus.empty().append(note);
     }else ui.list.empty().append(note);
-    if(ui.strip){
-      ui.strip.children('.pt-filmix-matches-title').remove();
-      ui.strip.toggle(!movieWatchLayout());
-    }
+    if(ui.strip)ui.strip.toggle(!movieWatchLayout());
     try { if (typeof wideNoteFit === 'function') wideNoteFit(); } catch (e) {}
     refreshCollection();
 
-    var first = actions.find('.selector').first();
+    var first = note.find('.selector').first();
     var wanted = seek(ui_focus);
     if (!wanted || !$.contains(ui.root[0], wanted[0])) wanted = null;
     if (!wanted && first.length) wanted = first;
@@ -6052,13 +6039,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     ui.list.empty();
     var displayList = !serial && !nav ? list.filter(function (item) { return item.folder; }) : wideOrderList(list);
-    if(ui.strip){
-      var owner=componentNow(),showMatches=owner && owner.lampaViewFilmixMatches && displayList.some(function(item){return item.folder;});
-      var title=ui.strip.children('.pt-filmix-matches-title');
-      if(showMatches && !title.length)ui.strip.prepend($('<h2 class="pt-filmix-matches-title"></h2>').text(lampaViewText('Совпадения Filmix')));
-      else if(!showMatches)title.remove();
-      ui.strip.toggle(displayList.length>0);
-    }
+    if(ui.strip)ui.strip.toggle(displayList.length>0);
     list.forEach(function (item) { item.card = null; });
     var seat=episodeSeat(),seated=seat && seatEpisode(seat);
     if(seat)ui.list.attr('data-nova-seat',seat.key);

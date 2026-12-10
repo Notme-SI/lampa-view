@@ -144,53 +144,64 @@ export function folderRows(body){
  if(typeof body!=='string' || !/\bvideos__season\b|\bsimilar\b/.test(body))return [];
  return htmlRows(body).filter(row=>row.method==='link');
 }
-export function filmixMatches(body,card,providerUrl,movieCard=false){
+export function sourceMatches(body,card,providerUrl,movieCard=false){
+ if(!card)return null;
  let base;
  try{base=new URL(providerUrl,document.baseURI);}catch(error){return null;}
- if(!/^https?:$/.test(base.protocol) || base.username || base.password || !/^\/lite\/filmix$/i.test(base.pathname))return null;
+ if(!/^https?:$/.test(base.protocol) || base.username || base.password || !/^\/lite\/[\w-]+$/i.test(base.pathname))return null;
+ const filmixMovie=movieCard && /^\/lite\/filmix$/i.test(base.pathname);
  let json=body;
  if(typeof body==='string'){try{json=JSON.parse(body);}catch(error){json=null;}}
  const similar=json?.type==='similar',seasonList=json?.type==='season';
- const html=movieCard && !json?htmlRows(body):null;
- if(html?.some(row=>/^(play|call)$/.test(row.method)) || movieCard && !similar && !seasonList && json && availability(json).state==='ok')return null;
+ const html=!json && /\bvideos__season\b|\bsimilar\b/.test(body)?htmlRows(body):null;
+ if(html?.some(row=>/^(play|call)$/.test(row.method)))return null;
  const folders=html?html.filter(row=>row.method==='link'):folderRows(body);
- if(!similar && !(movieCard && (seasonList || folders.length || availability(body).state==='empty')) && !folders.some(row=>row?.similar))return null;
- const rows=[];
+ const nativeEmpty=filmixMovie && availability(body).state==='empty';
+ if(!similar && !(filmixMovie && (seasonList || folders.length || nativeEmpty)) && !folders.some(row=>row?.similar))return null;
+ const rows=new Map();
+ const aliases=new Set([card.title,card.original_title,card.name,card.original_name].flatMap(value=>String(value || '').split(/\s*[\/|]\s*/).map(titleClean)).filter(Boolean));
+ const cardYear=String(card.release_date || card.first_air_date || '').slice(0,4);
+ base.hash='';
+ const root=new URL(base.href);root.searchParams.sort();
  for(const raw of folders){
-  if(raw?.method!=='link' || !movieCard && !similar && !raw.similar || typeof raw.url!=='string' || !raw.url.trim())continue;
+  if(raw?.method!=='link' || !filmixMovie && !similar && !raw.similar || typeof raw.url!=='string' || !raw.url.trim())continue;
   const title=String(raw.text || raw.title || raw.name || '').trim();
   if(!title)continue;
   let url;
   try{url=new URL(raw.url,base);}catch(error){continue;}
-  if(movieCard && base.protocol==='https:' && url.protocol==='http:' && url.hostname===base.hostname && !url.port)url.protocol='https:';
+  if(filmixMovie && base.protocol==='https:' && url.protocol==='http:' && url.hostname===base.hostname && !url.port)url.protocol='https:';
   if(url.origin!==base.origin || url.pathname!==base.pathname || url.username || url.password)continue;
-  const year=String(raw.start_date || raw.year || '').slice(0,4);
-  const knownYear=/^[1-9]\d{3}$/.test(year)?year:'';
+  url.hash='';
+  const year=[raw.start_date,raw.year,(title.match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/) || [])[1]].map(value=>String(value || '').slice(0,4)).find(value=>/^[1-9]\d{3}$/.test(value)) || '';
   const img=typeof raw.img==='string' && /^(?:https?:\/\/[^/]|\/(?!\/))/i.test(raw.img)?raw.img:'';
-  rows.push({method:'link',similar:true,text:title,year:knownYear,img,url:url.href,
-   tmdb_id:raw.tmdb_id,imdb_id:raw.imdb_id,kinopoisk_id:raw.kinopoisk_id});
+  const identity=sourceIdentity(raw,card);
+  const sameTitle=title.split(/\s*[\/|]\s*/).some(part=>aliases.has(titleClean(part.replace(/\s*[([–-]?\s*(?:19|20)\d{2}[)\]]?\s*$/,''))));
+  const release=!movieCard && providerRelease(raw,card);
+  if(identity==='different' || identity==='unknown' && !release && (!sameTitle || cardYear && year && cardYear!==year))continue;
+  const detail=[raw.original_title || raw.original_name,raw.country || raw.countries,raw.quality,raw.translation || raw.translate]
+   .filter(value=>typeof value==='string' && value.trim() && titleClean(value)!==titleClean(title));
+  const ref=['postid','pick','uri','news','orid','link','id'].map(key=>url.searchParams.get(key)).find(value=>/^[\w-]{1,24}$/.test(value || ''));
+  const route=new URL(url.href);route.searchParams.sort();
+  if(route.href===root.href)continue;
+  const previous=rows.get(route.href);
+  const explicit=identity==='confirmed';
+  rows.set(route.href,{text:title,year,img,url:url.href,detail:[...new Set(detail)],ref,
+   confirmed:previous?previous.confirmed && explicit:explicit});
  }
- if(movieCard && card){
-  const aliases=new Set([card.title,card.original_title,card.name,card.original_name].flatMap(value=>String(value || '').split(/\s*[\/|]\s*/).map(titleClean)).filter(Boolean));
-  const year=String(card.release_date || '').slice(0,4);
-  const exact=rows.filter(row=>filmixIdentity(row,card));
-  const relevant=rows.filter(row=>exact.includes(row) || (!year || !row.year || row.year===year) &&
-   row.text.split(/\s*[\/|]\s*/).some(part=>aliases.has(titleClean(part.replace(/\s*[([–-]?\s*(?:19|20)\d{2}[)\]]?\s*$/,'')))));
-  return {rows:relevant,target:exact.length===1 && relevant.length===1 && exact[0].url!==base.href?exact[0].url:null};
- }
- const row=rows[0];
  // Only identifiers supplied on the result itself prove a match. Root request
  // parameters, provider IDs, titles and years are not external identities.
- const target=rows.length===1 && folders.length===1 && card && filmixIdentity(row,card) && row.url!==base.href?row.url:null;
- return {rows,target};
+ const options=[...rows.values()],choice=options[0];
+ return {rows:options,target:options.length===1 && choice.confirmed?choice.url:null};
 }
-function filmixIdentity(row,card){
+function sourceIdentity(row,card){
  const ids=[
   [row.tmdb_id,card.tmdb_id || (card.source==='tmdb'?card.id:''),/^[1-9]\d*$/],
   [row.imdb_id,card.imdb_id,/^tt[1-9]\d*$/i],
   [row.kinopoisk_id,card.kinopoisk_id,/^[1-9]\d*$/]
  ].filter(([a,b,pattern])=>pattern.test(String(a || '')) && pattern.test(String(b || '')));
- return ids.length>0 && ids.every(([a,b])=>String(a).toLowerCase()===String(b).toLowerCase());
+ if(!ids.length)return 'unknown';
+ const matches=ids.filter(([a,b])=>String(a).toLowerCase()===String(b).toLowerCase()).length;
+ return matches===ids.length?'confirmed':matches?'conflict':'different';
 }
 function htmlRows(body){
  if(typeof body!=='string')return [];
@@ -530,5 +541,5 @@ export default function onlineState(L){
   if(L.Timeline.read)L.Timeline.read();
  }
 
- return {availability,reader,resume,seasonIndex,folderTarget,folderRows,filmixMatches,seasonNavigation,filmixSeasonAlias,veoveoUnnumberedDefault,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,manualWatch,setManualWatch,lastWatched,seasonWatched,displayProgress,hasExactProgress};
+ return {availability,reader,resume,seasonIndex,folderTarget,folderRows,sourceMatches,seasonNavigation,filmixSeasonAlias,veoveoUnnumberedDefault,folderSeasons,folderReleases,relevantFolders,episodeRows,clearProgress,clearTitleProgress,setWatched,setAllWatched,setPreviousWatched,setWatchedRows:markRows,manualWatch,setManualWatch,lastWatched,seasonWatched,displayProgress,hasExactProgress};
 }

@@ -8,6 +8,7 @@ export default function filterSheet(L,state,fields,normalize){
  function open(trigger,apply,returnToGrid){
   if(L.Modal.opened())return;
   let draft={...state},listOpen=false,yearEditor;
+  const defaultValues=new Map(fields(normalize({})).map(field=>[field.key,field.value]));
   const panel=document.createElement('section');
   panel.className='minimal-catalogue-filter-sheet';
   panel.setAttribute('role','dialog');
@@ -55,6 +56,7 @@ export default function filterSheet(L,state,fields,normalize){
     const {row,value}=rows.get(field.key);
     value.textContent=field.year?yearLabel(field.value):field.values.find(entry=>entry.value===field.value)?.title || field.values[0].title;
     row.setAttribute('aria-label',field.title+': '+value.textContent);
+    row.classList.toggle('pt-catalogue-filter-selected',field.value!==defaultValues.get(field.key));
    }
   }
   function yearLabel(period){
@@ -72,6 +74,7 @@ export default function filterSheet(L,state,fields,normalize){
    if(field.year)return chooseYears(field,node);
    listOpen=true;
    L.Select.show({title:field.title,items:field.values.map(entry=>({...entry,selected:entry.value===field.value})),
+    onDraw(node){node.addClass('pt-catalogue-option');},
     onBack(){listOpen=false;focus(node);},
     onSelect({value}){
      listOpen=false;
@@ -87,7 +90,7 @@ export default function filterSheet(L,state,fields,normalize){
     {title:t('Все годы'),value:'all',selected:selected==='all'},
     {title:t('Один год'),value:'single',selected:selected==='single'},
     {title:t('Диапазон'),value:'range',selected:selected==='range'}
-   ],onSelect({value}){
+   ],onDraw(node){node.addClass('pt-catalogue-option');},onSelect({value}){
     listOpen=false;
     if(!panel.isConnected)return;
     if(value==='all'){setPeriod('');return focus(node);}

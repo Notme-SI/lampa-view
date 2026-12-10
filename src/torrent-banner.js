@@ -39,14 +39,25 @@ export default function torrentBanner(L,loadLogo){
   // Use Lampa's viewport calculation, including its header and mobile navigation.
   if(!root.classList.contains('layer--wheight')){root.classList.add('layer--wheight');sized.add(root);}
   if(L.Layer && L.Layer.update)L.Layer.update(root);
-  const key=[card.source,card.id,card.backdrop_path,artworkSize(L,'backdrop')].join(':');
+  const mobile=document.body.classList.contains('pt-mobile');
+  const paths=mobile?[card.poster_path,card.backdrop_path]:[card.backdrop_path,card.poster_path];
+  const key=[card.source,card.id,mobile,...paths,artworkSize(L,mobile?'poster':'backdrop')].join(':');
   if(installed.get(root)===key)return;
   installed.set(root,key);
   left.querySelectorAll('.minimal-torrent-banner').forEach(node=>node.remove());
   const banner=document.createElement('div');banner.className='minimal-torrent-banner';
   const image=document.createElement('img');image.className='minimal-torrent-banner__image';image.alt='';
-  const path=card.backdrop_path || card.poster_path;
-  if(path){image.src=/^(https?:|data:image\/)/i.test(path)?path:L.Api.img(path,artworkSize(L,card.backdrop_path?'backdrop':'poster'));image.onerror=()=>image.remove();banner.appendChild(image);}
+  function showImage(path){
+   image.src=/^(https?:|data:image\/)/i.test(path)?path:L.Api.img(path,artworkSize(L,path===card.poster_path?'poster':'backdrop'));
+  }
+  const path=paths[0] || paths[1];
+  if(path){
+   image.onerror=()=>{
+    image.onerror=()=>image.remove();
+    if(paths[0] && paths[1] && paths[1]!==path)showImage(paths[1]);else image.remove();
+   };
+   showImage(path);banner.appendChild(image);
+  }
   const shade=document.createElement('div');shade.className='minimal-torrent-banner__shade';banner.appendChild(shade);
   const meta=document.createElement('div');meta.className='minimal-torrent-banner__meta';
   const season=Number(active.season || active.season_number);
@@ -74,5 +85,6 @@ export default function torrentBanner(L,loadLogo){
  }
  L.Listener.follow('activity',event=>{if(event.type==='start'){refresh();setTimeout(refresh,0);}});
  document.addEventListener('minimal:artwork-quality',refresh);
+ L.Listener.follow('resize_end',refresh);
  return refresh;
 }

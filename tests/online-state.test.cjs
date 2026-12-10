@@ -311,6 +311,9 @@ test('Filmix opens only an externally identified singleton and hides unconfirmed
   open(similar([{...a,tmdb_id:'1368337'},b]));
   assert.deepEqual(requests,[base]);
   assert.equal(comp.parseJsonDate(parsed[0]).length,0);
+  open(similar([{...a,tmdb_id:'1368337'},{...b,tmdb_id:'999999'}]));
+  assert.deepEqual(requests,[base,'https://online.example.test'+a.url]);
+  assert.equal(parsed.length,0);
   open(similar([{...a,tmdb_id:'1368337'}]));
   assert.deepEqual(requests,[base,'https://online.example.test'+a.url]);
   assert.equal(parsed.length,0);
@@ -318,6 +321,27 @@ test('Filmix opens only an externally identified singleton and hides unconfirmed
   comp.parse(video);assert.equal(parsed[0],video);assert.equal(s.played(),0);
   assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
+});
+
+test('another provider keeps ambiguous and conflicting folders for manual selection',()=>{
+ const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
+ try{
+  w.eval(code);
+  const {sourceMatches}=w.OnlineState;
+  const base='https://online.example.test/lite/kinobase?title=Odyssey&tmdb_id=1368337';
+  const card={source:'tmdb',id:1368337,title:'Одиссея',original_title:'Odyssey',imdb_id:'tt123',release_date:'2026-07-17'};
+  const row=(id,details={})=>({method:'link',similar:true,text:'Одиссея',year:2026,url:'/lite/kinobase?pick='+id,...details});
+  const find=(...data)=>sourceMatches({type:'similar',data},card,base,true);
+  assert.equal(find(row(1)).target,null);
+  assert.equal(find(row(1,{tmdb_id:1368337}),row(2,{tmdb_id:555})).target,'https://online.example.test/lite/kinobase?pick=1');
+  const conflict=find(row(1,{tmdb_id:1368337}),row(2,{tmdb_id:1368337,imdb_id:'tt555',quality:'4K'}));
+  assert.equal(conflict.target,null);
+  assert.equal(conflict.rows.length,2);
+  assert.equal(conflict.rows[1].detail[0],'4K');
+  assert.equal(find(row(1,{text:'Other title'}),row(2,{tmdb_id:555})).rows.length,0);
+  assert.equal(find(row(1,{url:'https://elsewhere.test/lite/kinobase?pick=1',tmdb_id:1368337})).rows.length,0);
+  assert.equal(sourceMatches({type:'season',data:[row(1,{similar:false,text:'Сезон 1'})]},card,base,false),null);
+ }finally{w.close();}
 });
 
 test('Filmix removes a failing duplicate season without changing a saved season or specials',async()=>{

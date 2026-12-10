@@ -6,7 +6,7 @@ export function chooseAnimeCatalogue(L,activity,restore,trigger){
  const options={title:t('Каталог аниме'),items:[
   {title:t('Основной каталог'),value:'standard',selected:mode==='standard'},
   {title:'Shikimori',value:'shikimori',selected:mode==='shikimori'}
- ],onSelect({value}){
+ ],onDraw(node){node.addClass('pt-catalogue-option');},onSelect({value}){
   if(value===mode)return restore();
   L.Storage.set('minimal_anime_catalogue',value);
   L.Activity.replace({minimal_anime_catalogue:value,page:1});
