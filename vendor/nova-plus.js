@@ -3827,12 +3827,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var key=opener || 'item:'+item.index;
     var title=series && episodeSuffix(item)?lampaViewText('Сезон {0} • Серия {1}',[season,displayEpisodeNumber(item)]):
       card.title || card.name || lampaViewText('Просмотр');
-    var records=state.reader(card),record=records(season,episode,item.hash);
+    var fileHash=element.timeline?.hash || item.hash;
+    var records=state.reader(card),record=records(season,episode,fileHash);
     var marked=state.manualWatch(card,season,episode);
     var viewed=record.found?record.percent>=SEEN_PERCENT:isSeen(item);
     var options=null,players=[],provider=[],level='',releaseNative;
     var rows=(series?heroSeason().available:items.filter(function(row){return !row.folder && !row.soon && !row.unassigned;}));
-    var coords=rows.map(function(row){return {season:season,episode:series?row.num:0,hash:row.hash};});
+    var coords=rows.map(function(row){
+      return {season:season,episode:series?row.num:0,hash:row.origin.data('nova-native-actions')?.element?.timeline?.hash || row.hash};
+    });
     var stored=coords.some(function(row){var value=records(row.season,row.episode,row.hash);return value.percent>0 || value.time>0;});
     var manual=coords.some(function(row){return state.manualWatch(card,row.season,row.episode);});
     function restore(){
@@ -3845,10 +3848,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       restore();
       switch(entry.action){
         case 'mark': state.setManualWatch(card,season,[episode],true);break;
-        case 'unmark': if(state.manualWatch(card,season,episode))state.setWatched(card,season,episode,false,item.hash);break;
+        case 'unmark': if(state.manualWatch(card,season,episode))state.setWatched(card,season,episode,false,fileHash);break;
         case 'clear':
           if(series)element.timeclear?.();
-          state.clearProgress(card,season,episode,item.hash);break;
+          state.clearProgress(card,season,episode,[fileHash,item.hash]);break;
         case 'previous':
           state.setPreviousWatched(card,season,episode,changed,items.map(function(row){
             return {episode:row.num,hash:row.hash,soon:row.soon || !rows.includes(row)};
@@ -3860,7 +3863,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           break;
         case 'alltimes':
           params.onClearAllTime?.();
-          for(var row of coords)state.clearProgress(card,row.season,row.episode,row.hash);
+          for(var row of coords)state.clearProgress(card,row.season,row.episode,row.hash,true);
           break;
         case 'titletimes':
           state.clearTitleProgress(card,coords.map(function(row){return row.hash;}));break;
@@ -4706,7 +4709,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var recorded=saved.found?saved.percent:percent;
       var favorite=Lampa.Account?.Permit?.sync?Lampa.Favorite?.cloud?.(movie):Lampa.Favorite?.check?.(movie);
       var viewed=favorite?.viewed || isSeen(target) || recorded>=SEEN_PERCENT;
-      var state=view.movieBannerReadout(movie,{time:time,duration:duration,percent:saved.manual?saved.playbackPercent:recorded,viewed:viewed});
+      var state=view.movieBannerReadout(movie,{time:time,duration:duration,percent:recorded,viewed:viewed});
       percent=state.amount;
       if(viewed && !time)status=lampaViewText('Просмотрено');
       var body=ui.hero.find('.nova-hero__body')[0];
@@ -4718,7 +4721,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var readout=ui.hero.children('.pt-movie-watch__readout');
         if(!readout.length)readout=$('<div class="pt-movie-watch__readout"></div>').insertBefore(progress);
         readout.empty();
-        if(state.label)readout.append($('<span class="pt-watch-percent pt-collection-pill"></span>').text(state.label));
+        if(state.label)readout.append(view.moviePercentBadge(state.label));
         readout.toggle(!!readout.children().length);
       }
     }
@@ -4754,6 +4757,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var hash=file?.timeline?.hash || target.hash;
     if(!hash)return null;
     var record=progressReader()(0,0,hash);
+    if(record.manual)return null;
     if(String(record.hash)!==String(hash))record=Lampa.Timeline?.view?.(hash);
     var time=Number(record?.time),duration=Number(record?.duration);
     if(!(Number.isFinite(time) && Number.isFinite(duration) && time>0 && duration>time))return null;
@@ -6619,6 +6623,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
   }
 
+  var markRefreshFrame=0;
+  function queueMarkRefresh(){
+    if(markRefreshFrame)return;
+    markRefreshFrame=requestAnimationFrame(function(){
+      markRefreshFrame=0;
+      refreshMarks();
+    });
+  }
+
   var soft_timer = null;
 
   function refreshSoft() {
@@ -6665,15 +6678,15 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     } catch (e) {}
 
     try {
-      if (window.LampaView && window.LampaView.watchHistory) window.LampaView.watchHistory.subscribe(refreshBurst);
+      if (window.LampaView && window.LampaView.watchHistory) window.LampaView.watchHistory.subscribe(queueMarkRefresh);
       Lampa.Listener.follow('state:changed', function (e) {
-        if (e && (e.target === 'favorite' || e.target === 'timeline' && e.reason === 'read')) refreshBurst();
+        if (e && (e.target === 'favorite' || e.target === 'timeline' && e.reason === 'read')) queueMarkRefresh();
       });
       if (Lampa.Timeline && Lampa.Timeline.listener && Lampa.Timeline.listener.follow) {
-        Lampa.Timeline.listener.follow('update', refreshBurst);
+        Lampa.Timeline.listener.follow('update', queueMarkRefresh);
       } else {
         Lampa.Listener.follow('state:changed', function (e) {
-          if (e && e.target === 'timeline' && e.reason === 'update') refreshBurst();
+          if (e && e.target === 'timeline' && e.reason === 'update') queueMarkRefresh();
         });
       }
     } catch (e) {}

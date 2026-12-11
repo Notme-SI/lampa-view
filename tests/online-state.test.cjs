@@ -781,12 +781,13 @@ test('the film banner keeps native watch progress when changing voices and updat
   selectMovie(s,L,2);await wait(90);assert.equal(fill().css('width'),'55%');L.Timeline.update({hash,percent:70,time:4200,duration:6000});await wait(140);assert.equal(fill().css('width'),'70%');
   L.Timeline.update({hash,percent:0,time:18,duration:6509});await wait(140);assert.ok(Math.abs(parseFloat(fill()[0].style.width)-1800/6509)<.001);
   w.LampaView.online.setManualWatch(s.movie,0,[0],true);await wait(140);
-  assert.ok(Math.abs(parseFloat(fill()[0].style.width)-1800/6509)<.001);
-  assert.equal(s.root.find('.pt-watch-percent--seen').text(),'0.28%');assert.equal(s.root.find('.pt-series-play-label').text(),'Продолжить просмотр');
+  assert.equal(fill()[0].style.width,'100%');
+  const badge=()=>s.root.find('.pt-movie-watch__readout .pt-watch-percent');
+  assert.equal(badge().text(),'100%');assert.equal(badge().find('svg').length,1);assert.equal(s.root.find('.pt-series-play-label').length,0);
   w.LampaView.online.setManualWatch(s.movie,0,[0],false);
   L.Timeline.update({hash,percent:0,time:0,duration:6509});await wait(140);assert.equal(fill().length,1);assert.equal(fill()[0].style.width,'0%');
   w.LampaView.online.setManualWatch(s.movie,0,[0],true);await wait(140);
-  assert.equal(fill()[0].style.width,'100%');assert.equal(s.root.find('.pt-watch-percent--seen').text(),'');assert.equal(s.root.find('.pt-series-play-label').length,0);
+  assert.equal(fill()[0].style.width,'100%');assert.equal(badge().text(),'100%');assert.equal(s.root.find('.pt-series-play-label').length,0);
   w.LampaView.online.setManualWatch(s.movie,0,[0],false);await wait(140);assert.equal(fill()[0].style.width,'0%');
   s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}

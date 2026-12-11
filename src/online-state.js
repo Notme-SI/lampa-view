@@ -454,16 +454,20 @@ export default function onlineState(L){
   }
   if(changed)L.Storage.set('online_watched_last',next);
  }
- function clearProgress(card,season=0,episode=0,explicit){
+ function clearProgress(card,season=0,episode=0,explicit,clearMark=false){
   if(!L.Timeline || !L.Timeline.update)return;
   const records=L.Storage.get(file(),{}) || {},keys=names(card).map(title=>hash(title,season,episode));
-  if(explicit)keys.push(explicit);
+  const supplied=[].concat(explicit || []).filter(Boolean);
+  keys.push(...supplied);
   for(const [key,row] of linkedRecords(card,index.read(revision))){
    if(number(row.season)===season && number(row.episode)===episode)keys.push(key);
   }
-  clearLast(card,season,episode);
-  writeManual(records,manualKey(card,season,episode),false);
-  for(const key of new Set(keys))if(records[key] || key===explicit)writeTimeline({hash:key,percent:0,time:0,duration:0});
+  const marker=manualKey(card,season,episode);
+  if(clearMark || !manuallyWatched(records,marker)){
+   clearLast(card,season,episode);
+   writeManual(records,marker,false);
+  }
+  for(const key of new Set(keys))if(records[key] || supplied.includes(key))writeTimeline({hash:key,percent:0,time:0,duration:0});
   revision++;snapshots.clear();
   if(L.Timeline.read)L.Timeline.read();
  }

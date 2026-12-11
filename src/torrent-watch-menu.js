@@ -65,7 +65,7 @@ export default function torrentWatchMenu(L,root){
      for(const row of rows){
       const c=coords(row.element);
       if(typeof row.element.viewed==='function')row.element.viewed(0);
-      state.clearProgress(movie,c.season,c.episode,c.hash);
+      state.clearProgress(movie,c.season,c.episode,c.hash,true);
      }
      break;
     case 'titleclear':state.clearTitleProgress(movie,(rendered.get(event.items) || []).map(row=>coords(row.element).hash));break;

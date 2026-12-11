@@ -118,7 +118,7 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  badge.appendChild(icon);badge.appendChild(copy);
  anchor.appendChild(badge);
 }
-function detailCountries(L,card){
+export function detailCountries(L,card){
  const production=Array.isArray(card.production_countries)?card.production_countries:[];
  const origin=Array.isArray(card.origin_country)?card.origin_country:[];
  const language=locale(L.Storage?.get?.('language','ru'));

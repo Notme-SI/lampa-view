@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   const control=page.locator('.pt-head-catalogue[data-mode=filters]'),panel=page.getByRole('dialog',{name:'Фильтры'});
   const fieldFor=field=>panel.getByRole('button',{name:new RegExp('^'+field+':')});
   const apply=()=>panel.getByRole('button',{name:'Показать',exact:true}).click();
-  const close=()=>panel.getByRole('button',{name:'Закрыть',exact:true}).click();
+  const close=()=>panel.getByRole('button',{name:'Назад',exact:true}).click();
   const choose=title=>page.locator('.selectbox-item').filter({has:page.getByText(title,{exact:true})}).evaluate(node=>jQuery(node).trigger('hover:enter'));
   async function openFilter(field){
    await control.click();

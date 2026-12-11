@@ -4,14 +4,14 @@ import {openFilterCommands} from './catalogue-filter-sheet.js';
 
 const online='.nova-plus-root .nova-plus__bar > .nova-chip.selector';
 const torrents='.explorer__files-head .filter--search.selector,.explorer__files-head .filter--sort.selector,.explorer__files-head .filter--filter.selector';
-const labels={source:'Источник',voice:'Озвучка',season:'Сезон',search:'Поиск',sort:'Сортировка',filter:'Фильтры'};
+const labels={source:'Источник',voice:'Дубляж',season:'Сезон',search:'Поиск',sort:'Сортировка',filter:'Фильтры'};
 const toolbar='.nova-plus__bar,.explorer__files-head';
 const watchControls=online+','+torrents;
 const controlClass=/(?:^|\s)(?:selector|hide)(?=\s|$)/g;
 const glyphs={
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
- source:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
- voice:'<path d="M11 5 6 9H3v6h3l5 4zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',
+ source:'<path d="M4 11h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8Zm0 0-1.2-4.8 15.4-3.8 1.2 4.8L4 11Zm2.8-5.8L10 9.5m2-5.5 3.2 4.2"/>',
+ voice:'<path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/>',
  season:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
  sort:'<path d="M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4"/>',
  filter:'<path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-8 0v6"/>'

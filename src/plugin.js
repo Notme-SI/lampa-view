@@ -1,7 +1,7 @@
 import externalProgress from './external-progress.js';
 import studioContrast from './studio-contrast.js';
 import {text as lampaViewText} from './i18n.js';
-import detail from './detail.js';
+import detail,{detailCountries} from './detail.js';
 import {NATIVE_COMMENTS_SETTING} from './comments.js';
 import studioCatalogue from './studio-catalogue.js';
 import installI18n from './i18n.js';
@@ -73,7 +73,7 @@ import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
 import cardInfo from './card-info.js';
-import {bannerRating,bannerType,bannerYear,bannerDuration,bannerFields,movieBannerReadout,paintBannerFields,paintWatchCorners} from './watch-banner.js';
+import {bannerRating,bannerType,bannerYear,bannerDuration,movieBannerReadout,moviePercentBadge,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import {watchKind} from './watch-kind.cjs';
 import {watchPlayOutline} from './watch-actions.js';
 import torrentSearch from './torrent-search.js';
@@ -460,7 +460,7 @@ if (!ROOT.LampaView) {
       const title=$('<h1 class="pt-hero__title">').appendTo(brandingSlot);
       const meta=$('<div class="pt-hero__meta">').appendTo(body);
       const studio=$('<img class="pt-hero__studio pt-hidden" decoding="async">').appendTo(meta);
-      const metaText=$('<span class="pt-hero__meta-pills">').appendTo(meta);
+      const metaText=$('<span class="pt-hero__meta-text">').appendTo(meta);
       const overview=$('<p class="pt-hero__overview">').appendTo(body);
       const buttons=$('<div class="pt-hero__actions">').appendTo(body);
       const details=$('<div class="pt-hero__action selector" role="button" tabindex="0">').html(lampaViewText("{0}<span>Подробнее</span>", [icon('info')])).appendTo(buttons);
@@ -519,7 +519,7 @@ if (!ROOT.LampaView) {
         index=(next+cards.length)%cards.length;
         assets.cancelUpgrade(artworkSize(L,'backdrop')!=='original');
         assets.select(index);
-        const selected=index,card=cards[index],kind=card.media_type || (card.name?'tv':'movie');
+        const selected=index,card=cards[index],kind=watchKind(card);
         item={...card,media_type:kind,source:card.source || 'tmdb'};
         title.text(card.title || card.name);
         const token=++logoToken;
@@ -548,21 +548,24 @@ if (!ROOT.LampaView) {
          if(prepared){renderLogo(prepared.logoUrl,prepared.language);renderStudio(prepared.studioValue);}
          else{assets.logo(selected,renderLogo);assets.studio(selected,renderStudio);}
         }
-        const showMeta=status=>{
+        let runtime=Number(card.runtime)||0,currentRelease=card.minimal_shiki_banner_status;
+        const showMeta=()=>{
+          const status=currentRelease;
           const season=Number(status?.season || card.last_episode_to_air?.season_number || card.season_number);
           const release=status?releaseCaption(status,0):'';
-          paintBannerFields(metaText[0],[bannerType(card),...bannerFields(item,{
-           season:season>0?lampaViewText('Сезон {0}',[season]):'',detail:release,
-           countries:bannerCountries(card,L.Storage.get('language','ru'),L)
-          })],true);
+          const countries=detailCountries(L,cardInfo(L).read(item)).slice(0,5).join(', ');
+          const next=[...(anime?[bannerType(item),season>0?lampaViewText('Сезон {0}',[season]):'',release]:[]),
+           countries,bannerYear(item),bannerDuration({...item,runtime})].filter(Boolean).join(' · ');
+          if(metaText.text()!==next)metaText.text(next);
         };
-        const release=card.minimal_shiki_banner_status;
-        let currentRelease=release;
-        showMeta(currentRelease);
-        assets.metadata(selected,()=>{if(token===logoToken && element[0].isConnected)showMeta(currentRelease);});
-        if(card.source==='minimal_shiki' && kind==='tv' && !release?.season){
+        showMeta();
+        assets.metadata(selected,value=>{
+          if(token!==logoToken || !element[0].isConnected)return;
+          runtime=value.runtime || runtime;showMeta();
+        });
+        if(anime && card.source==='minimal_shiki' && kind==='tv' && !currentRelease?.season){
           requestShikiRelease(L,card,(_json,status)=>{
-            if(token===logoToken && element[0].isConnected && status){currentRelease=status;showMeta(currentRelease);}
+            if(token===logoToken && element[0].isConnected && status){currentRelease=status;showMeta();}
           });
         }
         const tv=document.body.classList.contains('pt-tv');
@@ -799,7 +802,7 @@ if (!ROOT.LampaView) {
     L.Storage.set('lampa_view_enabled',true);loadLogo=logoLoader(L);
     P.bannerCountries=card=>bannerCountries(card,L.Storage.get('language','ru'),L);
     P.fetchBannerCountries=(card,callback,alive)=>cardInfo(L).fetch(card,callback,alive);
-    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.movieBannerReadout=movieBannerReadout;P.paintBannerFields=paintBannerFields;P.paintWatchCorners=paintWatchCorners;P.watchPlayOutline=watchPlayOutline;P.watchKind=watchKind;
+    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.movieBannerReadout=movieBannerReadout;P.moviePercentBadge=moviePercentBadge;P.paintBannerFields=paintBannerFields;P.paintWatchCorners=paintWatchCorners;P.watchPlayOutline=watchPlayOutline;P.watchKind=watchKind;
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
     P.openReadableModal=options=>openReadableModal(L,options);

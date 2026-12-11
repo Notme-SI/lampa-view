@@ -39,12 +39,20 @@ export function movieBannerReadout(card,{time,duration,percent,viewed}){
  const total=Math.max(0,Number(duration)||Number(card.runtime)*60||0);
  const recorded=Math.max(0,Number(percent)||0);
  const amount=Math.min(100,recorded>=100 || viewed && !elapsed && !recorded?100:
-  elapsed && total?elapsed/total*100:recorded);
+  elapsed && total?elapsed*100/total:recorded);
  const position=amount===100 && total?total:total?Math.min(elapsed,total):elapsed;
  const clock=position>0?watchClock(position)+(total?' / '+watchClock(total):''):'';
  const formatter=new Intl.NumberFormat(locale(),{maximumFractionDigits:2});
  const label=amount>0?(amount<.01?'<'+formatter.format(.01):formatter.format(amount<100?Math.min(99.99,amount):amount))+'%':'';
  return {amount,clock,label};
+}
+
+export function moviePercentBadge(label){
+ const badge=document.createElement('span');
+ badge.className='pt-watch-percent pt-collection-pill';
+ badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+ badge.appendChild(document.createTextNode(label));
+ return badge;
 }
 
 export function paintBannerFields(target,fields,pills=false){

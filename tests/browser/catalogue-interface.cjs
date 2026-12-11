@@ -145,7 +145,7 @@ async function exercise(browser,name,theme,device){
   assert.equal(saved,year+'-'+year);
   await control.waitFor();
   await control.click();
-  await sheet.getByRole('button',{name:'Закрыть',exact:true}).click();
+  await sheet.getByRole('button',{name:'Назад',exact:true}).click();
   assert.equal(await page.evaluate(()=>Lampa.Storage.get('minimal_catalogue_filters_movie').period),saved);
 
   for(const kind of ['tv','cartoon','tvshow']){

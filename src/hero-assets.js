@@ -68,9 +68,9 @@ export default function heroAssets(L,cards,loadLogo,element){
  function metadata(i,callback){
   const saved=branding.get(i);if(saved){if(saved.callbacks)saved.callbacks.push(callback);else callback(saved);return;}
   const pending={callbacks:[callback]};branding.set(i,pending);
-  loadLogo(cards[i],(path,studio,language)=>{
+  loadLogo(cards[i],(path,studio,language,runtime)=>{
    if(disposed)return;
-   const value={path,studio,language};if(path || studio)branding.set(i,value);else branding.delete(i);pending.callbacks.forEach(fn=>fn(value));
+   const value={path,studio,language,runtime};if(path || studio || runtime)branding.set(i,value);else branding.delete(i);pending.callbacks.forEach(fn=>fn(value));
   });
  }
  function logo(i,callback){

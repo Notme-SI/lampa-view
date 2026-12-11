@@ -1,7 +1,7 @@
 import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
-import {bannerFields,movieBannerReadout,paintBannerFields,paintWatchCorners} from './watch-banner.js';
+import {bannerFields,movieBannerReadout,moviePercentBadge,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import cardInfo,{mergeCountryCodes} from './card-info.js';
 import {watchSummary} from './watch-actions.js';
 import {latestEpisode} from './watch-history.js';
@@ -32,9 +32,9 @@ function torrentProgress(card,display,text){
   amount=total/full;
  }else if(!series){
   const viewed=watchSummary(window.Lampa,card,online,entry).complete==='movie';
-  const movie=movieBannerReadout(card,{...progress,percent:progress?.manual?progress.playbackPercent:progress?.percent,viewed});
+  const movie=movieBannerReadout(card,{...progress,viewed});
   amount=movie.amount/100;
-  if(movie.label)pill(movie.label).classList.add('pt-watch-percent');
+  if(movie.label)parts.push(moviePercentBadge(movie.label));
   paintWatchCorners(text,card,null,movie.clock);
   text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
  }

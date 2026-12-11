@@ -4,6 +4,7 @@ import {WATCHED_PERCENT} from './watch-threshold.js';
 import watchHistory,{latestEpisode} from './watch-history.js';
 import {broadcastEpisode} from './anime-index.js';
 import {bindBookmark} from './favorite-menu.js';
+import {movieBannerReadout} from './watch-banner.js';
 
 export function watchSummary(L,card,online,entry){
  const series=card.media_type!=='movie' && !!(card.name || card.original_name || card.first_air_date || card.media_type==='tv');
@@ -14,7 +15,8 @@ export function watchSummary(L,card,online,entry){
  const coordinates=episode && Number(episode.episode)>0?detailEpisodeCaption(episode.season,episode.episode):'';
  const duration=Number(progress?.duration) || 0,position=Number(progress?.time) || 0;
  const time=position>0?(duration>0?watchClock(Math.min(position,duration))+' / '+watchClock(duration):watchClock(position)):'';
- if(!series && (marks?.viewed || progress?.percent>=WATCHED_PERCENT))return {label:lampaViewText('Фильм просмотрен'),number,time,complete:'movie'};
+ if(!series && (marks?.viewed || progress?.percent>=WATCHED_PERCENT))return {label:lampaViewText('Фильм просмотрен'),number,
+  time:progress?.manual?movieBannerReadout(card,progress).clock:time,complete:'movie',manual:!!progress?.manual};
  if(series && completedSeason(L,card,online,progress))return {label:lampaViewText('Сезон {0} просмотрен',[episode.season]),number,coordinates,time,percent:progress.percent,complete:'season'};
  if(progress?.percent>=WATCHED_PERCENT && number)return {label:lampaViewText('Просмотрено · {0}',[number]),number,coordinates,time,percent:progress.percent,complete:'episode'};
  if(progress && (number || time) && (progress.percent>0 || time)){
@@ -115,7 +117,7 @@ export function watchActions(L,root,card,link,episodeSummary){
  function updateStatus(){
   const online=window.LampaView?.online,summary=watchSummary(L,card,online,history.entry(card));
   const viewed=window.LampaView?.hasViewingHistory?.(card);
-  const title=lampaViewText(viewed?'Продолжить':'Смотреть'),label=play.querySelector('span');
+  const title=lampaViewText(summary.manual?'Смотреть заново':viewed?'Продолжить':'Смотреть'),label=play.querySelector('span');
   play.title=title;play.setAttribute('aria-label',title);
   if(label && label.textContent!==title)label.textContent=title;
   const percent=summary.resume && summary.percent>0?Math.round(summary.percent):0;

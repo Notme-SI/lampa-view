@@ -190,7 +190,7 @@ body.lampa_view[data-lampa-theme] .nova-plus-root.nova-plus.pt-source-discovery 
 body.lampa_view .pt-header-watch-controls :is(.nova-plus-root .nova-plus__bar,.explorer__files-head:has(.torrent-filter)) {
  display:none!important;
 }
-body.lampa_view .pt-watch-filter-icons {display:flex;gap:.4em;margin-inline-start:auto}
+body.lampa_view .pt-watch-filter-icons {display:flex;gap:.4em;padding:.1em .45em}
 body.lampa_view .pt-watch-filter-icons:empty {display:none}
 body.lampa_view .pt-watch-filter-icons .pt-watch-filter-icon {display:grid;place-items:center;min-width:44px}
 body.lampa_view .pt-watch-filter-icons .nova-chip__glyph {display:grid;place-items:center;width:22px;height:22px}

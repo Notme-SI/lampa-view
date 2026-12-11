@@ -95,7 +95,7 @@ body.lampa_view .pt-hero:before {content:'';position:absolute;inset:0;z-index:1;
 body.lampa_view .pt-hero__body {position:absolute;z-index:2;left:max(4.5em,calc((100% - 100em)/2));bottom:6.5em;max-width:34em;padding-right:1em}
 body.lampa_view .pt-hero__title {font-size:2.9em;line-height:1.08;font-weight:650;letter-spacing:-.045em;margin:0 0 .65em;text-wrap:balance;max-width:14em}
 body.lampa_view .pt-hero__meta {display:flex;align-items:center;gap:.75em;font-size:.8em;line-height:1.5;font-weight:500;color:#dbdde2;margin-bottom:1.25em}
-body.lampa_view .pt-hero__meta-pills {display:flex;align-items:center;flex-wrap:wrap;gap:.3em}
+body.lampa_view .pt-hero__meta-text {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.lampa_view .pt-hero__studio {width:auto;max-width:6em;height:1.5em;object-fit:contain;flex:none;filter:var(--pt-studio-tone,brightness(1)) drop-shadow(0 0 .6px rgba(255,255,255,.7)) drop-shadow(0 1px 2px #000);opacity:.95}
 body.lampa_view .pt-hero__overview {font-size:.85em;line-height:1.65;color:#a3a8b1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:34em}
 body.lampa_view .pt-hero__actions {display:flex;gap:.8em;margin-top:1.6em}

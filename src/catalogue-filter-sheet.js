@@ -1,5 +1,6 @@
 import {text as t} from './i18n.js';
 import {yearWheel} from './catalogue-year-wheel.js';
+import {ARROW} from './back.js';
 
 function button(label,className,activate){
  const node=document.createElement('button');node.type='button';node.className=className+' selector';node.textContent=label;
@@ -12,9 +13,10 @@ function frame(finish){
  panel.className='minimal-catalogue-filter-sheet';
  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t('Фильтры'));
  title.textContent=t('Фильтры');
- const close=button('×','minimal-catalogue-filter-close',()=>finish(true));
+ const close=button('','minimal-catalogue-filter-close',()=>finish(true));
+ close.innerHTML=ARROW;
  // Lampa replaces Element.append with a single-argument helper.
- close.setAttribute('aria-label',t('Закрыть'));head.appendChild(title);head.appendChild(close);
+ close.setAttribute('aria-label',t('Назад'));head.appendChild(close);head.appendChild(title);
  form.className='minimal-catalogue-filter-fields';panel.appendChild(head);panel.appendChild(form);
  return {panel,head,close,form};
 }
@@ -33,7 +35,7 @@ export function openFilterCommands(L,trigger,restore,readCommands,focusKey){
  const commands=readCommands();
  if(!commands)return;
  if(!commands.length){restore();return;}
- const {panel,head,close,form}=frame(finish);
+ const {panel,close,form}=frame(finish);
  panel.classList.add('pt-watch-filter-sheet');
  window.jQuery(panel).on('hover:focus','button',function(){
   const active=document.activeElement;
@@ -88,14 +90,14 @@ export function openFilterCommands(L,trigger,restore,readCommands,focusKey){
   control.dataset.ptWatchCommand=command.key;
   controls.set(command.key,control);
  }
- head.insertBefore(icons,close);
+ if(icons.childElementCount)form.insertBefore(icons,controls.get('search') || form.firstChild);
  close.dataset.ptWatchCommand='close';
  function finish(returnFocus){
   if(!panel.isConnected)return;
   L.Modal.close();
   if(returnFocus)restore();
  }
- const config={title:'',html:window.jQuery(panel),scroll:{nopadding:true},select:controls.get(focusKey) || form.firstElementChild || icons.firstElementChild || close,onBack:()=>finish(true)};
+ const config={title:'',html:window.jQuery(panel),scroll:{nopadding:true},select:controls.get(focusKey) || form.querySelector('.minimal-catalogue-filter-field') || icons.firstElementChild || close,onBack:()=>finish(true)};
  const onClose=event=>{
   if(event.active!==config)return;
   trigger.setAttribute('aria-expanded','false');
@@ -150,7 +152,8 @@ export default function filterSheet(L,state,fields,normalize){
   }
   function focus(node){
    if(!panel.isConnected)return;
-   L.Modal.toggle(node);node.focus({preventScroll:true});
+   L.Modal.toggle(node);
+   if(!document.body.matches('.pt-tv,.pt-arrow-navigation'))node.focus({preventScroll:true});
   }
   function choose(key){
    if(listOpen || !panel.isConnected)return;
