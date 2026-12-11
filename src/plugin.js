@@ -73,7 +73,7 @@ import onlineNavigation from './online-navigation.js';
 import onlineSourceCache from './online-source-cache.js';
 import torrentBanner,{bannerCountries} from './torrent-banner.js';
 import cardInfo from './card-info.js';
-import {bannerRating,bannerType,bannerYear,bannerDuration,bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
+import {bannerRating,bannerType,bannerYear,bannerDuration,bannerFields,movieBannerReadout,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import {watchKind} from './watch-kind.cjs';
 import {watchPlayOutline} from './watch-actions.js';
 import torrentSearch from './torrent-search.js';
@@ -799,7 +799,7 @@ if (!ROOT.LampaView) {
     L.Storage.set('lampa_view_enabled',true);loadLogo=logoLoader(L);
     P.bannerCountries=card=>bannerCountries(card,L.Storage.get('language','ru'),L);
     P.fetchBannerCountries=(card,callback,alive)=>cardInfo(L).fetch(card,callback,alive);
-    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.paintBannerFields=paintBannerFields;P.paintWatchCorners=paintWatchCorners;P.watchPlayOutline=watchPlayOutline;P.watchKind=watchKind;
+    P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.movieBannerReadout=movieBannerReadout;P.paintBannerFields=paintBannerFields;P.paintWatchCorners=paintWatchCorners;P.watchPlayOutline=watchPlayOutline;P.watchKind=watchKind;
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
     P.openReadableModal=options=>openReadableModal(L,options);

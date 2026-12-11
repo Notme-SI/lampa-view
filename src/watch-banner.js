@@ -1,6 +1,7 @@
-import {text as t} from './i18n.js';
+import {locale,text as t} from './i18n.js';
 import {isAnime} from './metadata.js';
 import {watchKind} from './watch-kind.cjs';
+import {watchClock} from './series-status.js';
 
 export function bannerRating(card){
  const cub=Number(card.cub_hundred_rating),score=Number(card.vote_average);
@@ -33,6 +34,19 @@ export function bannerDuration(card){
  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
 }
 
+export function movieBannerReadout(card,{time,duration,percent,viewed}){
+ const elapsed=Math.max(0,Number(time)||0);
+ const total=Math.max(0,Number(duration)||Number(card.runtime)*60||0);
+ const recorded=Math.max(0,Number(percent)||0);
+ const amount=Math.min(100,recorded>=100 || viewed && !elapsed && !recorded?100:
+  elapsed && total?elapsed/total*100:recorded);
+ const position=amount===100 && total?total:total?Math.min(elapsed,total):elapsed;
+ const clock=position>0?watchClock(position)+(total?' / '+watchClock(total):''):'';
+ const formatter=new Intl.NumberFormat(locale(),{maximumFractionDigits:2});
+ const label=amount>0?(amount<.01?'<'+formatter.format(.01):formatter.format(amount<100?Math.min(99.99,amount):amount))+'%':'';
+ return {amount,clock,label};
+}
+
 export function paintBannerFields(target,fields,pills=false){
  const fragment=document.createDocumentFragment(),visible=new Set();
  for(const field of fields){
@@ -51,9 +65,9 @@ export function paintBannerFields(target,fields,pills=false){
  target.replaceChildren(fragment);
 }
 
-export function paintWatchCorners(container,card,season){
+export function paintWatchCorners(container,card,season,time){
  container.querySelector(':scope > .pt-watch-corners')?.remove();
- const rating=bannerRating(card),duration=bannerDuration(card);
+ const rating=bannerRating(card),duration=time || bannerDuration(card);
  if(!rating && !duration && season==null)return;
  const corners=document.createElement('div');corners.className='pt-watch-corners';
  if(duration || season!=null){

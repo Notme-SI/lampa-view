@@ -4656,7 +4656,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var season=tmdbKind(movie)==='tv' && !wideAnimePending()?(arc?arc.number:seasonNumber()):null;
     var body=ui.hero.find('.nova-hero__body')[0];
     var named=!arc && selectedProviderSeason()?.seasonKnown===false;
-    if(body && view.paintWatchCorners){
+    if(body && view.paintWatchCorners && tmdbKind(movie)==='tv'){
       view.paintWatchCorners(body,movie,season==null?null:named?selectedProviderSeason().title:seasonTitle(season));
       $(body).children('.pt-watch-corners').children('.card__vote').addClass('pt-collection-pill');
     }
@@ -4697,24 +4697,28 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         lampaViewText('Просмотрено серий: {0} из {1}',[seasonal.seen,seasonal.full]));
     }else seasonReadout.remove();
     var status='';
-    if(film){
+    var view=window.LampaView;
+    if(film && view?.movieBannerReadout){
       var saved=progressReader()(0,0,target?.hash);
       var checkpoint=filmCheckpoint(target);
       var time=checkpoint?.time || saved.time || target?.position || 0;
       var duration=checkpoint?.duration || saved.duration || Math.max(0,Number(movie.runtime) || 0)*60;
       var recorded=saved.found?saved.percent:percent;
-      var manual=onlineState()?.manualWatch?.(movie,0,0);
       var favorite=Lampa.Account?.Permit?.sync?Lampa.Favorite?.cloud?.(movie):Lampa.Favorite?.check?.(movie);
       var viewed=favorite?.viewed || isSeen(target) || recorded>=SEEN_PERCENT;
-      var playback=watchReadoutPercent(saved.manual?saved.playbackPercent:recorded,time,duration);
-      percent=Math.min(100,time>0 && duration>0?time/duration*100:manual?0:recorded);
-      if(viewed && !time){percent=100;status=lampaViewText('Просмотрено');}
+      var state=view.movieBannerReadout(movie,{time:time,duration:duration,percent:saved.manual?saved.playbackPercent:recorded,viewed:viewed});
+      percent=state.amount;
+      if(viewed && !time)status=lampaViewText('Просмотрено');
+      var body=ui.hero.find('.nova-hero__body')[0];
+      if(body){
+        view.paintWatchCorners(body,movie,null,state.clock);
+        $(body).children('.pt-watch-corners').children('.card__vote').addClass('pt-collection-pill');
+      }
       if(centeredWatchLayout()){
         var readout=ui.hero.children('.pt-movie-watch__readout');
         if(!readout.length)readout=$('<div class="pt-movie-watch__readout"></div>').insertBefore(progress);
         readout.empty();
-        if(viewed || playback)readout.append(watchPercentBadge(viewed,playback).addClass('pt-collection-pill'));
-        if(time>0)readout.append($('<span class="pt-collection-pill"></span>').text(duration>0?wideClock(time)+' / '+wideClock(duration):wideClock(time)));
+        if(state.label)readout.append($('<span class="pt-watch-percent pt-collection-pill"></span>').text(state.label));
         readout.toggle(!!readout.children().length);
       }
     }
@@ -7417,10 +7421,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
   }
 
-  function watchReadoutPercent(percent,time,duration){
-    return Math.min(100,time>0 && duration>0?time/duration*100:Number(percent) || 0);
-  }
-
   function watchPercentBadge(viewed,percent){
     var badge=$('<span class="pt-watch-percent"></span>');
     var precision=percent<1?2:0;
@@ -7441,10 +7441,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var total=localDuration || providerRuntime(item.providerTime) || item.metadataDuration || 0;
     var percent=Math.max(0,Number(checkpoint.manual?checkpoint.playbackPercent:checkpoint.percent) || 0);
     // Alternate versions may legitimately outlast a catalogue duration.
-    // Never invent a position from a percent or mix that position with a shorter fallback.
     if(time>total && total && !localDuration)total=0;
     if(total && time>total)time=total;
-    if(time && total)percent=time/total*100;
+    if(Number(checkpoint.percent)>=100){
+      percent=100;
+      if(total)time=total;
+    }else if(time && total)percent=time/total*100;
     else if(!percent && viewed)percent=100;
     if(item.soon)percent=0;
     return {viewed:viewed,time:time,total:total,percent:Math.min(100,percent)};

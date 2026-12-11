@@ -1,20 +1,18 @@
 import {text as lampaViewText} from './i18n.js';
 import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
-import {bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
+import {bannerFields,movieBannerReadout,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import cardInfo,{mergeCountryCodes} from './card-info.js';
 import {watchSummary} from './watch-actions.js';
 import {latestEpisode} from './watch-history.js';
 import {watchKind} from './watch-kind.cjs';
 import {WATCHED_PERCENT} from './watch-threshold.js';
-import {watchClock} from './series-status.js';
 
-function torrentProgress(card,display){
+function torrentProgress(card,display,text){
  const {online,watchHistory}=window.LampaView || {};
  const entry=watchHistory?.entry(card);
  const series=watchKind(card)==='tv',read=online?.reader?.(card);
  const progress=series?latestEpisode(card,online,entry):read?.(0,0);
- const summary=watchSummary(window.Lampa,card,online,entry);
  const fraction=row=>row?.time>0 && row.duration>0?Math.min(1,row.time/row.duration):(row?.playbackPercent ?? row?.percent ?? 0)/100;
  const caption=display.firstElementChild,parts=[];
  const pill=label=>{
@@ -33,25 +31,12 @@ function torrentProgress(card,display){
   pill(lampaViewText('Сезон {0}',[season])+' · '+seen+'/'+full);
   amount=total/full;
  }else if(!series){
-  const elapsed=Number(progress?.time),duration=Number(progress?.duration);
-  const measured=elapsed>0 && duration>0;
-  const percent=measured?fraction(progress)*100:Number(progress?.playbackPercent ?? (progress?.manual?0:progress?.percent))||0;
-  const viewed=summary.complete==='movie';
-  amount=percent>0?percent/100:viewed?1:0;
-  if(viewed || percent>0){
-   const badge=pill(percent>0?new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(percent)+'%':'');
-   badge.classList.add('pt-watch-percent');
-   if(viewed){
-    const eye=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    eye.setAttribute('viewBox','0 0 24 24');eye.setAttribute('fill','none');eye.setAttribute('stroke','currentColor');
-    eye.setAttribute('stroke-width','2');eye.setAttribute('role','img');eye.setAttribute('aria-label',lampaViewText('Просмотрено'));
-    const outline=document.createElementNS(eye.namespaceURI,'path'),pupil=document.createElementNS(eye.namespaceURI,'circle');
-    outline.setAttribute('d','M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z');
-    pupil.setAttribute('cx','12');pupil.setAttribute('cy','12');pupil.setAttribute('r','2.6');
-    eye.append(outline,pupil);badge.prepend(eye);
-   }
-  }
-  if(elapsed>0)pill(measured?watchClock(Math.min(elapsed,duration))+' / '+watchClock(duration):watchClock(elapsed));
+  const viewed=watchSummary(window.Lampa,card,online,entry).complete==='movie';
+  const movie=movieBannerReadout(card,{...progress,percent:progress?.manual?progress.playbackPercent:progress?.percent,viewed});
+  amount=movie.amount/100;
+  if(movie.label)pill(movie.label).classList.add('pt-watch-percent');
+  paintWatchCorners(text,card,null,movie.clock);
+  text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
  }
  display.hidden=!parts.length;
  caption.replaceChildren(...parts);
@@ -157,15 +142,17 @@ export default function torrentBanner(L,loadLogo){
   paintMeta();
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
-  paintWatchCorners(text,card);
-  text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
+  if(watchKind(card)==='tv'){
+   paintWatchCorners(text,card);
+   text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
+  }
   banner.appendChild(text);
   const progress=document.createElement('div');progress.className='pt-torrent-watch-history';progress.hidden=true;
   const caption=document.createElement('div');caption.className='pt-torrent-watch-history__caption';
   const track=document.createElement('div'),fill=document.createElement('i');
   track.className='pt-torrent-watch-history__track';track.setAttribute('aria-hidden','true');track.appendChild(fill);
   progress.appendChild(caption);progress.appendChild(track);banner.appendChild(progress);
-  const paintProgress=()=>torrentProgress(card,progress);
+  const paintProgress=()=>torrentProgress(card,progress,text);
   paintProgress();
   installed.set(root,{key,banner,paintProgress});
   place(banner,files,left,stacked);
