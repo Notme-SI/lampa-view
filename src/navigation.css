@@ -926,6 +926,7 @@ body.lampa_view[data-lampa-theme] :is(.noty,.pt-voice-status) {
  font-size:clamp(14px,1em,20px);line-height:1.35;overflow-wrap:anywhere;white-space:normal;
  pointer-events:none;transform:translateX(-50%);
 }
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.noty,.pt-voice-status) {background:var(--pt-header-glass)}
 body.lampa_view[data-lampa-theme] .noty__body {padding:0;background:none;color:inherit}
 body.lampa_view[data-lampa-theme] .noty__text {padding:0;text-align:start}
 body.lampa_view[data-lampa-theme] .noty:not(.noty--visible) {opacity:0}
