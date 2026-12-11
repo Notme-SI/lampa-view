@@ -7,6 +7,7 @@ import {watchSummary} from './watch-actions.js';
 import {latestEpisode} from './watch-history.js';
 import {watchKind} from './watch-kind.cjs';
 import {WATCHED_PERCENT} from './watch-threshold.js';
+import {watchClock} from './series-status.js';
 
 function torrentProgress(card,display){
  const {online,watchHistory}=window.LampaView || {};
@@ -15,7 +16,11 @@ function torrentProgress(card,display){
  const progress=series?latestEpisode(card,online,entry):read?.(0,0);
  const summary=watchSummary(window.Lampa,card,online,entry);
  const fraction=row=>row?.time>0 && row.duration>0?Math.min(1,row.time/row.duration):(row?.playbackPercent ?? row?.percent ?? 0)/100;
- let amount=summary.complete==='movie' && !progress?.time?1:fraction(progress),scope='';
+ const caption=display.firstElementChild,parts=[];
+ const pill=label=>{
+  const node=document.createElement('span');node.className='pt-collection-pill';node.textContent=label;parts.push(node);return node;
+ };
+ let amount=0;
  const season=series && Number(progress?.season);
  const full=Number((card.seasons || []).find(row=>Number(row.season_number)===season)?.episode_count);
  if(read && season>0 && Number.isInteger(full) && full>0 && full<=500){
@@ -25,11 +30,31 @@ function torrentProgress(card,display){
    if(row.percent>=WATCHED_PERCENT){seen++;total++;}
    else total+=fraction(row);
   }
-  scope=lampaViewText('Сезон {0}',[season])+' · '+seen+'/'+full;
+  pill(lampaViewText('Сезон {0}',[season])+' · '+seen+'/'+full);
   amount=total/full;
+ }else if(!series){
+  const elapsed=Number(progress?.time),duration=Number(progress?.duration);
+  const measured=elapsed>0 && duration>0;
+  const percent=measured?fraction(progress)*100:Number(progress?.playbackPercent ?? (progress?.manual?0:progress?.percent))||0;
+  const viewed=summary.complete==='movie';
+  amount=percent>0?percent/100:viewed?1:0;
+  if(viewed || percent>0){
+   const badge=pill(percent>0?new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(percent)+'%':'');
+   badge.classList.add('pt-watch-percent');
+   if(viewed){
+    const eye=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    eye.setAttribute('viewBox','0 0 24 24');eye.setAttribute('fill','none');eye.setAttribute('stroke','currentColor');
+    eye.setAttribute('stroke-width','2');eye.setAttribute('role','img');eye.setAttribute('aria-label',lampaViewText('Просмотрено'));
+    const outline=document.createElementNS(eye.namespaceURI,'path'),pupil=document.createElementNS(eye.namespaceURI,'circle');
+    outline.setAttribute('d','M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z');
+    pupil.setAttribute('cx','12');pupil.setAttribute('cy','12');pupil.setAttribute('r','2.6');
+    eye.append(outline,pupil);badge.prepend(eye);
+   }
+  }
+  if(elapsed>0)pill(measured?watchClock(Math.min(elapsed,duration))+' / '+watchClock(duration):watchClock(elapsed));
  }
- display.hidden=!summary.label && !amount && !scope;
- display.firstElementChild.textContent=[scope,summary.label,summary.time && !summary.label.includes(summary.time)?summary.time:''].filter(Boolean).join(' · ');
+ display.hidden=!parts.length;
+ caption.replaceChildren(...parts);
  display.lastElementChild.firstElementChild.style.width=Math.max(0,Math.min(1,amount))*100+'%';
 }
 
@@ -136,7 +161,7 @@ export default function torrentBanner(L,loadLogo){
   text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
   banner.appendChild(text);
   const progress=document.createElement('div');progress.className='pt-torrent-watch-history';progress.hidden=true;
-  const caption=document.createElement('span');caption.className='pt-collection-pill';
+  const caption=document.createElement('div');caption.className='pt-torrent-watch-history__caption';
   const track=document.createElement('div'),fill=document.createElement('i');
   track.className='pt-torrent-watch-history__track';track.setAttribute('aria-hidden','true');track.appendChild(fill);
   progress.appendChild(caption);progress.appendChild(track);banner.appendChild(progress);

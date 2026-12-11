@@ -1,8 +1,10 @@
 import {text as t} from './i18n.js';
 import headerCatalogue from './header-catalogue.js';
+import {openFilterCommands} from './catalogue-filter-sheet.js';
 
 const online='.nova-plus-root .nova-plus__bar > .nova-chip.selector';
-const torrents='.explorer__files-head .filter--search,.explorer__files-head .filter--sort,.explorer__files-head .filter--filter';
+const torrents='.explorer__files-head .filter--search.selector,.explorer__files-head .filter--sort.selector,.explorer__files-head .filter--filter.selector';
+const onlineLabels={source:'Источник',voice:'Озвучка',movievoice:'Озвучка',season:'Сезон','anime-season':'Сезон',search:'Поиск'};
 
 export default function headerWatchControls(L){
  const mount=headerCatalogue(L,true);
@@ -10,16 +12,28 @@ export default function headerWatchControls(L){
  function controls(root){
   return [...root.querySelectorAll(online+','+torrents)].filter(el=>!el.hidden && !el.classList.contains('hide') && !el.closest('.explorer__files-head.hide'));
  }
- function label(node){
-  if(node.dataset.novaFocus==='source'){
-   const selected=node.querySelector('.nova-chip__label')?.textContent?.trim();
-   if(selected)return [node.getAttribute('aria-label'),selected].filter(Boolean).join(' · ');
+ function commands(owner,active){
+  const rows=new Map();
+  for(const node of controls(owner)){
+   const run=()=>{
+    if(current!==owner || !node.isConnected)return;
+    active.activity.toggle?.();
+    window.jQuery(node).trigger('hover:enter');
+   };
+   const key=node.dataset.novaFocus,value=node.querySelector('.nova-chip__label')?.textContent.trim();
+   if(key==='view' || key==='direction'){
+    const icon=node.querySelector('.nova-chip__glyph')?.cloneNode(true);
+    if(icon)rows.set(key,{title:node.title || node.getAttribute('aria-label'),icon,run});
+   }else if(onlineLabels[key]){
+    const title=onlineLabels[key];
+    if(!rows.has(title))rows.set(title,{title:t(title),value:key==='search'?'':value,run});
+   }else if(!key && (active.component==='torrents' || node.matches('.filter--search'))){
+    const title=node.matches('.filter--search')?'Поиск':node.matches('.filter--sort')?'Сортировка':'Фильтры';
+    const selected=node.lastElementChild;
+    if(!rows.has(title))rows.set(title,{title:t(title),value:selected?.classList.contains('hide')?'':selected?.textContent.trim(),run});
+   }
   }
-  const text=(node.getAttribute('aria-label') || node.getAttribute('title') || node.textContent).trim();
-  if(text)return text;
-  if(node.classList.contains('filter--search'))return t('Поиск');
-  if(node.classList.contains('filter--sort'))return t('Сортировка');
-  return t('Фильтры');
+  return [...rows.values()];
  }
  function update(){
   const active=L.Activity.active?.(),rendered=active?.activity?.render?.(true);
@@ -35,27 +49,11 @@ export default function headerWatchControls(L){
     observer.observe(root,{childList:true,subtree:true});
    }
   }
-  const available=!!(enabled && search?.isConnected && root && controls(root).length);
+  const available=!!(enabled && search?.isConnected && root && commands(root,active).length);
   root?.classList.toggle('pt-header-watch-controls',available);
   current=available?root:null;
-  mount(search,available?{title:t(active.component==='torrents'?'Управление торрентами':'Управление просмотром'),open(button,restore){
-   const owner=current;
-   const copy=controls(owner).map(node=>{
-    const text=label(node),safe=document.createElement('span');safe.textContent=text;
-    return {title:safe.innerHTML,node};
-   });
-   if(!copy.length || L.Select.opened?.())return;
-   const close=()=>{button.setAttribute('aria-expanded','false');L.Select.hide();};
-   button.setAttribute('aria-expanded','true');
-   L.Select.show({title:button.title,items:copy,onDraw(row,entry){
-    const glyph=entry.node.querySelector('.nova-chip__glyph,svg');
-    if(glyph)row.find('.selectbox-item__title').prepend(window.jQuery(glyph.cloneNode(true)).addClass('pt-watch-control-glyph'));
-   },onBack(){close();restore();},onSelect(entry){
-    close();
-    if(current!==owner || !entry.node.isConnected)return;
-    active.activity.toggle?.();
-    window.jQuery(entry.node).trigger('hover:enter');
-   }});
+  mount(search,available?{title:t('Фильтры'),open(button,restore){
+   if(current)openFilterCommands(L,button,restore,commands(current,active));
   }}:null);
  }
  return (anchor,active)=>{search=anchor;enabled=active;update();};

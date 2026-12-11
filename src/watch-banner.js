@@ -33,18 +33,18 @@ export function bannerDuration(card){
  return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
 }
 
-export function paintBannerFields(target,fields){
+export function paintBannerFields(target,fields,pills=false){
  const fragment=document.createDocumentFragment(),visible=new Set();
  for(const field of fields){
   const element=field?.nodeType===1?field:null;
   const text=String((element?element.textContent:field?.text ?? field) || '').trim();
   if(!text || /^[·|,\s]+$/.test(text) || visible.has(text))continue;
-  if(visible.size)fragment.append(' · ');
+  if(visible.size && !pills)fragment.append(' · ');
   visible.add(text);
   if(element)fragment.appendChild(element);
-  else if(field?.kind){
+  else if(field?.kind || pills){
    const badge=document.createElement('span');
-   badge.className='pt-watch-value pt-watch-value--'+field.kind;
+   badge.className=pills?'pt-collection-pill':'pt-watch-value pt-watch-value--'+field.kind;
    badge.textContent=text;fragment.appendChild(badge);
   }else fragment.append(text);
  }

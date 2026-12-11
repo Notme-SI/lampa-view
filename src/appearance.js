@@ -15,20 +15,29 @@ export function cardMotionSetting(L){
 }
 
 export function glassToneSetting(L){
+ function slider(){
+  const input=document.createElement('input');input.type='range';input.min='0';input.max='150';input.step='any';
+  input.className='pt-glass-tone-slider';input.value=String(glassLevel(L.Storage.get(glassCustomToneKey,75)));
+  input.setAttribute('aria-label',t('Яркость оттенка стекла'));
+  input.addEventListener('input',()=>L.Storage.set(glassCustomToneKey,Number(input.value)));
+  input.addEventListener('click',event=>event.stopPropagation());
+  input.addEventListener('keydown',event=>{if(event.key.startsWith('Arrow'))event.stopPropagation();});
+  return input;
+ }
+ function editTone(){
+  if(L.Modal.opened())return;
+  const box=document.createElement('div'),input=slider();
+  box.className='pt-glass-tone-editor';box.append(input);
+  const close=()=>{L.Modal.close();L.Controller.toggle('settings_component');};
+  L.Modal.open({title:t('Свой оттенок'),html:window.jQuery(box),scroll:{nopadding:true},onBack:close});
+  input.focus({preventScroll:true});
+ }
  L.SettingsApi.addParam({component:'lampa_view',param:{name:glassToneKey,type:'select',values:{dark:t('Тёмное'),light:t('Светлое'),custom:t('Свой оттенок')},default:'dark'},
   field:{name:t('Цвет стекла')},
+  onChange(value){if(value==='custom')setTimeout(editTone,0);},
  });
- L.SettingsApi.addParam({component:'lampa_view',param:{name:glassCustomToneKey,type:'button'},
-  field:{name:t('Яркость оттенка стекла')},
-  onRender(row){
-   const input=document.createElement('input');input.type='range';input.min='0';input.max='150';input.step='1';
-   input.className='pt-glass-tone-slider';input.value=String(glassLevel(L.Storage.get(glassCustomToneKey,75)));
-   input.setAttribute('aria-label',t('Яркость оттенка стекла'));
-   input.addEventListener('input',()=>L.Storage.set(glassCustomToneKey,Number(input.value)));
-   input.addEventListener('click',event=>event.stopPropagation());
-   input.addEventListener('keydown',event=>{if(event.key.startsWith('Arrow'))event.stopPropagation();});
-   row.removeClass('selector').find('.settings-param__value').remove();row.append(input);
-  },
+ L.SettingsApi.addParam({component:'lampa_view',param:{name:glassCustomToneKey,type:'button'},field:{name:t('Яркость оттенка стекла')},
+  onChange:editTone,
  });
 }
 
@@ -113,7 +122,7 @@ export default function appearance(L){
   if(tone==='light' || tone==='custom')document.body.dataset.ptGlassTint=tone;
   else delete document.body.dataset.ptGlassTint;
   if(tone==='custom'){
-   const level=Math.round(glassLevel(L.Storage.get(glassCustomToneKey,75))*.73+12);
+   const level=glassLevel(L.Storage.get(glassCustomToneKey,75))*.73+12;
    document.body.style.setProperty('--pt-custom-glass-rgb',[level,level,level].join(','));
   }else document.body.style.removeProperty('--pt-custom-glass-rgb');
   updateBackground();

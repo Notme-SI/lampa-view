@@ -6,7 +6,7 @@ export function playerActions(L,items=[]){
  return items.filter(row=>{
   if(row.noenter || row.separator)return false;
   const title=String(row.title || '').trim();
-  return row.player || row.link===true || copy.includes(title) || launch && (title===launch || title.startsWith(launch+' - '));
+  return row.player || row.copylink || row.link===true || copy.includes(title) || launch && (title===launch || title.startsWith(launch+' - '));
  });
 }
 
@@ -28,26 +28,53 @@ export function captureProviderMenu(L,origin,accept){
  pendingProviderMenu?.();
  const activity=()=>{const owner=L.Activity?.active?.()?.activity;return owner?.component || owner;};
  const owner=activity(),show=L.Select.show;
- let timer,delivered=false;
+ const loading=L.Loading;
+ const start=loading?.start,stop=loading?.stop;
+ let timer,launching=true,silentLoad=false;
+ function releaseLoading(){
+  if(loading?.start===startLoading)loading.start=start;
+  if(loading?.stop===stopLoading)loading.stop=stop;
+ }
+ // Some native episode actions resolve the link before building their menu.
+ // Their loader temporarily steals the Select controller from our open menu.
+ function startLoading(...args){
+  if(launching){silentLoad=true;return;}
+  releaseLoading();
+  return start.apply(this,args);
+ }
+ function stopLoading(...args){
+  if(silentLoad){
+   silentLoad=false;releaseLoading();
+   clearTimeout(timer);
+   // The native resolver builds its menu in the same response callback.
+   // A failed resolution returns without opening anything.
+   timer=setTimeout(release,0);
+   return;
+  }
+  return stop.apply(this,args);
+ }
  function release(){
   clearTimeout(timer);
+  releaseLoading();
   if(L.Select.show===capture)L.Select.show=show;
   if(pendingProviderMenu===release)pendingProviderMenu=null;
  }
  function capture(options,...args){
-  if(activity()!==owner){release();return show.call(this,options,...args);}
   const nativeTitle=L.Lang?.translate?.('title_action');
   const rows=options?.items;
   const progress=Array.isArray(rows) && rows.some(row=>nativeProgress(L,row));
   const players=Array.isArray(rows) && playerActions(L,rows).length;
-  const native=(progress || players) && (options.title===nativeTitle || progress && players);
+  const native=Array.isArray(rows) && (options.title===nativeTitle || progress && players);
   if(!native || options.ptWatchAction)return show.call(this,options,...args);
-  if(!delivered){delivered=true;accept(options);}
+  release();
+  if(activity()===owner)accept(options);
  }
  L.Select.show=capture;
  pendingProviderMenu=release;
- timer=setTimeout(release,5000);
+ timer=setTimeout(release,65000);
+ if(start && stop){loading.start=startLoading;loading.stop=stopLoading;}
  try{origin.trigger('hover:long');}catch(error){release();}
+ finally{launching=false;if(!silentLoad)releaseLoading();}
  return release;
 }
 

@@ -32,7 +32,8 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-pt-glass-tint="cus
 }
 body.lampa_view:not([data-pt-glass-tint="custom"]) .settings-param[data-name="lampa_view_glass_custom_tone"],
 body.lampa_view.pt-mobile .settings-param[data-name="menu_always"] {display:none!important}
-body.lampa_view .pt-glass-tone-slider {width:min(100%,12em);accent-color:var(--pt-accent);margin-inline-start:auto}
+body.lampa_view .pt-glass-tone-editor {display:grid;place-items:center;padding:1.6em}
+body.lampa_view .pt-glass-tone-slider {width:min(100%,18em);accent-color:var(--pt-accent);min-height:44px}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  --pt-header-glass:rgba(var(--pt-glass-rgb),.60);
  --pt-navigation-panel:rgba(var(--pt-glass-rgb),.68);
@@ -191,7 +192,7 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .pt-hero .pt-hero__acti
 body.lampa_view[data-lampa-theme="minimal"] {
  --pt-bg:var(--pt-dark-canvas,#000);--pt-side:var(--pt-dark-surface,#000);--pt-panel:var(--pt-dark-surface,#000);
  --pt-search-surface:var(--pt-dark-raised,#000);--pt-shell-surface:var(--pt-dark-surface,#000);
- --pt-poster-badge:var(--pt-dark-surface,#000);--pt-poster-surface:var(--pt-poster-badge);--pt-high:var(--pt-dark-raised,#171717);
+ --pt-poster-badge:var(--pt-opaque-surface,#000);--pt-poster-surface:var(--pt-poster-badge);--pt-poster-ink:var(--pt-opaque-ink,#fff);--pt-high:var(--pt-dark-raised,#171717);
  background:var(--pt-bg)!important;
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(.app,.wrap) {background:var(--pt-bg)!important;box-shadow:none!important}
@@ -354,7 +355,7 @@ body.lampa_view.pt-tv.pt-theme-glass[data-pt-scene] .wrap {
    the full poster: only the small label rectangles sample the artwork. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .pt-watch-corners .card__vote,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.pt-hero,.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
  background:var(--pt-poster-glass,var(--pt-header-glass))!important;border:0!important;
  box-shadow:none!important;text-shadow:none;
  backdrop-filter:var(--pt-poster-glass-filter,var(--pt-glass-filter))!important;-webkit-backdrop-filter:var(--pt-poster-glass-filter,var(--pt-glass-filter))!important;
@@ -370,7 +371,7 @@ body.lampa_view[data-lampa-theme] .card .card__view .icon--history {
 
 @media(prefers-reduced-transparency:reduce){
  body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge),
- body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
+ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.pt-hero,.pt-watch-corners,.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
   background:var(--pt-glass-solid)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
 }
@@ -509,6 +510,9 @@ body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.
 body.lampa_view[data-lampa-theme] .settings-input:is(.settings-input--free,.pt-unified-input) {background:#0009!important}
 body.lampa_view[data-lampa-theme="minimal"] :is(.pt-collection-pill,.pt-series-play-label,.pt-series-play-status) {
  background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+}
+body.lampa_view[data-lampa-theme="minimal"] .card :is(.pt-kind,.pt-quality,.pt-series-status,.card__quality,.card__vote,.card__marker,.card__new-episode) {
+ color:var(--pt-poster-ink)!important;
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(.main-search,.search-box,.settings-input,.selectbox,.menu-modal,.modal:not(.minimal-frame-modal)) :is(
  .search-source,.search-history-key,.selectbox-item,.menu__item,.modal__button,.simple-keyboard-buttons__cancel

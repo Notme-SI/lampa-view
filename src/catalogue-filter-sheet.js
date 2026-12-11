@@ -1,6 +1,68 @@
 import {text as t} from './i18n.js';
 import {yearWheel} from './catalogue-year-wheel.js';
 
+function button(label,className,activate){
+ const node=document.createElement('button');node.type='button';node.className=className+' selector';node.textContent=label;
+ window.jQuery(node).on('hover:enter',activate).on('click',event=>{event.preventDefault();event.stopImmediatePropagation();activate();});
+ return node;
+}
+
+function frame(finish){
+ const panel=document.createElement('section'),head=document.createElement('header'),title=document.createElement('h2'),form=document.createElement('div');
+ panel.className='minimal-catalogue-filter-sheet';
+ panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t('Фильтры'));
+ title.textContent=t('Фильтры');
+ const close=button('×','minimal-catalogue-filter-close',()=>finish(true));
+ close.setAttribute('aria-label',t('Закрыть'));head.append(title,close);
+ form.className='minimal-catalogue-filter-fields';panel.append(head,form);
+ return {panel,head,close,form};
+}
+
+function filterRow(title,activate){
+ const label=document.createElement('span'),value=document.createElement('span'),chevron=document.createElement('span');
+ label.textContent=title;value.className='minimal-catalogue-filter-value';
+ chevron.className='minimal-catalogue-filter-chevron';chevron.setAttribute('aria-hidden','true');
+ const row=button('','minimal-catalogue-filter-field',activate);
+ row.append(label,value,chevron);
+ return {row,value};
+}
+
+export function openFilterCommands(L,trigger,restore,commands){
+ if(L.Modal.opened() || L.Select.opened() || !commands.length)return;
+ const {panel,head,close,form}=frame(finish);
+ const icons=document.createElement('div');icons.className='pt-watch-filter-icons';
+ for(const command of commands){
+  const activate=()=>{if(panel.isConnected){finish(false);command.run();}};
+  if(command.icon){
+   const icon=button('','minimal-catalogue-filter-close',activate);
+   icon.title=command.title;icon.setAttribute('aria-label',command.title);icon.append(command.icon);
+   icons.append(icon);
+  }else{
+   const {row,value}=filterRow(command.title,activate);
+   value.textContent=command.value || '';form.append(row);
+  }
+ }
+ head.insertBefore(icons,close);
+ function finish(returnFocus){
+  if(!panel.isConnected)return;
+  L.Modal.close();
+  if(returnFocus)restore();
+ }
+ const config={title:'',html:window.jQuery(panel),scroll:{nopadding:true},select:form.firstElementChild || close,onBack:()=>finish(true)};
+ const onClose=event=>{
+  if(event.active!==config)return;
+  trigger.setAttribute('aria-expanded','false');
+  L.Modal.listener.remove('close',onClose);
+ };
+ L.Modal.listener.follow('close',onClose);
+ L.Modal.open(config);
+ const modal=panel.closest('.modal');
+ modal?.classList.add('minimal-catalogue-filter-modal');
+ modal?.addEventListener('click',event=>{if(event.target===modal)finish(true);});
+ trigger.setAttribute('aria-expanded','true');
+ config.select.focus({preventScroll:true});
+}
+
 export default function filterSheet(L,state,fields,normalize){
  const $=window.jQuery;
  let dismiss=()=>{};
@@ -9,32 +71,12 @@ export default function filterSheet(L,state,fields,normalize){
   if(L.Modal.opened())return;
   let draft={...state},listOpen=false,yearEditor;
   const defaultValues=new Map(fields(normalize({})).map(field=>[field.key,field.value]));
-  const panel=document.createElement('section');
-  panel.className='minimal-catalogue-filter-sheet';
-  panel.setAttribute('role','dialog');
-  panel.setAttribute('aria-modal','true');
-  panel.setAttribute('aria-label',t('Фильтры'));
-  const head=document.createElement('header'),title=document.createElement('h2');
-  title.textContent=t('Фильтры');head.appendChild(title);
-  const close=button('×','minimal-catalogue-filter-close',()=>finish(true));
-  close.setAttribute('aria-label',t('Закрыть'));head.appendChild(close);
-  panel.appendChild(head);
-
-  const form=document.createElement('div'),rows=new Map();
-  form.className='minimal-catalogue-filter-fields';
+  const {panel,close,form}=frame(finish),rows=new Map();
   for(const field of fields(draft)){
-   const label=document.createElement('span'),value=document.createElement('span');
-   label.textContent=field.title;value.className='minimal-catalogue-filter-value';
-   const row=button('','minimal-catalogue-filter-field',()=>choose(field.key));
-   row.appendChild(label);row.appendChild(value);
-   const chevron=document.createElement('span');
-   chevron.className='minimal-catalogue-filter-chevron';
-   chevron.setAttribute('aria-hidden','true');
-   row.appendChild(chevron);
+   const {row,value}=filterRow(field.title,()=>choose(field.key));
    row.setAttribute('aria-haspopup','listbox');
    rows.set(field.key,{row,value});form.appendChild(row);
   }
-  panel.appendChild(form);
   const actions=document.createElement('footer');
   actions.className='minimal-catalogue-filter-actions';
   actions.appendChild(button(t('Сбросить'),'minimal-catalogue-filter-reset',()=>{
@@ -46,11 +88,6 @@ export default function filterSheet(L,state,fields,normalize){
   }));
   panel.appendChild(actions);
 
-  function button(label,className,activate){
-   const node=document.createElement('button');node.type='button';node.className=className+' selector';node.textContent=label;
-   $(node).on('hover:enter',activate).on('click',event=>{event.preventDefault();event.stopImmediatePropagation();activate();});
-   return node;
-  }
   function paint(){
    for(const field of fields(draft)){
     const {row,value}=rows.get(field.key);

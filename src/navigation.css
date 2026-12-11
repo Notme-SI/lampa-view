@@ -92,8 +92,8 @@ body.lampa_view .card .pt-kind {top:6px;left:4px;right:auto;border-radius:.6em;p
 body.lampa_view .card .pt-quality,body.lampa_view .card .card__quality {top:6px;right:4px;left:auto;font-size:.62em;line-height:1.22;padding:.24em .48em;border-radius:.6em;font-weight:500}
 body.lampa_view .card .pt-series-status {left:.4em;right:auto;top:2.9em;border-radius:.6em;font-size:.62em;line-height:1.22;padding:.24em .48em;font-weight:500}
 body.lampa_view .card .pt-card-watch__badge,
-body.lampa_view[data-lampa-theme] :is(.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
- background:var(--pt-poster-surface)!important;color:#fff!important;border:1px solid var(--pt-poster-badge-border);
+body.lampa_view[data-lampa-theme] :is(.pt-hero,.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
+ background:var(--pt-poster-surface)!important;color:var(--pt-poster-ink,#fff)!important;border:1px solid var(--pt-poster-badge-border);
  box-shadow:var(--pt-poster-badge-edge);text-shadow:0 1px 2px #0006;
  backdrop-filter:var(--pt-poster-badge-filter);-webkit-backdrop-filter:var(--pt-poster-badge-filter);
 }

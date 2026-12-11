@@ -460,7 +460,7 @@ if (!ROOT.LampaView) {
       const title=$('<h1 class="pt-hero__title">').appendTo(brandingSlot);
       const meta=$('<div class="pt-hero__meta">').appendTo(body);
       const studio=$('<img class="pt-hero__studio pt-hidden" decoding="async">').appendTo(meta);
-      const metaText=$('<span>').appendTo(meta);
+      const metaText=$('<span class="pt-hero__meta-pills">').appendTo(meta);
       const overview=$('<p class="pt-hero__overview">').appendTo(body);
       const buttons=$('<div class="pt-hero__actions">').appendTo(body);
       const details=$('<div class="pt-hero__action selector" role="button" tabindex="0">').html(lampaViewText("{0}<span>Подробнее</span>", [icon('info')])).appendTo(buttons);
@@ -551,10 +551,10 @@ if (!ROOT.LampaView) {
         const showMeta=status=>{
           const season=Number(status?.season || card.last_episode_to_air?.season_number || card.season_number);
           const release=status?releaseCaption(status,0):'';
-          paintBannerFields(metaText[0],bannerFields(item,{
+          paintBannerFields(metaText[0],[bannerType(card),...bannerFields(item,{
            season:season>0?lampaViewText('Сезон {0}',[season]):'',detail:release,
            countries:bannerCountries(card,L.Storage.get('language','ru'),L)
-          }));
+          })],true);
         };
         const release=card.minimal_shiki_banner_status;
         let currentRelease=release;

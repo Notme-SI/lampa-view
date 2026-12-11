@@ -8403,7 +8403,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     if(serial && !nav){
       var viewLabel=viewMode()==='list'?lampaViewText("Показать плиткой"):lampaViewText("Показать списком");
-      tool('view','','',{plain:true,icon:ICON[viewMode()==='list'?'list':'grid']},function(){
+      tool('view','','',{plain:true,icon:ICON[viewMode()==='list'?'grid':'list']},function(){
         save(viewKey(),viewMode()==='list'?'grid':'list');lockFocus('view');redraw();
       }).addClass('nova-chip--view-icon').attr({'aria-label':viewLabel,title:viewLabel,'data-current-view':viewMode()}).find('svg').attr('aria-hidden','true');
     }
