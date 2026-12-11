@@ -99,7 +99,11 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  icon.setAttribute('aria-hidden','true');icon.innerHTML=calendarIcon || '';
  copy.className='minimal-episode-summary__copy';meta.className='minimal-episode-schedule__meta';
  title.textContent=lampaViewText('Следующая серия');
- const appendPart=part=>{if(meta.childNodes.length)meta.append(' · ');meta.append(part);};
+ const appendPart=part=>{
+  if(!part)return;
+  if(meta.childNodes.length)meta.appendChild(document.createTextNode(' · '));
+  meta.appendChild(typeof part==='string'?document.createTextNode(part):part);
+ };
  if(next.episode>0)appendPart(detailEpisodeCaption(next.season,next.episode));
  if(next.iso){
   const date=document.createElement('time');

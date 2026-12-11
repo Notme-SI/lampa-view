@@ -171,6 +171,7 @@ body.lampa_view.pt-mobile[data-lampa-theme] .scroll:not(.scroll--horizontal)>.sc
 body.lampa_view[data-lampa-theme] .nova-plus-root.nova-plus:is(.pt-movie-watch,.pt-series-watch)>.nova__hero {
  display:block!important;flex:none;width:min(100%,48em);max-width:100%;padding:0;margin:0 auto;
 }
+body.lampa_view[data-lampa-theme] .nova-plus-root.nova-plus.pt-source-discovery>.nova__hero {display:none!important}
 body.lampa_view[data-lampa-theme] .nova-plus-root.pt-series-watch .pt-watch-hero :is(.nova-hero__bg,.nova-hero__shade) {
  -webkit-mask-image:none!important;mask-image:none!important;
 }
@@ -324,7 +325,28 @@ body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .pt-watch-hero :is(.
 body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova__list .nova-card--rowlist .nova-card__thumb {
  align-self:start;aspect-ratio:16/9;min-height:0;
 }
+body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova__list .nova-card--rowlist.nova-card--episode {
+ grid-template-columns:clamp(7rem,34vw,10rem) minmax(0,1fr);
+}
 body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova__list .nova-card--rowlist .nova-card__thumb>img {object-fit:cover}
+body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova-card--rowlist.nova-card--episode .nova-card__thumb>.nova-card__line {
+ position:absolute;z-index:2;inset:auto .4em .25em;height:.2em;width:auto;margin:0;
+ overflow:hidden;border-radius:1em;pointer-events:none;
+}
+body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova-card--rowlist.nova-card--episode .nova-card__strip {
+ justify-content:flex-start;align-items:end;inset:auto .4em .55em;
+}
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .nova-plus-root .nova-card--rowlist.nova-card--episode :is(.pt-episode-number,.nova-card__clock) {
+ font-size:.65rem;
+}
+html body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .nova-plus-root .nova-card--rowlist.nova-card--episode .nova-card__pct {
+ margin-inline-start:auto;padding:0;border:0!important;background:none!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ color:#fff!important;font-size:.68rem;text-shadow:0 1px 3px #000,0 0 5px #000;
+}
+body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova-card--rowlist.nova-card--episode .nova-card__clock {
+ order:-1;margin-inline-start:0;
+}
 body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root.nova-plus:is(.pt-movie-watch,.pt-series-watch)>.nova__hero,
 body.lampa_view.pt-mobile[data-lampa-theme] .pt-movie-watch__status {
  width:var(--pt-mobile-watch-width);max-width:100%;margin-inline:auto;

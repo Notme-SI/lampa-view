@@ -5758,7 +5758,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     uiFrame();
     // Discovery updates reuse the same status, keeping its elapsed time.
     if(ui.load && ui.load.parent().length && ui.root.hasClass('nova-initial-loading')){loadingText();return;}
-    ui.root && ui.root.addClass('nova-initial-loading');
+    ui.root.addClass('nova-initial-loading').toggleClass('pt-source-discovery',!ui.sourceReady && !pendingLive());
     note_sig = '';
 
     ui.rows.empty();
@@ -5798,7 +5798,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function loadingStop() {
-    if(ui.root)ui.root.removeClass('nova-initial-loading');
+    if(ui.root)ui.root.removeClass('nova-initial-loading pt-source-discovery');
     clearInterval(loading_timer);
     loading_timer = null;
     if(ui.load)ui.load.remove();
@@ -5860,6 +5860,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(ui.sourceMatches)ui.sourceMatches.remove();
     uiFrame();
     loadingStop();
+    ui.sourceReady=true;
     lockRelease();
     switchDone();
     hopStop();
@@ -6290,6 +6291,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     loadingStop();
     root.addClass('nova-plus-scope nova-plus-chips');
     uiFrame();
+    ui.sourceReady=true;
 
     if (!nav) {
       var current = null;
@@ -7521,7 +7523,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var line = card.find('.nova-card__line');
     if (!line.length) line = $('<div class="nova-card__line"></div>');
-    line.addClass('nova-card__line--body').appendTo(card.find('.nova-card__body'));
+    var thumbTrack=document.body.classList.contains('pt-mobile');
+    line.toggleClass('nova-card__line--body',!thumbTrack).appendTo(thumbTrack?thumb:card.find('.nova-card__body'));
 
     var bits = [];
     if (picked.rate) bits.push('<span class="nova-card__rate">' + esc(picked.rate) + '</span>');
@@ -8396,6 +8399,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       });
     }
 
+    var voices=groups.voice?.items || [];
+    var placeholder=voices.length===1 && /^не\s+требуется$/i.test(String(voices[0].title || '').trim());
+    if(voices.length && !placeholder)compactGroup('voice',groups.voice.title || label('nova_plus_voices'));
+
     var continuations=kodikSeasons(),part=currentContinuation();
     if(wideAnimeCurrent() || continuations && !wideAnimePending()){
       var activeArc=part || wideAnimeCurrent() || {number:1,count:continuations.count};
@@ -8454,8 +8461,6 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         });
       }
     }
-
-    if (groups.voice && groups.voice.items.length > 0) compactGroup('voice',groups.voice.title || label('nova_plus_voices'));
 
     if (!serial && !nav && items.length > 1) {
       var selectedMovie = pickResume(items);

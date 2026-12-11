@@ -346,7 +346,7 @@ test('Filmix opens only an externally identified singleton and keeps unconfirmed
  }finally{if(s)s.close();n.close();}
 });
 
-test('another provider keeps ambiguous and conflicting folders for manual selection',()=>{
+test('source folders retain unknown candidates and exclude established conflicts',()=>{
  const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;
  try{
   w.eval(code);
@@ -358,10 +358,9 @@ test('another provider keeps ambiguous and conflicting folders for manual select
   assert.equal(find(row(1)).target,null);
   assert.equal(find(row(1,{tmdb_id:1368337}),row(2,{tmdb_id:555})).target,'https://online.example.test/lite/kinobase?pick=1');
   const conflict=find(row(1,{tmdb_id:1368337}),row(2,{tmdb_id:1368337,imdb_id:'tt555',quality:'4K'}));
-  assert.equal(conflict.target,null);
-  assert.equal(conflict.rows.length,2);
-  assert.equal(conflict.rows[1].detail[0],'4K');
-  assert.equal(find(row(1,{text:'Other title'}),row(2,{tmdb_id:555})).rows.length,0);
+  assert.equal(conflict.target,'https://online.example.test/lite/kinobase?pick=1');
+  assert.equal(conflict.rows.length,1);
+  assert.equal(find(row(1,{text:'Other title',year:undefined}),row(2,{tmdb_id:555})).rows.length,1);
   assert.equal(find(row(1,{url:'https://elsewhere.test/lite/kinobase?pick=1',tmdb_id:1368337})).rows.length,0);
   assert.equal(sourceMatches({type:'season',data:[row(1,{similar:false,text:'Сезон 1'})]},card,base,false),null);
   const series={source:'tmdb',id:299981,name:'Ставка на любовь',first_air_date:'2025-08-01'};
@@ -372,9 +371,17 @@ test('another provider keeps ambiguous and conflicting folders for manual select
    assert.equal(matches(entry).target,entry.url);
    assert.equal(matches({...entry,year:2024}).target,null);
    assert.equal(matches({...entry,media_type:'movie'}).target,null);
-   assert.equal(matches({...entry,tmdb_id:555}).rows.length,1);
+   assert.equal(matches({...entry,tmdb_id:555}).rows.length,0);
    assert.equal(matches(entry,{...entry,url:url+'?pick=2'}).target,null);
   }
+  const filmix='https://online.example.test/lite/filmix';
+  const hit=(id,year,metadata)=>({method:'link',similar:true,text:(id===186606?'Одиссея: Охотник на титанов':'Одиссея')+' / The Odyssey',year,url:filmix+'?postid='+id,...metadata});
+  const movies=(...data)=>sourceMatches({type:'similar',data},card,filmix,true);
+  const odyssey=movies(hit(187924,2026,{tmdb_id:1368337}),hit(4770,'1997-01-01'),hit(20848,1992),hit(186606,2026));
+  assert.deepEqual(Array.from(odyssey.rows,entry=>entry.ref),['187924','186606']);
+  assert.equal(odyssey.target,null);
+  assert.equal(movies(hit(187924,1997,{tmdb_id:1368337})).target,filmix+'?postid=187924');
+  assert.equal(movies(hit(4770,2026,{media_type:'tv',tmdb_id:1368337})).rows.length,0);
  }finally{w.close();}
 });
 
