@@ -28,18 +28,37 @@ export default function readableText(L,text,control,link,{value,title,label}){
  const schedule=()=>{if(!disposed && !frame)frame=requestAnimationFrame(fit);};
  function open(){
   fit();if(!clipped || L.Modal.opened())return;
-  remember();const content=document.createElement('div');content.className='about minimal-overview-full';content.textContent=value;
-  let closed=false;
-  const close=()=>{
-   if(closed || !content.isConnected)return;
-   closed=true;
-   L.Modal.close();
+  remember();
+  openReadableModal(L,{value,title,onClose:()=>{
    if(!control.isConnected)return;
    remember();
    // On touch, the card header may not have registered its controller yet.
    const item=header();
    if(item?.toggle)item.toggle();
    else L.Controller.toggle('full_start');
+  }});
+ }
+ control.addEventListener('hover:focus',()=>{if(clipped)remember();});
+ control.addEventListener('hover:enter',open);
+ control.addEventListener('click',event=>{if(clipped){event.preventDefault();event.stopImmediatePropagation();open();}});
+ control.addEventListener('keydown',event=>{if(clipped && (event.key==='Enter' || event.key===' ')){event.preventDefault();event.stopImmediatePropagation();open();}});
+ const resize=window.ResizeObserver?new ResizeObserver(schedule):null;
+ if(resize){resize.observe(text);if(text.parentElement!==control)resize.observe(control);}
+ const events=['minimal:interface-size','minimal:detail-layout','minimal:hero-layout'];
+ events.forEach(name=>document.addEventListener(name,schedule));window.addEventListener('resize',schedule);
+ document.fonts?.ready?.then(schedule);schedule();
+ link?.use?.({onDestroy:()=>{disposed=true;if(frame)cancelAnimationFrame(frame);resize?.disconnect();events.forEach(name=>document.removeEventListener(name,schedule));window.removeEventListener('resize',schedule);}});
+}
+
+export function openReadableModal(L,{value,title,onClose}){
+  if(L.Modal.opened())return;
+  const content=document.createElement('div');content.className='about minimal-overview-full';content.textContent=value;
+  let closed=false;
+  const close=()=>{
+   if(closed || !content.isConnected)return;
+   closed=true;
+   L.Modal.close();
+   onClose();
   };
   const options={title,size:'large',html:window.jQuery(content),onBack:close};
   L.Modal.open(options);
@@ -62,15 +81,4 @@ export default function readableText(L,text,control,link,{value,title,label}){
   }
   document.addEventListener('click',back,true);
   L.Modal.listener.follow('close',cleanup);
- }
- control.addEventListener('hover:focus',()=>{if(clipped)remember();});
- control.addEventListener('hover:enter',open);
- control.addEventListener('click',event=>{if(clipped){event.preventDefault();event.stopImmediatePropagation();open();}});
- control.addEventListener('keydown',event=>{if(clipped && (event.key==='Enter' || event.key===' ')){event.preventDefault();event.stopImmediatePropagation();open();}});
- const resize=window.ResizeObserver?new ResizeObserver(schedule):null;
- if(resize){resize.observe(text);if(text.parentElement!==control)resize.observe(control);}
- const events=['minimal:interface-size','minimal:detail-layout','minimal:hero-layout'];
- events.forEach(name=>document.addEventListener(name,schedule));window.addEventListener('resize',schedule);
- document.fonts?.ready?.then(schedule);schedule();
- link?.use?.({onDestroy:()=>{disposed=true;if(frame)cancelAnimationFrame(frame);resize?.disconnect();events.forEach(name=>document.removeEventListener(name,schedule));window.removeEventListener('resize',schedule);}});
 }

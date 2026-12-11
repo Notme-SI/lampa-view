@@ -99,16 +99,17 @@ function appendNextEpisode(L,card,book,anchor,calendarIcon){
  icon.setAttribute('aria-hidden','true');icon.innerHTML=calendarIcon || '';
  copy.className='minimal-episode-summary__copy';meta.className='minimal-episode-schedule__meta';
  title.textContent=lampaViewText('Следующая серия');
- if(next.episode>0)meta.textContent=detailEpisodeCaption(next.season,next.episode)+' · ';
+ const appendPart=part=>{if(meta.childNodes.length)meta.append(' · ');meta.append(part);};
+ if(next.episode>0)appendPart(detailEpisodeCaption(next.season,next.episode));
  if(next.iso){
   const date=document.createElement('time');
   date.className='minimal-detail-next-episode';date.dateTime=next.iso;date.textContent=next.dateLabel;
-  meta.appendChild(date);
- }else meta.textContent+=lampaViewText('Дата выхода неизвестна');
+  appendPart(date);
+ }else appendPart(lampaViewText('Дата выхода неизвестна'));
  copy.appendChild(title);copy.appendChild(meta);
  if(next.relativeLabel){
   const remaining=document.createElement('span');remaining.className='minimal-episode-schedule__due';
-  remaining.textContent=next.relativeLabel;copy.appendChild(remaining);
+  remaining.textContent=next.relativeLabel;appendPart(remaining);
  }
  badge.appendChild(icon);badge.appendChild(copy);
  anchor.appendChild(badge);

@@ -14,8 +14,8 @@ test('joined parts bypass single-release rejection and keep both overlay tags in
   L.Api.sources.tmdb.get=(url,p,ok)=>ok({season_number:4,episodes:Array.from({length:23},(_,i)=>({season_number:4,episode_number:i+1,name:'Название '+(i+1),overview:'Описание '+(i+1),still_path:'/frame'+i+'.jpg',air_date:'2020-01-01'}))});
   const movie={id:45782,name:'Мастера меча онлайн',minimal_anime:true,source:'tmdb',number_of_seasons:4,seasons:[{season_number:4,episode_count:23}]};
   const view=await scene(n,movie,[4],[1,13],{lampaViewProviderSeasons:{4:{number:4,mal:39597}},lampaViewJoinedParts:{season:4,parts}});
-  const cards=view.root.find('.nova-card');assert.equal(cards.eq(0).find('.nova-card__title').text(),'Название 1');assert.equal(cards.eq(1).find('.nova-card__title').text(),'Название 13');assert.equal(cards.eq(1).find('.nova-card__overview').text(),'Описание 13');
-  assert.equal(cards.eq(0).find('.pt-episode-title .pt-episode-number').text(),'Серия 1');assert.equal(cards.eq(1).find('.nova-card__labels .nova-card__part').text(),'Часть 2');assert.deepEqual(n.errors,[]);
+  const cards=view.root.find('.nova-card');assert.equal(cards.eq(0).find('.nova-card__title').text(),'1. Название 1');assert.equal(cards.eq(1).find('.nova-card__title').text(),'13. Название 13');assert.equal(cards.eq(1).find('.nova-card__overview').text(),'Описание 13');
+  assert.equal(cards.eq(0).find('.nova-card__thumb .pt-episode-number').text(),'Серия 1');assert.equal(cards.eq(1).find('.nova-card__labels .nova-card__part').text(),'Часть 2');assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 

@@ -364,6 +364,17 @@ test('another provider keeps ambiguous and conflicting folders for manual select
   assert.equal(find(row(1,{text:'Other title'}),row(2,{tmdb_id:555})).rows.length,0);
   assert.equal(find(row(1,{url:'https://elsewhere.test/lite/kinobase?pick=1',tmdb_id:1368337})).rows.length,0);
   assert.equal(sourceMatches({type:'season',data:[row(1,{similar:false,text:'Сезон 1'})]},card,base,false),null);
+  const series={source:'tmdb',id:299981,name:'Ставка на любовь',first_air_date:'2025-08-01'};
+  for(const provider of ['aladin','hdvb']){
+   const url='https://online.example.test/lite/'+provider;
+   const entry={method:'link',similar:true,text:series.name,year:2025,url:url+'?pick=1'};
+   const matches=(...data)=>sourceMatches({type:'similar',data},series,url);
+   assert.equal(matches(entry).target,entry.url);
+   assert.equal(matches({...entry,year:2024}).target,null);
+   assert.equal(matches({...entry,media_type:'movie'}).target,null);
+   assert.equal(matches({...entry,tmdb_id:555}).rows.length,1);
+   assert.equal(matches(entry,{...entry,url:url+'?pick=2'}).target,null);
+  }
  }finally{w.close();}
 });
 
@@ -808,19 +819,25 @@ test('episode cards share canonical descriptions while hero facts and voice labe
   s=screen(n,{id:995,episodes:[1,2,3]});Object.assign(s.movie,{first_air_date:'2025-03-30',origin_country:['US'],vote_average:8.5});
    L.Timeline.update({hash:L.Utils.hash('11Original'),time:224,duration:224,percent:100});
    L.Timeline.update({hash:L.Utils.hash('12Original'),time:0,duration:188,percent:100});
+   L.Timeline.update({hash:L.Utils.hash('13Original'),time:1425,duration:2424,percent:59});
+   w.LampaView.online.setManualWatch(s.movie,1,[3],true);
   s.filter.set('sort',[{title:'Test - 4K',source:'test',selected:true}]);
   const nativeRows=s.body.find('.online-prestige--full');nativeRows.eq(0).find('.online-prestige__quality').text('720p');nativeRows.eq(1).find('.online-prestige__quality').text('SD');nativeRows.eq(2).find('.online-prestige__quality').empty();
   await wait(260);
-  const root=s.root;assert.equal(root.find('.nova-card__title').first().text(),'Пан или пропал');assert.equal(root.find('.pt-episode-number').first().text(),'Серия 1');assert.equal(root.find('.nova-card__quality').eq(0).text(),'HD');assert.equal(root.find('.nova-card__quality').eq(1).text(),'SD');assert.equal(root.find('.nova-card').eq(2).find('.nova-card__quality').length,0);
+  const root=s.root;assert.equal(root.find('.nova-card__title').first().text(),'1. Пан или пропал');assert.equal(root.find('.pt-episode-number').first().text(),'Серия 1');assert.equal(root.find('.nova-card__quality').eq(0).text(),'HD');assert.equal(root.find('.nova-card__quality').eq(1).text(),'SD');assert.equal(root.find('.nova-card').eq(2).find('.nova-card__quality').length,0);
   assert.equal(root.find('.nova-card__descr,.nova-card__voice,.nova-card__tags,[data-nova-focus=hero-next],.nova-hero__season').length,0);assert.doesNotMatch(root.find('.nova-card').text(),/TVShows/);assert.equal(root.find('.nova-card__overview').first().text(),'Краткое описание серии');
    assert.equal(root.find('.nova-card').eq(0).find('.nova-card__clock').text(),'03:44 / 03:44');
    assert.equal(root.find('.nova-card').eq(1).find('.nova-card__clock').text(),'03:08');
-   assert.equal(root.find('.nova-card').eq(1).find('.pt-episode-title').text(),'Серия 2');
-   assert.equal(root.find('.nova-card__thumb .pt-episode-number').length,0);
+   const partial=root.find('.nova-card').eq(2);
+   assert.equal(partial.find('.nova-card__clock').text(),'23:45 / 40:24');
+   assert.equal(partial.find('.pt-watch-percent--seen').text(),'59%');
+   assert.ok(Math.abs(parseFloat(partial.find('.time-line>div')[0].style.width)-142500/2424)<.001);
+   assert.equal(root.find('.nova-card').eq(1).find('.nova-card__title').text(),'Серия 2');
+   assert.equal(root.find('.nova-card__body .pt-episode-number').length,0);
   assert.equal(root.find('.nova-hero__meta').text(),'США · 2025');assert.equal(root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(root.find('.nova-hero__runtime').length,0);assert.equal(root.find('.nova-hero .nova-hero__quality').length,0);
   // Native metadata can arrive after the interface has already rendered.
   nativeRows.eq(0).find('.online-prestige__quality')[0].firstChild.nodeValue='1920x800';await wait(180);assert.equal(root.find('.nova-card__quality').first().text(),'FHD');assert.equal(root.find('.nova-hero .nova-hero__quality').length,0);
-  L.Storage.set('nova_plus_view','list');L.Listener.send('activity',{type:'start'});await wait(180);assert.equal(root.find('.nova-card__title').first().text(),'Пан или пропал');assert.doesNotMatch(root.find('.nova-card__meta').text(),/TVShows|Описание/);assert.equal(root.find('.nova-card__descr,.nova-card__voice').length,0);assert.equal(root.find('.nova-card__overview').first().text(),'Краткое описание серии');assert.doesNotMatch(root.find('.nova-card__meta').text(),/●/,'Rating and air date use spacing without a bullet');assert.deepEqual(n.errors,[]);
+  L.Storage.set('nova_plus_view','list');L.Listener.send('activity',{type:'start'});await wait(180);assert.equal(root.find('.nova-card__title').first().text(),'1. Пан или пропал');assert.doesNotMatch(root.find('.nova-card__meta').text(),/TVShows|Описание/);assert.equal(root.find('.nova-card__descr,.nova-card__voice').length,0);assert.equal(root.find('.nova-card__overview').first().text(),'Краткое описание серии');assert.doesNotMatch(root.find('.nova-card__meta').text(),/●/,'Rating and air date use spacing without a bullet');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -828,7 +845,7 @@ test('episode list retains the episode label and late rating when switching from
  const n=await native({built:true}),{L,w}=n;let s;try{
   L.Api.sources.tmdb.get=(url,p,ok)=>w.setTimeout(()=>ok(url.includes('/season/')?{episodes:[{episode_number:1,name:'Название эпизода',vote_average:8.7,air_date:'2025-04-01'}]}:{logos:[]}),25);
   s=screen(n,{id:1666,episodes:[1,2]});await wait(200);L.Storage.set('nova_plus_view','list');L.Listener.send('activity',{type:'start'});await wait(150);
-  const card=s.root.find('.nova-card').first();assert.equal(card.find('.pt-episode-number').text(),'Серия 1');assert.equal(card.find('.nova-card__rate').text(),'8.7');assert.equal(card.find('.nova-card__title').text(),'Название эпизода');assert.equal(card.find('.nova-card__rate').length,1);assert.deepEqual(n.errors,[]);
+  const card=s.root.find('.nova-card').first();assert.equal(card.find('.pt-episode-number').text(),'Серия 1');assert.equal(card.find('.nova-card__rate').text(),'8.7');assert.equal(card.find('.nova-card__title').text(),'1. Название эпизода');assert.equal(card.find('.nova-card__rate').length,1);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 

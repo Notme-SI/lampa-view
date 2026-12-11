@@ -89,6 +89,7 @@ import glassScene from './glass-scene.js';
 import {artworkTintSetting} from './appearance-settings.js';
 import pageScrollbar from './page-scrollbar.js';
 import headerVoice from './header-voice.js';
+import {openReadableModal} from './readable-text.js';
 
 const ROOT = window;
 if (!ROOT.LampaView) {
@@ -798,6 +799,7 @@ if (!ROOT.LampaView) {
     P.bannerRating=bannerRating;P.bannerType=bannerType;P.bannerYear=bannerYear;P.bannerDuration=bannerDuration;P.paintBannerFields=paintBannerFields;P.paintWatchCorners=paintWatchCorners;P.watchPlayOutline=watchPlayOutline;P.watchKind=watchKind;
     P.officialBanner=card=>officialBanner(card,artworkSize(L,'detail-backdrop')==='original');
     P.officialEpisodePreview=officialEpisodePreview;
+    P.openReadableModal=options=>openReadableModal(L,options);
     P.russianShowPresentation=russianShowPresentation;
     installI18n(L,P);
     const notice=L.Noty?.render?.();

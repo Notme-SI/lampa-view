@@ -347,7 +347,7 @@ body.lampa_view.pt-tv.pt-theme-glass[data-pt-scene] .wrap {
    the full poster: only the small label rectangles sample the artwork. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .pt-watch-corners .card__vote,
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .nova-plus-root :is(.pt-watch-hero,.nova-card--episode) .pt-collection-pill {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
  background:var(--pt-poster-glass,var(--pt-header-glass))!important;border:0!important;
  box-shadow:none!important;text-shadow:none;
  backdrop-filter:var(--pt-poster-glass-filter,var(--pt-glass-filter))!important;-webkit-backdrop-filter:var(--pt-poster-glass-filter,var(--pt-glass-filter))!important;
@@ -363,7 +363,7 @@ body.lampa_view[data-lampa-theme] .card .card__view .icon--history {
 
 @media(prefers-reduced-transparency:reduce){
  body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .card :is(.pt-kind,.pt-quality,.card__quality,.pt-series-status,.card__vote,.card__marker,.card__new-episode,.pt-card-watch__badge),
- body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .nova-plus-root :is(.pt-watch-hero,.nova-card--episode) .pt-collection-pill {
+ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.nova-plus-root :is(.pt-watch-hero,.nova-card--episode),.minimal-torrent-banner) .pt-collection-pill {
   background:var(--pt-glass-solid)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
 }
@@ -382,7 +382,9 @@ body.lampa_view[data-lampa-theme="minimal"] {
  --pt-reading-ink:var(--pt-opaque-ink,#fff);
  --pt-reading-edge:#80808080;
  --pt-focus-color:var(--pt-dark-focus-surface,var(--pt-accent));
- --pt-selected-wash:rgba(var(--pt-dark-focus-rgb,var(--pt-tint-rgb)),.16);
+ --pt-row-focus:var(--pt-reading-material);
+ --pt-dark-control-active:color-mix(in srgb,var(--pt-reading-material),var(--pt-reading-ink) 12%);
+ --pt-selected-wash:var(--pt-dark-control-active);
 }
 body.lampa_view[data-lampa-theme="minimal"] :is(
  .minimal-detail-episode-summary,.minimal-detail-facts,.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native,
@@ -452,6 +454,7 @@ html body.lampa_view[data-lampa-theme][data-lampa-theme][data-lampa-theme="minim
  .selectbox .selectbox-item,.wrap__left .menu__item,.menu-modal .menu__item
 ):where(.focus,.hover,:hover,:active,:focus-visible,.selected,.nova-chip--active,[aria-selected=true],[aria-expanded=true]) {
  --pt-dark-control-ring:none;
+ background-color:var(--pt-reading-material)!important;
  outline:var(--pt-dark-control-ring)!important;outline-offset:-2px!important;
  border-color:var(--pt-reading-edge)!important;box-shadow:none!important;
 }
@@ -497,6 +500,14 @@ body.lampa_view[data-lampa-theme="minimal"] :is(.wrap__left,.settings__content,.
  background:var(--pt-overlay-panel)!important;border-color:var(--pt-overlay-edge)!important;box-shadow:none!important;
 }
 body.lampa_view[data-lampa-theme] .settings-input:is(.settings-input--free,.pt-unified-input) {background:#0009!important}
+body.lampa_view[data-lampa-theme="minimal"] :is(.pt-collection-pill,.pt-series-play-label,.pt-series-play-status) {
+ background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+}
+body.lampa_view[data-lampa-theme="minimal"] :is(.main-search,.search-box,.settings-input,.selectbox,.menu-modal,.modal:not(.minimal-frame-modal)) :is(
+ .search-source,.search-history-key,.selectbox-item,.menu__item,.modal__button,.simple-keyboard-buttons__cancel
+ ):is(.focus,.hover,.selected,.active,.picked,:hover,:active,:focus-visible,[aria-selected=true],[aria-expanded=true]) {
+ background-color:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
+}
 body.lampa_view[data-lampa-theme] :is(.settings,.selectbox,.extensions,.main-search,.search-box,.settings-input) :is(
  .settings-param__descr,.settings-param__value,.selectbox-item__subtitle,.extensions__item-author,.extensions__item-descr,.search-looking__text
  ) {color:var(--pt-overlay-muted)!important;opacity:1}

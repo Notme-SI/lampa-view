@@ -25,26 +25,36 @@ export function bannerCountries(card,language='ru',L){
 export default function torrentBanner(L,loadLogo){
  const installed=new WeakMap();
  const sized=new WeakSet();
- const mountedScrolls=new WeakSet();
- let observed,observer;
- function place(banner,content){
-  if(banner.parentNode!==content)content.prepend(banner);
-  const rail=content.matches('.scroll__body') && content.closest('.scroll');
-  if(!rail || mountedScrolls.has(rail))return;
-  mountedScrolls.add(rail);
-  requestAnimationFrame(()=>{if(banner.isConnected && rail.contains(banner))rail.Scroll?.reset?.();});
+ const offsets=new WeakMap();
+ let observed,observer,observedRoot;
+ function place(banner,files,left,stacked){
+  const body=files?.querySelector(':scope > .explorer__files-body');
+  const rail=body?.querySelector(':scope > .scroll');
+  const scrollContent=rail?.querySelector(':scope > .scroll__content') || rail;
+  const head=files?.querySelector('.explorer__files-head');
+  // Empty/error views can be siblings of the native Scroll, even when it exists.
+  const directState=body && Array.from(body.children).some(node=>node!==rail && node!==banner && node!==head);
+  const inline=stacked && scrollContent && !directState;
+  const owner=stacked?(inline?scrollContent:body):left;
+  if(!owner)return;
+  if(rail && stacked && !offsets.has(rail))offsets.set(rail,rail.mheight);
+  if(rail && stacked)rail.mheight=null;
+  else if(rail && offsets.has(rail)){rail.mheight=offsets.get(rail);offsets.delete(rail);L.Layer?.update?.(rail);}
+  body?.classList.toggle('pt-torrent-direct-state',!!(stacked && directState));
+  if(banner.parentNode!==owner || owner.firstElementChild!==banner)owner.prepend(banner);
+  if(head && stacked && banner.nextElementSibling!==head)banner.after(head);
+  if(head && !stacked && head.parentNode!==files)files.prepend(head);
  }
- function watch(body){
-  if(observed===body)return;
+ function watch(files,root){
+  if(observed===files && observedRoot===root)return;
   observer?.disconnect();
-  observed=body;
-  if(!body)return;
+  observed=files;observedRoot=root;
+  if(!files)return;
   observer=new MutationObserver(()=>{
-   const root=body.closest('.minimal-torrent-view'),current=root && installed.get(root);
-   const content=body.querySelector(':scope > .scroll > .scroll__content > .scroll__body') || body;
-   if(current)place(current.banner,content);
+   const current=installed.get(root);
+   if(current)place(current.banner,files,null,true);
   });
-  observer.observe(body,{childList:true,subtree:true});
+  observer.observe(files,{childList:true,subtree:true});
  }
  function refresh(){
   const active=L.Activity && L.Activity.active();
@@ -55,26 +65,20 @@ export default function torrentBanner(L,loadLogo){
   if(!card || !left)return;
   const files=root.querySelector(':scope > .explorer__files');
   const fileBody=files?.querySelector(':scope > .explorer__files-body');
-  const head=root.querySelector('.explorer__files-head');
   const enabled=flag(L,'lampa_view_enabled'),mobile=document.body.classList.contains('pt-mobile');
   const stacked=!!(enabled && mobile && fileBody && !document.body.classList.contains('pt-tv'));
-  const toolbar=!!(stacked && head);
-  root.classList.toggle('pt-torrent-banner-toolbar',toolbar);
   root.classList.toggle('pt-torrent-inline-banner',stacked);
-  if(toolbar && head.parentNode!==root)root.prepend(head);
-  if(!toolbar && head?.parentNode===root)files?.prepend(head);
-  if(!enabled){watch(null);root.classList.remove('minimal-torrent-view','minimal-torrent-view--classic');if(sized.has(root)){root.classList.remove('layer--wheight');root.style.removeProperty('height');sized.delete(root);}installed.get(root)?.banner.remove();installed.delete(root);return;}
+  if(!enabled){watch(null);root.classList.remove('minimal-torrent-view','minimal-torrent-view--classic');if(sized.has(root)){root.classList.remove('layer--wheight');root.style.removeProperty('height');sized.delete(root);}const current=installed.get(root);if(current){place(current.banner,files,left,false);current.banner.remove();}installed.delete(root);return;}
   root.classList.add('minimal-torrent-view');
   root.classList.remove('minimal-torrent-view--classic');
   // Use Lampa's viewport calculation, including its header and mobile navigation.
   if(!root.classList.contains('layer--wheight')){root.classList.add('layer--wheight');sized.add(root);}
   if(L.Layer && L.Layer.update)L.Layer.update(root);
-  const owner=stacked?(fileBody.querySelector(':scope > .scroll > .scroll__content > .scroll__body') || fileBody):left;
-  watch(stacked?fileBody:null);
+  watch(stacked?files:null,root);
   const paths=[card.backdrop_path,card.poster_path];
   const key=[card.source,card.id,...paths,artworkSize(L,'backdrop'),artworkSize(L,'poster')].join(':');
   const previous=installed.get(root);
-  if(previous?.key===key){place(previous.banner,owner);return;}
+  if(previous?.key===key){place(previous.banner,files,left,stacked);return;}
   previous?.banner.remove();
   const banner=document.createElement('div');banner.className='minimal-torrent-banner';
   const image=document.createElement('img');image.className='minimal-torrent-banner__image';image.alt='';
@@ -91,7 +95,7 @@ export default function torrentBanner(L,loadLogo){
   }
   const shade=document.createElement('div');shade.className='minimal-torrent-banner__shade';banner.appendChild(shade);
   const top=document.createElement('div');top.className='pt-watch-banner-top';
-  const meta=document.createElement('div');meta.className='card__vote minimal-torrent-banner__meta';
+  const meta=document.createElement('div');meta.className='card__vote minimal-torrent-banner__meta pt-collection-pill';
   top.appendChild(meta);banner.appendChild(top);
   const paintMeta=()=>paintBannerFields(meta,bannerFields(card,{
    countries:bannerCountries(card,L.Storage.get('language','ru'),L)
@@ -100,9 +104,10 @@ export default function torrentBanner(L,loadLogo){
   const text=document.createElement('div');text.className='pt-torrent-banner-copy';
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
   paintWatchCorners(text,card);
+  text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
   banner.appendChild(text);
   installed.set(root,{key,banner});
-  place(banner,owner);
+  place(banner,files,left,stacked);
   if(loadLogo)loadLogo(card,path=>{
    if(installed.get(root)?.banner!==banner)return;
    paintMeta();

@@ -36,14 +36,14 @@ test('native episode zero stays an extra instead of becoming a second episode on
  const n=await native({built:true}),{w,L}=n;try{
   w.LampaView.episodeMetadata.groups=(c,f,done)=>done(null);L.Api.sources.tmdb.get=(url,p,ok)=>ok({season_number:3,episodes:[{season_number:3,episode_number:1,name:'Первая серия: начало',still_path:'/first.jpg'}]});
   const view=await scene(n,{id:63926,name:'One Punch Man',minimal_anime:true,source:'tmdb',number_of_seasons:3,seasons:[{season_number:3,episode_count:1}]},[3],[0,1]);
-  const cards=view.root.find('.nova-card');assert.equal(cards.length,2);assert.equal(cards.eq(0).find('.nova-card__title').text(),'Дополнительный выпуск');assert.equal(cards.eq(0).find('.pt-episode-number').text(),'Дополнительный выпуск');assert.equal(cards.eq(1).find('.nova-card__title').text(),'Первая серия: начало');cards.eq(0).trigger('hover:enter');assert.equal(view.played(),0);assert.ok(view.root.find('[data-hash="physical-0"]').length);assert.deepEqual(n.errors,[]);
+  const cards=view.root.find('.nova-card');assert.equal(cards.length,2);assert.equal(cards.eq(0).find('.nova-card__title').text(),'Дополнительный выпуск');assert.equal(cards.eq(0).find('.pt-episode-number').text(),'Дополнительный выпуск');assert.equal(cards.eq(1).find('.nova-card__title').text(),'1. Первая серия: начало');cards.eq(0).trigger('hover:enter');assert.equal(view.played(),0);assert.ok(view.root.find('[data-hash="physical-0"]').length);assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 test('native UI displays the canonical season and metadata while retaining a provider folder numbered two',async()=>{
  const n=await native({built:true}),{w}=n;try{
   w.LampaView.episodeMetadata.groups=(c,f,done)=>done(null);w.LampaView.animeBase.providerBook=(c,s,n,f,done)=>done({1:{season_number:1,episode_number:1,name:'Первая серия: начало',overview:'Описание первой серии',still_path:'/frame.jpg'}});
   const view=await scene(n,{id:31911,name:'Brotherhood',minimal_anime:true,source:'tmdb',number_of_seasons:1,seasons:[{season_number:1,episode_count:1}]},[2],[1],{lampaViewProviderSeasons:{2:{number:1,mal:5114}}});
-  assert.equal(view.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(view.root.find('.nova-card__title').text(),'Первая серия: начало');assert.equal(view.root.find('.nova-card__overview').text(),'Описание первой серии');assert.equal(view.root.find('[data-nova-season-control="season"] .nova-chip__label').text(),'Сезон 1');assert.deepEqual(n.errors,[]);
+  assert.equal(view.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(view.root.find('.nova-card__title').text(),'1. Первая серия: начало');assert.equal(view.root.find('.nova-card__overview').text(),'Описание первой серии');assert.equal(view.root.find('[data-nova-season-control="season"] .nova-chip__label').text(),'Сезон 1');assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 

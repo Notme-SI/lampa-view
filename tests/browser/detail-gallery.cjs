@@ -71,7 +71,8 @@ async function open(page,movie){
   assert.equal(await nextEpisode.getAttribute('datetime'),'2099-11-13');
   const dateLabel=await page.evaluate(()=>new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'}).format(new Date(2099,10,13)));
   assert.equal(await nextEpisode.textContent(),dateLabel);
-  assert.equal(await page.locator('.minimal-episode-schedule__meta').textContent(),'Сезон 2 · Серия 6 · '+dateLabel);
+  const due=await page.locator('.minimal-episode-schedule__meta .minimal-episode-schedule__due').textContent();
+  assert.equal(await page.locator('.minimal-episode-schedule__meta').textContent(),'Сезон 2 · Серия 6 · '+dateLabel+' · '+due);
   const requests=await page.evaluate(()=>frameRequests);
   assert.ok(requests.includes('tv/91/season/1/episode/1/images?include_image_language=null'));
   assert.ok(requests.includes('tv/91/season/2/episode/1/images?include_image_language=null'));

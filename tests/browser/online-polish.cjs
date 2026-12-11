@@ -104,10 +104,10 @@ async function holiday(page,name){
     }
     assert.equal(await page.evaluate(()=>qaBacks),2);
     await page.evaluate(()=>jQuery('[data-nova-focus=view]').last().trigger('hover:enter'));await page.waitForTimeout(150);
-    assert.equal(await page.locator('.nova-card__body .pt-episode-title .pt-episode-number').first().textContent(),'Серия 1');assert.equal(await page.locator('.nova-card__rate').first().textContent(),'8.4');
+    assert.equal(await page.locator('.nova-card__thumb .pt-episode-number').first().textContent(),'Серия 1');assert.equal(await page.locator('.nova-card__rate').first().textContent(),'8.4');
     const thumbnail=await page.locator('.nova-card__thumb').first().evaluate(node=>({opacity:getComputedStyle(node.querySelector('img')).opacity,width:node.getBoundingClientRect().width}));
     assert.equal(thumbnail.opacity,'1','list thumbnails keep original brightness');
-    assert.equal(await page.locator('.nova-card__thumb .pt-episode-number,.nova-card__thumb .nova-card__num').count(),0);
+    assert.equal(await page.locator('.nova-card__body .pt-episode-number').count(),0);
     if(mode==='mobile'){
      assert.ok(thumbnail.width<=136,'larger mobile preview still leaves room for title');
      const body=await page.locator('.nova-card__body').first().evaluate(node=>{const r=node.getBoundingClientRect();return {width:r.width,meta:getComputedStyle(node.querySelector('.nova-card__meta')).display};});

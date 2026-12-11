@@ -204,6 +204,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     refresh: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 11a8 8 0 10-2.3 5.7" stroke-linecap="round"></path><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
     source: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /> </svg>',
     voice: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2 10v3" /> <path d="M6 6v11" /> <path d="M10 3v18" /> <path d="M14 8v7" /> <path d="M18 5v13" /> <path d="M22 10v3" /> </svg>',
+    season: '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 3h10m-7 8 5 2.5-5 2.5z"/></svg>',
     grid: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg>',
     list: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1.4"></rect><rect x="3" y="10" width="18" height="4" rx="1.4"></rect><rect x="3" y="16" width="18" height="4" rx="1.4"></rect></svg>',
     eye: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="12" r="2.6"></circle></svg>'
@@ -2748,7 +2749,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       };
     }
     probeStop(); probe_done_for = 0; probe_url = '';
-    var availabilityGeneration=0,requestSource='',folderChain=[],parsing=false;
+    var availabilityGeneration=0,requestSource='',folderChain=[],parsing=false,autoFolder=null;
     var activeObject=Lampa.Activity.active();
     var lookupCard=object && (object.movie || object.card) || activeObject && activeObject.activity && activeObject.activity.component===comp && (activeObject.movie || activeObject.card);
     var missingTitle='Фильм не найден';
@@ -2833,6 +2834,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     function resetAvailability(source) {
       availabilityGeneration++;requestSource=source || '';
       comp.lampaViewAvailability='unknown';comp.lampaViewAvailabilitySource='';comp.lampaViewSourceChoices=null;comp.lampaViewSourceNoMatches=false;
+      comp.lampaViewFailedFolders=null;
+      if(!parsing)autoFolder=null;
     }
     resetAvailability(initialSource?initialSource[1]:'');
 
@@ -2952,6 +2955,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         comp.lampaViewAniNetVoices=null;
         if(source && source[1].toLowerCase()!=='kodik' && source[1].toLowerCase()!=='kodik_snack')comp.lampaViewProviderSeasons=null;
         providerUrl=String(url || '');comp.lampaViewJoinedParts=null;comp.lampaViewSelectedRelease=selectedRelease(providerUrl);
+        if(autoFolder && autoFolder.generation==null){autoFolder.url=providerUrl;autoFolder.generation=availabilityGeneration;}
         var target=continuationApi && continuation.base && continuationApi.route(providerUrl,continuation.base);
         providerPart=continuation.selected && target && target.searchParams.get('pick')===new URL(continuation.selected.url).searchParams.get('pick')?continuation.selected:null;
         try { learnUrl(url); } catch (e) {}
@@ -3069,16 +3073,32 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         var responseGeneration=availabilityGeneration,responseSource=requestSource || currentSourceKey();
         var active=Lampa.Activity.active(),card=object && (object.movie || object.card) || active && active.activity && active.activity.component===comp && (active.movie || active.card) || (componentNow()===comp ? movie : null);
         var state=onlineState(),isMovie=card && tmdbKind(card)==='movie';
+        var routes=providerUrl && state?.folderRows(str);
+        if(routes?.length && responseSource && routes.every(function(row){
+          var path=String(row.url || '').match(/^(?:https?:\/\/[^/]+)?\/lite\/([\w-]+)(?=[/?#]|$)/i);
+          return path && path[1].toLowerCase()!==responseSource.toLowerCase();
+        }))return;
         var search=state && state.sourceMatches(str,card,providerUrl,isMovie);
         comp.lampaViewSourceChoices=null;
         comp.lampaViewSourceNoMatches=false;
         if(search){
-          if(search.target && folderChain.length<6 && folderChain.indexOf(search.target)<0){
+          if(!autoFolder && search.target && folderChain.length<6 && folderChain.indexOf(search.target)<0){
             parsing=true;
-            try { if(typeof comp.reset==='function')comp.reset();return comp.request(search.target); }
+            try {
+              if(typeof comp.reset==='function')comp.reset();
+              autoFolder={url:search.target,rows:search.rows};
+              return comp.request(search.target);
+            } catch(error) {
+              var pending=autoFolder;
+              if(typeof comp.doesNotAnswer==='function')comp.doesNotAnswer();
+              else if(typeof comp.empty==='function')comp.empty();
+              if(pending)comp.lampaViewFailedFolders=pending.rows;
+              if(componentNow()===comp)scheduleNow();
+              return;
+            }
             finally { parsing=false; }
           }
-          var candidateFolders=!isMovie && state.folderRows(str);
+          var candidateFolders=!isMovie && routes;
           var distinctSeasons=candidateFolders && state.folderSeasons(candidateFolders,card);
           var metadata=window.LampaView && window.LampaView.episodeMetadata;
           // A season/cour menu needs the native release map even when two parts share a season.
@@ -3269,6 +3289,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         // pending state must not inherit the preceding page's availability.
         if(responseGeneration===availabilityGeneration){
           comp.lampaViewAvailability=availability.state;comp.lampaViewAvailabilitySource=responseSource;
+          if(autoFolder?.generation===responseGeneration && autoFolder.url===providerUrl && /^(empty|error)$/.test(availability.state)){
+            comp.lampaViewFailedFolders=autoFolder.rows;
+            autoFolder=null;
+            if(componentNow()===comp)scheduleNow();
+          }
           if (movie && componentNow() === comp && responseSource && availability.state !== 'unknown' && (!comp.lampaViewManualNavigation || availability.state==='ok')) probeSave(qualityScope(), responseSource, availability.state, availability.count);
           if(availability.state==='empty')setTimeout(function(){if(comp===componentNow() && responseGeneration===availabilityGeneration)switchReady(comp);},0);
         }
@@ -3301,9 +3326,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var noAnswer=comp.doesNotAnswer;
       comp.doesNotAnswer=function(){
         var failedSource=requestSource || currentSourceKey();
+        var fallback=autoFolder?.generation===availabilityGeneration && autoFolder.url===providerUrl?autoFolder.rows:null;
         var result=noAnswer.apply(comp,arguments);
         if(typeof comp.render==='function')hostTimerStop({node:$(comp.render())});
         comp.lampaViewAvailability='error';comp.lampaViewAvailabilitySource=failedSource;
+        if(fallback && requestSource===failedSource){comp.lampaViewFailedFolders=fallback;autoFolder=null;}
         if(movie && componentNow()===comp && failedSource && !comp.lampaViewManualNavigation)probeSave(qualityScope(),failedSource,'error',0);
         var generation=availabilityGeneration;
         setTimeout(function(){if(comp===componentNow() && generation===availabilityGeneration)switchReady(comp);},0);
@@ -3497,6 +3524,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     try { return hash && Lampa.Timeline.view(hash) || {}; } catch (e) { return {}; }
   }
 
+  function episodeCheckpoint(record,timeline,hash) {
+    if(record.found && (!hash || String(record.hash)===String(hash)))return record;
+    return timeline;
+  }
+
   function readCard(node, index, readProgress, season, isSeries) {
     var origin = $(node);
     var px = origin.hasClass('onl-online-prestige--folder') || origin.hasClass('onl-online-prestige--full') ? 'onl-' : '';
@@ -3544,6 +3576,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       recorded: !!progress.found,
       manual: !!progress.manual,
       playbackPercent: progress.playbackPercent,
+      checkpoint: isSeries && !unassigned ? episodeCheckpoint(progress,timeline,hash) : null,
       hash: hash,
       line: line,
       viewed: origin.find('.' + px + 'online-prestige__viewed').length > 0,
@@ -4034,6 +4067,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function cardProgress(item) {
+    if(serial && !item.folder && !item.unassigned)return episodeReadout(item).percent;
     var percent = Math.min(100, percentOf(item));
     // A native marker stands in for missing playback data only.
     return Math.round(percent || (!item.recorded && item.viewed ? 100 : 0));
@@ -5671,7 +5705,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       !empty.find('.online-empty__title,.onl-online-empty__title').length) {
       return { kind: 'loading', node: empty };
     }
-    return { kind: 'note', node: empty };
+      return { kind: 'note', node: empty, fallbackRows:owner?.lampaViewFailedFolders };
   }
 
   var KNOWN_KEY = 'nova_plus_components';
@@ -5775,6 +5809,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return [
       native.node.find('.online-empty__title,.onl-online-empty__title').text().trim(),
       !!native.noMatches,
+      (native.fallbackRows || []).map(function(row){return row.url;}).join(','),
       currentSourceKey(),
       sourceTitle(),
       (groups.sort || []).length,
@@ -5808,7 +5843,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         if(event.type==='keydown' && !event.repeat)node.trigger('hover:enter');
       });
       bind(node,function(){
-        if(componentNow()!==owner || owner.lampaViewSourceChoices!==rows)return;
+        if(componentNow()!==owner || owner.lampaViewSourceChoices!==rows && owner.lampaViewFailedFolders!==rows)return;
         owner.lampaViewManualNavigation=true;
         switchStart('source');
         if(typeof owner.reset==='function')owner.reset();
@@ -5903,7 +5938,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var available=sourceList();
     var next = nextSource();
     var owner=componentNow();
-    var auto = !!next && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
+    var auto = !!next && !native.fallbackRows?.length && autoSwitchOn() && !(owner && (owner.lampaViewManualNavigation || owner.lampaViewManualSource));
 
     if (next) {
       addAction(text('nova_try_source', 'nova_plus_try_source')
@@ -5975,6 +6010,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       ui.list.empty();
       ui.movieWatchStatus.empty().append(note);
     }else ui.list.empty().append(note);
+    if(native.fallbackRows?.length)drawSourceMatches(owner,native.fallbackRows,provider).insertAfter(note);
     if(ui.strip)ui.strip.toggle(!movieWatchLayout());
     try { if (typeof wideNoteFit === 'function') wideNoteFit(); } catch (e) {}
     refreshCollection();
@@ -6487,6 +6523,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       item.duration=Number(timing.duration) || (serial && !item.unassigned ? Number(timeline.duration) : 0) || 0;
       item.updated=record.updated || 0;
       item.manual=!!record.manual;item.playbackPercent=record.playbackPercent;
+      item.checkpoint=serial && !item.unassigned?episodeCheckpoint(record,timeline,item.hash):null;
       item.recorded=!!record.found;item.percent = percent;
       if (item.origin) item.viewed = item.origin.find('.' + (item.px || '') + 'online-prestige__viewed').length>0;
 
@@ -7134,50 +7171,28 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     },function(){finish(null);});}catch(error){finish(null);}
   }
 
-  var episodeMoreFrame=0;
-  function scheduleEpisodeMore(){
-    if(episodeMoreFrame)return;
-    episodeMoreFrame=requestAnimationFrame(function(){
-      episodeMoreFrame=0;
-      if(!ui.list)return;
-      var mobile=document.body.classList.contains('pt-mobile'),changed=false;
-      ui.list.find('.pt-episode-more').each(function(){
-        var $button=$(this),box=this.previousElementSibling;
-        var visible=mobile && (this.getAttribute('aria-expanded')==='true' ||
-          box && box.clientHeight>0 && box.scrollHeight>box.clientHeight+1);
-        if(this.hidden===!visible)return;
-        this.hidden=!visible;
-        $button.toggleClass('selector',!!visible);
-        changed=true;
-      });
-      if(changed && Lampa.Controller.enabled()?.name==='content')refreshCollection();
-    });
-  }
-  Lampa.Listener.follow('resize_end',scheduleEpisodeMore);
-  document.addEventListener('minimal:interface-size',scheduleEpisodeMore);
-  document.fonts?.ready?.then(scheduleEpisodeMore);
-
   function episodeOverview(card,episode){
-    var value=String(episode.overview || '').replace(/\s+/g,' ').trim(),box=card.find('.nova-card__overview');
-    if(!value){box.next('.pt-episode-more').remove();box.remove();return;}
-    if(!box.length)box=$('<div class="nova-card__overview"></div>').appendTo(card.find('.nova-card__body'));
-    box.text(value);
-    if(!card.hasClass('nova-card--rowlist'))return;
-    if(!box.next('.pt-episode-more').length){
-      var button=$('<button type="button" class="pt-episode-more" aria-expanded="false" hidden></button>')
-        .text(lampaViewText('Ещё')).insertAfter(box);
-      var lastActivation=-Infinity;
-      button.on('click hover:enter',function(event){
+    var value=String(episode.overview || '').replace(/\s+/g,' ').trim();
+    var box=card.find('.nova-card__overview');
+    if(!value){box.remove();return;}
+    if(!box.length){
+      var list=card.hasClass('nova-card--rowlist') && document.body.classList.contains('pt-mobile');
+      box=$(list
+        ?'<button type="button" class="nova-card__overview pt-episode-overview" aria-haspopup="dialog"></button>'
+        :'<div class="nova-card__overview"></div>').appendTo(card.find('.nova-card__body'));
+      if(list)box.on('pointerdown touchstart touchend mouseup',function(event){event.stopPropagation();}).on('click hover:enter',function(event){
         event.preventDefault();event.stopImmediatePropagation();
-        if(Date.now()-lastActivation<200)return;
-        lastActivation=Date.now();
-        var expanded=button.attr('aria-expanded')==='true';
-        button.attr('aria-expanded',String(!expanded)).text(lampaViewText(expanded?'Ещё':'Свернуть'));
-        box.toggleClass('pt-overview-expanded',!expanded);
-        scheduleEpisodeMore();
+        var control=this,rail=control.closest('.scroll'),position=rail?.scrollTop;
+        window.LampaView?.openReadableModal?.({value:control.textContent,title:lampaViewText('Описание'),onClose:function(){
+          if(!control.isConnected)return;
+          ui_focus=card.attr('data-nova-focus');
+          contentEnable();
+          if(rail)rail.scrollTop=position;
+          control.focus({preventScroll:true});
+        }});
       });
     }
-    scheduleEpisodeMore();
+    box.text(value);
   }
 
   function wideTags(item) {
@@ -7398,13 +7413,29 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return badge;
   }
 
+  function episodeReadout(item) {
+    var checkpoint=item.checkpoint || {},viewed=isSeen(item);
+    var time=Math.max(0,Number(checkpoint.time) || 0);
+    var provider=String(item.providerTime || '');
+    var localDuration=Math.max(0,Number(checkpoint.duration) || 0);
+    var providerDuration=/^\d+:\d{2}(?::\d{2})?$/.test(provider)?wideSeconds(provider):0;
+    var total=localDuration || providerDuration || item.metadataDuration || 0;
+    var percent=Math.max(0,Number(checkpoint.manual?checkpoint.playbackPercent:checkpoint.percent) || 0);
+    // Alternate versions may legitimately outlast a catalogue duration.
+    // Never invent a position from a percent or mix that position with a shorter fallback.
+    if(time>total && total && !localDuration)total=0;
+    if(total && time>total)time=total;
+    if(time && total)percent=time/total*100;
+    else if(!percent && viewed)percent=100;
+    if(item.soon)percent=0;
+    return {viewed:viewed,time:time,total:total,percent:Math.min(100,percent)};
+  }
+
   function wideProgressReadout(card, item) {
     var thumb=card.find('.nova-card__thumb');
-    var viewed=isSeen(item),time=item.position;
-    var realPercent=item.manual?item.playbackPercent:item.recorded || !viewed ? item.percent : null;
-    var total=item.duration || wideSeconds(item.providerTime) || item.metadataDuration;
-    var percent=watchReadoutPercent(realPercent,time,item.duration);
+    var readout=episodeReadout(item),viewed=readout.viewed,percent=readout.percent,time=readout.time,total=readout.total;
     var clock=[time>0?wideClock(time):'',total>0?wideClock(total):''].filter(Boolean).join(' / ');
+    card.find('.nova-card__line .time-line>div').css('width',percent+'%');
     var strip = thumb.children('.nova-card__strip');
     if (item.soon || !viewed && !percent && !clock) { strip.remove(); return; }
     if (!strip.length) strip = $('<div class="nova-card__strip"></div>').appendTo(thumb);
@@ -7415,18 +7446,17 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function paintEpisodeTitle(card,item,name) {
     var title=card.find('.nova-card__title');
-    if(!title.parent().hasClass('pt-episode-title'))title.wrap('<div class="pt-episode-title"></div>');
-    var row=title.parent();
-    row.children('.pt-episode-number').not(title).remove();
-    if(name)title.text(episodeTitle(item,name));
+    var thumb=card.find('.nova-card__thumb');
+    thumb.children('.pt-episode-number').remove();
+    var caption=episodeTitle(item,name || item.title);
     var number=displayEpisodeNumber(item);
-    if(!Number.isInteger(number))return;
+    if(!Number.isInteger(number)){title.text(caption);return;}
     var label=text('torrent_serial_episode','nova_plus_episode')+' '+number;
     var marker=item.num===0?lampaViewText('Дополнительный выпуск'):label;
-    var caption=title.text().trim().replace(/\s+/g,' ').toLowerCase();
-    var combined=caption===label.toLowerCase() || caption===marker.toLowerCase();
-    title.toggleClass('pt-collection-pill pt-episode-number',combined);
-    if(!combined)$('<span class="pt-episode-number pt-collection-pill"></span>').text(marker).insertBefore(title);
+    var plain=caption.trim().replace(/\s+/g,' ').toLowerCase();
+    var alreadyNumbered=/^\d+\.\s/.test(caption) || plain===label.toLowerCase() || plain===marker.toLowerCase();
+    title.text(item.num===0 || alreadyNumbered?caption:number+'. '+caption);
+    $('<span class="pt-episode-number pt-collection-pill"></span>').text(marker).prependTo(thumb);
   }
 
   function paintEpisodeDuration(card,item,episode) {
@@ -8317,7 +8347,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     };
 
     var seasonControl=function(key,value,open,row){
-      var control=tool(key,'',value,{},open);
+      var control=tool(key,'',value,{icon:ICON.season},open);
       control.attr('data-nova-season-control',key);
       control.attr({role:'button',tabindex:'0','aria-haspopup':'dialog'});
       control.on('keydown.novaSeason keyup.novaSeason',function(event){

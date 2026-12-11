@@ -159,14 +159,16 @@ export function sourceMatches(body,card,providerUrl,movieCard=false){
  if(html?.some(row=>/^(play|call)$/.test(row.method)))return null;
  const folders=html?html.filter(row=>row.method==='link'):folderRows(body);
  const nativeEmpty=filmixMovie && availability(body).state==='empty';
- if(!similar && !(filmixMovie && (seasonList || folders.length || nativeEmpty)) && !folders.some(row=>row?.similar))return null;
- const rows=new Map();
  const aliases=new Set([card.title,card.original_title,card.name,card.original_name].flatMap(value=>String(value || '').split(/\s*[\/|]\s*/).map(titleClean)).filter(Boolean));
+ const namesTitle=row=>String(row.text || row.title || row.name || '').trim().split(/\s*[\/|]\s*/).some(part=>aliases.has(titleClean(part.replace(/\s*[([–-]?\s*(?:19|20)\d{2}[)\]]?\s*$/,''))));
+ const plainTitleFolder=!seasonList && folders.length===1 && namesTitle(folders[0]) && folders[0].season==null && folders[0].s==null;
+ if(!similar && !(filmixMovie && (seasonList || folders.length || nativeEmpty)) && !plainTitleFolder && !folders.some(row=>row?.similar))return null;
+ const rows=new Map(),doubtful=[];
  const cardYear=String(card.release_date || card.first_air_date || '').slice(0,4);
  base.hash='';
  const root=new URL(base.href);root.searchParams.sort();
  for(const raw of folders){
-  if(raw?.method!=='link' || !filmixMovie && !similar && !raw.similar || typeof raw.url!=='string' || !raw.url.trim())continue;
+  if(raw?.method!=='link' || !filmixMovie && !similar && !plainTitleFolder && !raw.similar || typeof raw.url!=='string' || !raw.url.trim())continue;
   const title=String(raw.text || raw.title || raw.name || '').trim();
   if(!title)continue;
   let url;
@@ -177,21 +179,26 @@ export function sourceMatches(body,card,providerUrl,movieCard=false){
   const year=[raw.start_date,raw.year,(title.match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/) || [])[1]].map(value=>String(value || '').slice(0,4)).find(value=>/^[1-9]\d{3}$/.test(value)) || '';
   const img=typeof raw.img==='string' && /^(?:https?:\/\/[^/]|\/(?!\/))/i.test(raw.img)?raw.img:'';
   const identity=sourceIdentity(raw,card);
-  const sameTitle=title.split(/\s*[\/|]\s*/).some(part=>aliases.has(titleClean(part.replace(/\s*[([–-]?\s*(?:19|20)\d{2}[)\]]?\s*$/,''))));
+  const sameTitle=namesTitle(raw);
   const release=!movieCard && providerRelease(raw,card);
-  if(identity==='different' || identity==='unknown' && !release && (!sameTitle || cardYear && year && cardYear!==year))continue;
+  const rawKind=String(raw.media_type || raw.mediaType || raw.kind || raw.type || '').toLowerCase();
+  const kind=/^(movie|film)$/.test(rawKind)?'movie':/^(tv|series|serial|show)$/.test(rawKind)?'tv':'';
+  const conflict=Boolean(kind && kind!==(movieCard?'movie':'tv') || cardYear && year && cardYear!==year && (movieCard || !release || !release.explicit));
   const detail=[raw.original_title || raw.original_name,raw.country || raw.countries,raw.quality,raw.translation || raw.translate]
    .filter(value=>typeof value==='string' && value.trim() && titleClean(value)!==titleClean(title));
   const ref=['postid','pick','uri','news','orid','link','id'].map(key=>url.searchParams.get(key)).find(value=>/^[\w-]{1,24}$/.test(value || ''));
   const route=new URL(url.href);route.searchParams.sort();
   if(route.href===root.href)continue;
   const previous=rows.get(route.href);
-  const explicit=identity==='confirmed';
-  rows.set(route.href,{text:title,year,img,url:url.href,detail:[...new Set(detail)],ref,
-   knownRelease:!!release && identity!=='conflict',confirmed:previous?previous.confirmed && explicit:explicit});
+  const confirmed=!conflict && (identity==='confirmed' || !movieCard && identity==='unknown' && sameTitle && year && year===cardYear && !/[?&](?:s|season)=/i.test(url.search));
+  const entry={text:title,year,img,url:url.href,detail:[...new Set(detail)],ref,
+   knownRelease:!!release && !conflict && identity!=='conflict',confirmed:previous?previous.confirmed && confirmed:confirmed};
+  if(identity==='different' || identity==='unknown' && !release && !sameTitle){doubtful.push(entry);continue;}
+  rows.set(route.href,entry);
  }
- // Only identifiers supplied on the result itself prove a match. Root request
- // parameters, provider IDs, titles and years are not external identities.
+ if(folders.length===1 && !rows.size && doubtful[0])rows.set(doubtful[0].url,doubtful[0]);
+ // Movie search still requires an external ID from the result. A unique
+ // series title with its exact release year can identify the project folder.
  const options=[...rows.values()],choice=options[0];
  return {rows:options,target:options.length===1 && choice.confirmed?choice.url:null};
 }

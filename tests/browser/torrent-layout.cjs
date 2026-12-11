@@ -21,13 +21,13 @@ async function verify(page,mobile){
  assert.equal(data.labelSizes[0],data.labelSizes[1],'dubbing and subtitle labels use the same scale');assert.equal(data.tagSizes[0],data.tagSizes[1],'language tags use the same scale');
  assert.ok(data.scroll.height>90,'release list has usable scrolling space');
  assert.ok(data.scroll.right<=data.width+1,'list fits the viewport');
- assert.ok(data.head.bottom<=data.banner.top+1 || !mobile,'mobile controls are above the scrolling banner');
+ assert.ok(data.banner.bottom<=data.head.top+1 || !mobile,'mobile controls follow the banner');
  assert.ok(data.head.bottom<=data.height,'controls are visible');
  assert.ok(data.first.top<data.scroll.bottom,'first release is on screen');
  if(mobile){
   const leftGap=data.first.left-data.root.left,rightGap=data.root.right-data.first.right;
   assert.ok(Math.abs(leftGap-rightGap)<=1,'release list has equal horizontal gutters: '+JSON.stringify({leftGap,rightGap}));
-  assert.equal(data.scrollOwnsBanner,true,'the mobile banner is in the release scroll');assert.ok(data.first.top>=data.banner.bottom-1,'releases follow the banner');
+  assert.equal(data.scrollOwnsBanner,true,'the mobile banner is in the release scroll');assert.ok(data.first.top>=data.head.bottom-1,'releases follow the controls');
   assert.ok(Math.abs(data.banner.width/data.banner.height-1.65)<.05,'banner uses the Online aspect ratio');
   assert.equal(data.buttons.length,3);
   assert.ok(data.banner.width>=data.width*.85,'banner uses the full mobile content width');
