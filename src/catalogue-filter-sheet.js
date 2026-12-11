@@ -28,28 +28,74 @@ function filterRow(title,activate){
  return {row,value};
 }
 
-export function openFilterCommands(L,trigger,restore,commands){
- if(L.Modal.opened() || L.Select.opened() || !commands.length)return;
+export function openFilterCommands(L,trigger,restore,readCommands,focusKey){
+ if(!trigger.isConnected || L.Modal.opened() || L.Select.opened())return;
+ const commands=readCommands();
+ if(!commands)return;
+ if(!commands.length){restore();return;}
  const {panel,head,close,form}=frame(finish);
+ panel.classList.add('pt-watch-filter-sheet');
+ window.jQuery(panel).on('hover:focus','button',function(){
+  const active=document.activeElement;
+  if(document.body.matches('.pt-tv,.pt-arrow-navigation') && active!==this && panel.contains(active))active.blur();
+ });
  const icons=document.createElement('div');icons.className='pt-watch-filter-icons';
+ const controls=new Map();
+ function resume(key){
+  requestAnimationFrame(()=>{
+   if(L.Modal.opened() || L.Select.opened() || [...document.querySelectorAll('.search-box,.settings-input')].some(node=>node.getClientRects().length))return;
+   if(!trigger.isConnected){if(readCommands())restore();return;}
+   openFilterCommands(L,trigger,restore,readCommands,key);
+  });
+ }
+ function withSelectReturn(key,action){
+  const native=L.Select.show;
+  let opened=false;
+  function show(config,...args){
+   opened=true;
+   const wrap=(handler,back)=>function(...event){
+    const opensChild=withSelectReturn(key,()=>typeof handler==='function'?handler.apply(this,event):back && L.Select.hide());
+    if(!opensChild && !L.Select.opened() && !L.Modal.opened())resume(key);
+   };
+   return native.call(this,{...config,onBack:wrap(config.onBack,true),onSelect:wrap(config.onSelect,false)},...args);
+  }
+  L.Select.show=show;
+  try{action();}finally{if(L.Select.show===show)L.Select.show=native;}
+  return opened;
+ }
  for(const command of commands){
-  const activate=()=>{if(panel.isConnected){finish(false);command.run();}};
+  const activate=()=>{
+   if(!panel.isConnected)return;
+   const latest=readCommands()?.find(entry=>entry.key===command.key);
+   finish(false);
+   if(!latest){resume(command.key);return;}
+   if(latest.direct){latest.run();resume(command.key);}
+   else if(!withSelectReturn(command.key,()=>latest.run()) && !L.Modal.opened() && !L.Select.opened())resume(command.key);
+  };
+  let control;
   if(command.icon){
-   const icon=button('','minimal-catalogue-filter-close',activate);
-   icon.title=command.title;icon.setAttribute('aria-label',command.title);icon.append(command.icon);
-   icons.append(icon);
+   control=button('','pt-watch-filter-icon minimal-catalogue-filter-close',activate);
+   control.title=command.title;control.setAttribute('aria-label',command.title);control.dataset.state=command.state || '';
+   control.appendChild(command.icon());icons.appendChild(control);
   }else{
    const {row,value}=filterRow(command.title,activate);
-   value.textContent=command.value || '';form.append(row);
+   if(command.glyph)row.firstElementChild.insertAdjacentHTML('afterbegin','<svg class="pt-watch-filter-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+command.glyph+'</svg>');
+   value.textContent=command.value || '';
+   row.setAttribute('aria-label',[command.title,command.value].filter(Boolean).join(' · '));
+   row.setAttribute('aria-haspopup','listbox');
+   form.appendChild(row);control=row;
   }
+  control.dataset.ptWatchCommand=command.key;
+  controls.set(command.key,control);
  }
  head.insertBefore(icons,close);
+ close.dataset.ptWatchCommand='close';
  function finish(returnFocus){
   if(!panel.isConnected)return;
   L.Modal.close();
   if(returnFocus)restore();
  }
- const config={title:'',html:window.jQuery(panel),scroll:{nopadding:true},select:form.firstElementChild || close,onBack:()=>finish(true)};
+ const config={title:'',html:window.jQuery(panel),scroll:{nopadding:true},select:controls.get(focusKey) || form.firstElementChild || icons.firstElementChild || close,onBack:()=>finish(true)};
  const onClose=event=>{
   if(event.active!==config)return;
   trigger.setAttribute('aria-expanded','false');
@@ -61,7 +107,7 @@ export function openFilterCommands(L,trigger,restore,commands){
  modal?.classList.add('minimal-catalogue-filter-modal');
  modal?.addEventListener('click',event=>{if(event.target===modal)finish(true);});
  trigger.setAttribute('aria-expanded','true');
- config.select.focus({preventScroll:true});
+ if(!document.body.matches('.pt-tv,.pt-arrow-navigation'))config.select.focus({preventScroll:true});
 }
 
 export default function filterSheet(L,state,fields,normalize){

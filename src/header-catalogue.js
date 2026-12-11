@@ -12,9 +12,10 @@ export default function headerCatalogue(L,context=false){
  let current;
  function restore(){
   L.Controller.toggle('head');
-  if(button.isConnected){
-   L.Controller.collectionFocus(button,button.closest('.head__body'));
-   if(!document.body.classList.contains('pt-tv'))button.focus({preventScroll:true});
+  const target=button.isConnected?button:context?document.querySelector('.head .open--search'):null;
+  if(target){
+   L.Controller.collectionFocus(target,target.closest('.head__body'));
+   if(!document.body.matches(context?'.pt-tv,.pt-arrow-navigation':'.pt-tv'))target.focus({preventScroll:true});
   }
  }
  function open(){current?.open(button,restore);}

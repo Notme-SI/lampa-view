@@ -12,13 +12,16 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
     await stage(page,true,2);const values=[];
     for(const size of ['small','normal','bigger']){
      await page.evaluate(size=>Lampa.Storage.set('interface_size',size),size);await page.waitForTimeout(200);
+     await page.locator('.pt-head-watch-controls').evaluate(node=>jQuery(node).trigger('hover:enter'));
+     await page.locator('.pt-watch-filter-sheet').waitFor({state:'visible'});
      const value=await page.evaluate(()=>{
-      const rect=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};},head=document.querySelector('.head'),root=document.querySelector('.nova-plus-root'),bar=root.querySelector('.nova-plus__bar');
+      const rect=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};},head=document.querySelector('.head'),root=document.querySelector('.nova-plus-root'),sheet=document.querySelector('.pt-watch-filter-sheet');
       const cols=[...root.querySelectorAll('.nova-card--wide')].map(rect);
-      return {size:Lampa.Storage.get('interface_size'),font:parseFloat(getComputedStyle(document.body).fontSize),icon:rect(head.querySelector(document.body.classList.contains('pt-mobile')?'.open--search svg':'.head__menu-icon svg')),menu:rect(head.querySelector(document.body.classList.contains('pt-mobile')?'.open--search':'.head__menu-icon')),head:rect(head),poster:rect(document.querySelector('#qa-scale-rail .card')),bar:rect(bar),buttons:[...bar.querySelectorAll('.nova-chip')].map(rect),root:rect(root),cols};
+      return {size:Lampa.Storage.get('interface_size'),font:parseFloat(getComputedStyle(document.body).fontSize),icon:rect(head.querySelector(document.body.classList.contains('pt-mobile')?'.open--search svg':'.head__menu-icon svg')),menu:rect(head.querySelector(document.body.classList.contains('pt-mobile')?'.open--search':'.head__menu-icon')),head:rect(head),poster:rect(document.querySelector('#qa-scale-rail .card')),sheet:rect(sheet),buttons:[...sheet.querySelectorAll('button')].map(rect),root:rect(root),cols};
      });
+     await page.evaluate(()=>Lampa.Controller.back());
      assert.ok(value.font>0 && value.menu.right<=device.width+1);assert.ok(value.menu.bottom<=value.head.bottom+1,'Menu stays within header: '+JSON.stringify({device,size,menu:value.menu,head:value.head}));
-     for(const button of value.buttons)assert.ok(button.left>=value.root.left-1 && button.right<=value.root.right+1,'toolbar stays inside '+JSON.stringify({device,size,value}));
+     for(const button of value.buttons)assert.ok(button.left>=value.sheet.left-1 && button.right<=value.sheet.right+1,'Filter controls stay inside their sheet '+JSON.stringify({device,size,value}));
      for(const col of value.cols)assert.ok(col.right<=value.root.right+1 && col.width>0,'episode grid stays inside '+JSON.stringify({device,size,value}));
      if(device.mode==='mobile')assert.ok(value.buttons.every(button=>button.height>=43.5),'touch targets retain their minimum '+JSON.stringify({device,size,buttons:value.buttons}));
      values.push(value);

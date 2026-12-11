@@ -205,7 +205,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     source: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /> </svg>',
     voice: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2 10v3" /> <path d="M6 6v11" /> <path d="M10 3v18" /> <path d="M14 8v7" /> <path d="M18 5v13" /> <path d="M22 10v3" /> </svg>',
     season: '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 3h10m-7 8 5 2.5-5 2.5z"/></svg>',
-    grid: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg>',
+    grid: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>',
     list: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M15 12H3M9 5H3"/></svg>',
     eye: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="12" r="2.6"></circle></svg>'
   };
@@ -1248,7 +1248,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     head.find('.simple-button.selector').each(function () {
       var node = $(this);
-      if (node.is(KNOWN_BUTTONS) || node.closest('.nova-plus-root').length) return;
+      if (this.hidden || node.hasClass('hide') || node.is(KNOWN_BUTTONS) || node.closest('.nova-plus-root').length) return;
       var label = node.children('span').first().text().trim();
       var value = node.children('div').not('.hide').last().text().trim();
       if (!value) value = node.children('div').last().text().trim();
@@ -5062,6 +5062,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function openExtra(index) {
     var entry = extras[index];
     if (!entry) return;
+    if (root?.[0]?.classList.contains('pt-header-watch-controls')) {
+      return entry.node.trigger('hover:enter');
+    }
 
     var key = 'extra:' + index;
     if (ui_open === key) return uiToggle(key);

@@ -30,12 +30,16 @@ const {stage}=require('../fixtures/online-browser.cjs');
    await page.evaluate(()=>document.querySelectorAll('.activity:not(.activity--active)').forEach(node=>{node.style.display='none';}));
    await page.waitForFunction(()=>getComputedStyle(Lampa.Activity.active().activity.render(true)).opacity==='1');
    if(process.env.LAMPA_QA_OUTPUT){fs.mkdirSync(process.env.LAMPA_QA_OUTPUT,{recursive:true});await page.screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,name+'-trakt-home.png')});}
+   await page.evaluate(()=>{if(!document.querySelector('.head .open--search'))jQuery('<div class="head__action open--search selector"></div>').appendTo('.head__actions');});
    await stage(page,true);
    await page.evaluate(()=>{Lampa.DeviceInput.init();Lampa.Controller.observe();Lampa.Keypad.init();Lampa.Keypad.enable();Navigator.follow('focus',event=>Lampa.Controller.focus(event.elem));});
-   const bar=await page.locator('.nova-plus-root .nova-plus__bar').last().evaluate(el=>[...el.querySelectorAll('.nova-chip')].map(n=>({key:n.dataset.novaFocus,text:n.innerText,icon:!!n.querySelector('svg')})));
-   assert.deepEqual(bar.map(item=>item.key),['view','direction','source','voice']);assert.equal(bar[0].text,'');assert.ok(bar[0].icon);
-   await page.evaluate(()=>jQuery('.nova-plus-root [data-nova-focus=source]').last().trigger('hover:enter'));await page.waitForSelector('.selectbox--open');assert.equal(await page.locator('.selectbox-item').count(),1);await page.keyboard.press('Escape');
-   await page.evaluate(()=>jQuery('.nova-plus-root [data-nova-focus=view]').last().trigger('hover:enter'));await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>Lampa.Storage.get('nova_plus_view')),'list');
+   await page.locator('.pt-head-watch-controls').evaluate(node=>jQuery(node).trigger('hover:enter'));
+   const sheet=page.locator('.pt-watch-filter-sheet');await sheet.waitFor({state:'visible'});
+   const bar=await sheet.locator('button[data-pt-watch-command]').evaluateAll(nodes=>nodes.map(n=>({key:n.dataset.ptWatchCommand,text:n.innerText,icon:!!n.querySelector('svg')})));
+   for(const key of ['view','direction','source','voice','season'])assert.equal(bar.filter(item=>item.key===key && item.icon).length,1);
+   assert.equal(bar.find(item=>item.key==='view').text,'');
+   await sheet.locator('[data-pt-watch-command=source]').evaluate(node=>jQuery(node).trigger('hover:enter'));await page.waitForSelector('.selectbox--open');assert.equal(await page.locator('.selectbox-item').count(),1);await page.keyboard.press('Escape');
+   await sheet.locator('[data-pt-watch-command=view]').evaluate(node=>jQuery(node).trigger('hover:enter'));await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>Lampa.Storage.get('nova_plus_view')),'list');
    assert.equal(await page.locator('.nova-plus-root [data-nova-focus=order],.nova-plus-root [data-nova-focus=look]').count(),0);
    assert.deepEqual(r.errors,[]);await r.context.close();console.log(name+': localized Trakt posters, restored carousel and saved row order; icon-first compact controls and native source popup passed');
   }finally{await browser.close();}

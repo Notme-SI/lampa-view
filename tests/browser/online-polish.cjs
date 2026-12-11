@@ -63,17 +63,26 @@ async function holiday(page,name){
     await page.waitForTimeout(1600);
     await page.evaluate(()=>{Lampa.Api.sources.tmdb.get=(url,p,ok)=>setTimeout(()=>ok(url.includes('/season/')?{episodes:[{episode_number:1,name:'Название серии',vote_average:8.4,air_date:'2025-01-01'}]}:{logos:[]}),5);});
     await stage(page,true,2);
+    const sheet=page.locator('.pt-watch-filter-sheet');
+    const openFilters=async()=>{
+     await page.locator('.pt-head-watch-controls').evaluate(node=>jQuery(node).trigger('hover:enter'));
+     await sheet.waitFor({state:'visible'});
+    };
     if(mode==='mobile'){
-     const toolbar=await page.locator('.nova-plus__bar').evaluate(node=>{const r=node.getBoundingClientRect();return {height:r.height,inside:[...node.querySelectorAll('.nova-chip')].every(button=>{const b=button.getBoundingClientRect();return b.left>=r.left-1 && b.right<=r.right+1 && b.height>=43.5;}),buttons:[...node.querySelectorAll('.nova-chip')].map(button=>({key:button.dataset.novaFocus,x:button.getBoundingClientRect().x,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height})),labels:[...node.querySelectorAll('.nova-chip.selector:not(.nova-chip--view-icon):not([data-nova-season-control])')].every(button=>button.getAttribute('aria-label')),overflow:node.closest(".nova-plus-root").scrollWidth>node.closest(".nova-plus-root").clientWidth+1};});
-     assert.ok(toolbar.height<=100,'Mobile controls fit inside the wrapping toolbar');assert.ok(toolbar.inside,JSON.stringify(toolbar));assert.ok(toolbar.labels);assert.equal(toolbar.overflow,false);
+     await openFilters();
+     const buttons=await sheet.locator('button').evaluateAll(nodes=>nodes.map(node=>{const b=node.getBoundingClientRect();return {inside:b.x>=0&&b.right<=innerWidth+1,valid:b.height>=43.5&&!!node.getAttribute('aria-label')};}));
+     assert.ok(buttons.length>=5 && buttons.every(button=>button.inside && button.valid),'Mobile filter controls fit and keep 44px targets');
+     await page.evaluate(()=>Lampa.Controller.back());
     }
     await page.evaluate(()=>{Lampa.DeviceInput.init();Lampa.Controller.observe();window.qaBacks=0;Lampa.Controller.add('content',{toggle(){Lampa.Controller.collectionSet(qaRoot[0]);},back(){qaBacks++;}});Lampa.Controller.toggle('content');});
     for(const theme of ['minimal','glass']){
      await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
-     const controls=await page.locator('.nova-plus__bar>.nova-chip').evaluateAll(nodes=>nodes.map(node=>{const a=node.getBoundingClientRect(),b=node.querySelector('.nova-chip__glyph')?.getBoundingClientRect(),s=getComputedStyle(node);return {key:node.dataset.novaFocus,w:a.width,h:a.height,icon:b?.width,font:parseFloat(s.fontSize),center:b?[Math.abs(a.x+a.width/2-b.x-b.width/2),Math.abs(a.y+a.height/2-b.y-b.height/2)]:[],radius:s.borderRadius,badges:node.querySelectorAll('.nova-chip__badge').length};}));
+     await openFilters();
+     const controls=await sheet.locator('button[data-pt-watch-command]').evaluateAll(nodes=>nodes.map(node=>{const a=node.getBoundingClientRect(),b=node.querySelector('svg')?.getBoundingClientRect(),s=getComputedStyle(node);return {key:node.dataset.ptWatchCommand,w:a.width,h:a.height,icon:b?.width,center:b?[Math.abs(a.x+a.width/2-b.x-b.width/2),Math.abs(a.y+a.height/2-b.y-b.height/2)]:[],radius:s.borderRadius,badges:node.querySelectorAll('.nova-chip__badge').length};}));
      const view=controls.find(n=>n.key==='view');
-     for(const control of controls){if(control.icon===undefined)continue;assert.ok(control.icon>=control.font*1.15,'Vendor max-width must not shrink the glyph');if(['view','direction'].includes(control.key)){assert.ok(Math.abs(control.icon-view.icon)<1);assert.ok(Math.abs(control.w-control.h)<1);assert.equal(control.radius,'50%');assert.ok(control.center.every(value=>value<1),'Icon is centered in its circle');}else{assert.ok(Math.abs(control.icon-view.icon)<1,'All toolbar glyphs have the same size');assert.ok(control.icon<control.h,'Larger glyph fits inside its pill');}}
+     for(const control of controls){if(control.key==='close')continue;if(['view','direction'].includes(control.key)){assert.ok(control.icon>=21 && Math.abs(control.icon-view.icon)<1);assert.ok(Math.abs(control.w-control.h)<1);assert.equal(control.radius,'50%');assert.ok(control.center.every(value=>value<1),'Icon is centered in its circle');}else assert.ok(control.icon>=12&&control.icon<control.h,'The filter row retains a visible glyph');}
      assert.equal(controls.find(n=>n.key==='source').badges,0,'The selected source omits quality');
+     await page.evaluate(()=>Lampa.Controller.back());
     }
     await page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','minimal'));
     const quality=await page.evaluate(()=>{

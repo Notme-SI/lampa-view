@@ -192,7 +192,13 @@ body.lampa_view .pt-header-watch-controls :is(.nova-plus-root .nova-plus__bar,.e
 }
 body.lampa_view .pt-watch-filter-icons {display:flex;gap:.4em;margin-inline-start:auto}
 body.lampa_view .pt-watch-filter-icons:empty {display:none}
-body.lampa_view .pt-watch-filter-icons svg {width:1.2em;height:1.2em;display:block}
+body.lampa_view .pt-watch-filter-icons .pt-watch-filter-icon {display:grid;place-items:center;min-width:44px}
+body.lampa_view .pt-watch-filter-icons .nova-chip__glyph {display:grid;place-items:center;width:22px;height:22px}
+body.lampa_view .pt-watch-filter-icons svg {width:22px;height:22px;max-width:none;display:block}
+body.lampa_view .pt-watch-filter-sheet>header h2 {min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){body.lampa_view.pt-mobile .pt-watch-filter-sheet>header h2 {font-size:clamp(.85em,4vw,1.2em)}}
+body.lampa_view .pt-watch-filter-sheet .minimal-catalogue-filter-field>span:first-child {display:flex;align-items:center;gap:.52em}
+body.lampa_view .pt-watch-filter-glyph {width:1.1em;height:1.1em;flex:none}
 body.lampa_view[data-lampa-theme] .nova-plus-root.nova-plus.pt-source-discovery :is(.nova-loading,.pt-movie-watch__status) {
  margin-inline:auto;align-self:center;text-align:center;
 }
