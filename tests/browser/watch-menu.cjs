@@ -15,6 +15,19 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   const marked=await page.evaluate(()=>({first:Lampa.Timeline.view(Lampa.Utils.hash('11Polish test')),second:Lampa.Timeline.view(Lampa.Utils.hash('12Polish test')),other:Lampa.Timeline.view(Lampa.Utils.hash('21Polish test')),played:qaPlayback}));assert.equal(marked.first.percent,100);assert.ok(marked.second.percent>0 && marked.second.percent<90);assert.equal(marked.second.time,1440);assert.equal(marked.other.percent,0);assert.equal(marked.played,0);
   await page.waitForTimeout(200);await open();await choose('Сезон и сериал');await choose('Сбросить прогресс сезона 1');await choose('Отмена');assert.equal(await page.evaluate(()=>Lampa.Timeline.view(Lampa.Utils.hash('12Polish test')).time),1440,'Cancel leaves progress intact');
   await page.evaluate(()=>Lampa.Controller.back());await choose('Плеер и ссылка');const native=await page.locator('.selectbox-item__title').allTextContents();assert.deepEqual(native,['Запустить плеер','Копировать ссылку на видео']);await page.evaluate(()=>Lampa.Controller.back());
+  await page.evaluate(()=>{
+   Lampa.Controller.back();
+   window.qaSourceActions=0;
+   qaRoot.find('.online-prestige').eq(1).off('hover:long').on('hover:long',()=>setTimeout(()=>Lampa.Select.show({
+    title:Lampa.Lang.translate('title_action'),items:[
+     {title:Lampa.Lang.translate('time_reset'),timeclear:true},
+     {title:'Копировать ссылку на видео',link:true},
+     {title:'Подписаться на перевод',subscribe:true}
+    ],onSelect:entry=>{if(entry.subscribe)qaSourceActions++;}
+   }),40));
+  });
+  await open();await choose('Действия источника');await choose('Подписаться на перевод');
+  assert.equal(await page.evaluate(()=>qaSourceActions),1);
   // Full completion must not flash the final episode before release facts arrive.
   await page.evaluate(()=>{qaRoot.remove();Lampa.TimeTable.get=()=>[];const get=Lampa.Api.sources.tmdb.get;Lampa.Api.sources.tmdb.get=function(path,p,ok,fail){if(path==='tv/494999'){window.qaKerryFinish=ok;return;}return get.apply(this,arguments);};for(let e=1;e<=8;e++)Lampa.Timeline.update({hash:Lampa.Utils.hash('1'+e+'Kerry'),percent:100,time:0,duration:0});const data={id:494999,name:'Кэрри',original_name:'Kerry',genre_ids:[18],first_air_date:'2026-01-01',source:'tmdb'},c=Lampa.Utils.createInstance(Lampa.Maker.get('Card',{}),data);c.create();const n=c.render(true);n.id='qa-kerry';n.classList.add('focus');document.body.appendChild(n);c.visible();jQuery(n).trigger('hover:focus');window.qaKerryBad=[];new MutationObserver(()=>{const slot=n.querySelector('.pt-card-watch');const label=slot && slot.querySelector('.pt-card-watch__current .pt-card-watch__label');if(label && getComputedStyle(slot).visibility==='visible' && /Серия 8/.test(label.textContent))qaKerryBad.push(label.textContent);}).observe(n,{childList:true,subtree:true,attributes:true});});
   await page.waitForFunction(()=>typeof qaKerryFinish==='function');assert.equal(await page.locator('#qa-kerry .pt-card-watch').isVisible(),false);

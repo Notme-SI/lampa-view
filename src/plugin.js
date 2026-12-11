@@ -39,7 +39,7 @@ import catalogueBrowser from './catalogue-browser.js';
 import headerCatalogue from './header-catalogue.js';
 import {chooseAnimeCatalogue} from './anime-tabs.js';
 import {installCardWatchMenu} from './card-watch-menu.js';
-import {confirmWatchReset,playerActions,showWatchMenu} from './watch-menu.js';
+import {captureProviderMenu,confirmWatchReset,playerActions,providerActions,showWatchMenu} from './watch-menu.js';
 import welcomeTheme from './welcome-theme.js';
 import projectBrowser from './project-browser.js';
 import branding from './branding.js';
@@ -824,7 +824,7 @@ if (!ROOT.LampaView) {
     P.online=onlineState(L);P.providerSeasons=providerSeasons(L);P.kinoapi=kinoapi(L);P.animeBase=animeCatalogue(L,P.kinoapi);P.animeContinuations={find:animeContinuations(L,P.animeBase,P.online),route:kodikRoute,files:continuationFiles};P.animeProviderParts=animeProviderParts(L,P.animeBase,P.online);P.onlineSources=onlineSources(L);P.episodeMetadata=episodeMetadata(L,P.kinoapi,P.animeBase);P.onlineNavigation=onlineNavigation;P.onlineSourceCache=onlineSourceCache(L);
     const history=watchHistory(L);
     P.watchHistory=history;
-    P.watchMenu={confirm:confirmWatchReset,playerActions,show:showWatchMenu};
+    P.watchMenu={capture:captureProviderMenu,confirm:confirmWatchReset,playerActions,providerActions,show:showWatchMenu};
     P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
     P.bannerSeriesCompletion=(card,season,seen)=>bannerSeriesCompletion(L,card,P.online,season,seen);
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);

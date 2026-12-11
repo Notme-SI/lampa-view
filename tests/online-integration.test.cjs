@@ -115,7 +115,7 @@ test('anime provider with two labels and an absolute list exposes twenty catalog
  const movie={id:31910,name:'Anime',original_name:'Anime',source:'tmdb',media_type:'tv',minimal_anime:true,seasons:Array.from({length:20},(_,i)=>({season_number:i+1,episode_count:2,name:'Арка '+(i+1)}))};
  L.Api.sources.tmdb.get=(url,p,ok)=>{const number=Number((url.match(/season\/(\d+)/)||[])[1]);ok({episodes:[1,2].map(i=>({episode_number:i,season_number:number,name:'Арка '+number+' серия '+i,overview:'Описание арки '+number}))});};
  assert.equal(w.LampaView.kinoapi.enabled(),false);L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component:{}}});L.Listener.send('activity',{type:'start'});await wait(500);
- assert.equal(root.find('.nova-card').length,2);assert.equal(root.find('.nova-hero__season-name').text(),'Арка 1');const picker=root.find('[data-nova-focus="anime-season"]');assert.equal(picker.find('.nova-chip__label').text(),'Сезон 1');assert.equal(picker.find('.nova-chip__sub').text(),'2 эпизода');assert.equal(root.find('[data-nova-focus^="anime-season:"]').length,0);picker.trigger('hover:enter');assert.equal(L.Select.render().find('.selectbox-item').length,20);L.Select.render().find('.selectbox-item').last().trigger('hover:enter');await wait(200);assert.equal(root.find('.nova-hero__season-name').text(),'Арка 20');assert.equal(root.find('.nova-card').length,2);assert.match(root.find('.nova-card__overview').first().text(),/Описание арки 20/);
+ assert.equal(root.find('.nova-card').length,2);assert.equal(root.find('.nova-hero__season-name').text(),'Арка 1');const picker=root.find('[data-nova-focus="anime-season"]');assert.equal(picker.find('.nova-chip__label').text(),'Сезон 1');assert.equal(picker.find('.nova-chip__sub').length,0);assert.equal(root.find('[data-nova-focus^="anime-season:"]').length,0);picker.trigger('hover:enter');assert.equal(L.Select.render().find('.selectbox-item').length,20);L.Select.render().find('.selectbox-item').last().trigger('hover:enter');await wait(200);assert.equal(root.find('.nova-hero__season-name').text(),'Арка 20');assert.equal(root.find('.nova-card').length,2);assert.match(root.find('.nova-card__overview').first().text(),/Описание арки 20/);
  assert.equal(root.find('.nova-hero__season-name').parent()[0],root.find('.nova-hero__season-label').parent()[0]);assert.equal(root.find('.nova-hero__season-label .nova-hero__season-name').length,0,'Confirmed arc names have their own badge');
  root.find('.nova-card').last().trigger('hover:enter');assert.equal(played,40);assert.ok(root.find('[data-hash="provider-2-40"]').length);assert.deepEqual(n.errors,[]);
  }finally{n.close();}
@@ -131,7 +131,7 @@ test('live anime 5/4 layout keeps four source seasons, honest counts and origina
    const movie={...live.card,source:'tmdb',media_type:'tv'};L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component:{}}});L.Listener.send('activity',{type:'start'});await wait(650);
    assert.equal(root.find('.nova-card').length,live.provider[selected-1].episodes.length);assert.equal(root.find('.nova-plus__bar > [data-nova-focus=season]').length,1);assert.equal(root.find('[data-nova-focus^="anime-season"]').length,0);
    assert.equal(root.find('.nova-hero__season-counts').length,0,'Do not put catalogue/source diagnostics on the banner');
-   if(selected===2){assert.equal(root.find('.nova-hero__season-name').length,0);assert.equal(root.find('.nova-card__overview').length,0,'No Mugen Train descriptions on an unmatched source list');assert.match(root.find('.nova-chip--active .nova-chip__sub').first().text(),/11/);}
+   if(selected===2){assert.equal(root.find('.nova-hero__season-name').length,0);assert.equal(root.find('.nova-card__overview').length,0,'No Mugen Train descriptions on an unmatched source list');root.find('[data-nova-focus=season]').trigger('hover:enter');assert.match(L.Select.render().find('.selectbox-item.selected .selectbox-item__subtitle').text(),/11 серий/);L.Select.hide();}
    else{assert.equal(root.find('.nova-hero__season-name').length,0);assert.equal(root.find('.nova-card__overview').length,0,'Do not treat the matching eight files as proof of another catalogue season');}
    root.find('.nova-card').last().trigger('hover:enter');assert.equal(played,live.provider[selected-1].episodes.at(-1));assert.ok(root.find('[data-hash="phantom-'+selected+'-'+played+'"]').length);assert.deepEqual(n.errors,[]);
   }finally{n.close();}
@@ -184,7 +184,7 @@ test('specials stay playable while season zero metadata and other season counts 
   filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'0 сезон',items:[{title:'0 сезон',selected:true},{title:'1 сезон'},{title:'2 сезон'},{title:'3 сезон'},{title:'4 сезон'}]}]);
   for(let i=1;i<=7;i++)$('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__title">Серия '+i+'</div><div class="online-prestige__episode-number">'+i+'</div></div>').appendTo(root.find('.scroll__body'));
   const movie={id:1429,name:'Атака титанов',source:'tmdb',minimal_anime:true,number_of_seasons:4,seasons:[{season_number:0,episode_count:7},{season_number:1,episode_count:25}]};
-  L.Lang.add({nova_plus_ep_many:{ru:'~{count} эпизодов'}});
+  L.Lang.add({nova_plus_ep_many:{ru:'~{count} серий'}});
   const requests=[];const completions={};
   L.Api.sources.tmdb.get=(url,p,ok)=>{requests.push(url);const number=Number(url.match(/season\/(\d+)/)[1]);completions[number]=()=>ok({season_number:number,episodes:Array.from({length:number===0?7:12},(_,i)=>({episode_number:i+1,season_number:number,name:'Спецвыпуск '+(i+1),overview:'Отдельная история '+(i+1)}))});};
   L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component:{}}});
@@ -199,14 +199,14 @@ test('specials stay playable while season zero metadata and other season counts 
   [2,3,4].forEach(number=>completions[number]());await wait(180);
   assert.equal(root.find('.nova-hero__season-label').text(),'Спецвыпуски');
   assert.equal(root.find('[data-nova-focus="season"] .nova-chip__label').text(),'Спецвыпуски');
-  assert.equal(root.find('[data-nova-focus="season"] .nova-chip__sub').text(),'7 эпизодов');
+  assert.equal(root.find('[data-nova-focus="season"] .nova-chip__sub').length,0);
   assert.equal(root.find('.nova-card').length,7);
   assert.match(root.find('.nova-card__overview').first().text(),/Отдельная история 1/);
   assert.ok(requests.some(url=>url.includes('/season/0')));
   root.find('[data-nova-focus="season"]').trigger('hover:enter');
   assert.equal(L.Select.render().find('.selectbox-item__title').first().text(),'Спецвыпуски');
   assert.ok(!L.Select.render().text().includes('~'));
-  assert.match(L.Select.render().find('.selectbox-item').eq(2).text(),/12 эпизодов/);
+  assert.match(L.Select.render().find('.selectbox-item').eq(2).text(),/12 серий/);
   assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });

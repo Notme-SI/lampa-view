@@ -14,26 +14,26 @@ async function verify(page,mobile){
   const nav=document.querySelector('.navigation-bar');
   const labelSizes=['dubbing','subtitles'].map(kind=>getComputedStyle(root.querySelector('.tc-tag-group--'+kind+' .tc-group-label')).fontSize);
   const tagSizes=['dubbing','subtitles'].map(kind=>getComputedStyle(root.querySelector('.tc-tag-group--'+kind+' .tc-tag')).fontSize);
-  return {root:rect(root),banner:rect(banner),head:rect(head),scroll:rect(scroll),nav:nav&&rect(nav),first:rect(root.querySelector('.torrent-item')),labelSizes,tagSizes,sidebarScroll:getComputedStyle(root.querySelector('.explorer__left>.scroll')).display,back:getComputedStyle(root.querySelector('.filter--back')).display,buttons:[...root.querySelectorAll('.filter--search,.filter--sort,.filter--filter')].map(rect),width:innerWidth,height:innerHeight};
+  return {root:rect(root),banner:rect(banner),head:rect(head),scroll:rect(scroll),nav:nav&&rect(nav),first:rect(root.querySelector('.torrent-item')),labelSizes,tagSizes,scrollOwnsBanner:scroll.contains(banner),sidebarScroll:getComputedStyle(root.querySelector('.explorer__left>.scroll')).display,back:getComputedStyle(root.querySelector('.filter--back')).display,buttons:[...root.querySelectorAll('.filter--search,.filter--sort,.filter--filter')].map(rect),width:innerWidth,height:innerHeight};
  });
  assert.equal(data.sidebarScroll,'none');
  assert.equal(data.back,'none','redundant card return button is hidden');
  assert.equal(data.labelSizes[0],data.labelSizes[1],'dubbing and subtitle labels use the same scale');assert.equal(data.tagSizes[0],data.tagSizes[1],'language tags use the same scale');
  assert.ok(data.scroll.height>90,'release list has usable scrolling space');
  assert.ok(data.scroll.right<=data.width+1,'list fits the viewport');
- assert.ok(data.head.top>=data.banner.bottom-1 || !mobile,'mobile controls follow the banner');
+ assert.ok(data.head.bottom<=data.banner.top+1 || !mobile,'mobile controls are above the scrolling banner');
  assert.ok(data.head.bottom<=data.height,'controls are visible');
  assert.ok(data.first.top<data.scroll.bottom,'first release is on screen');
  if(mobile){
   const leftGap=data.first.left-data.root.left,rightGap=data.root.right-data.first.right;
   assert.ok(Math.abs(leftGap-rightGap)<=1,'release list has equal horizontal gutters: '+JSON.stringify({leftGap,rightGap}));
-  assert.ok(Math.abs(data.first.left-data.banner.left)<=1 && Math.abs(data.first.right-data.banner.right)<=1,'release cards align with the banner');
-  assert.ok(Math.abs(data.buttons[0].left-data.banner.left)<=1 && Math.abs(data.buttons[2].right-data.banner.right)<=1,'toolbar aligns with the banner and release cards');
+  assert.equal(data.scrollOwnsBanner,true,'the mobile banner is in the release scroll');assert.ok(data.first.top>=data.banner.bottom-1,'releases follow the banner');
+  assert.ok(Math.abs(data.banner.width/data.banner.height-1.65)<.05,'banner uses the Online aspect ratio');
   assert.equal(data.buttons.length,3);
-  assert.ok(data.banner.width>=data.width-12,'banner stays full width when its height is capped');
+  assert.ok(data.banner.width>=data.width*.85,'banner uses the full mobile content width');
   for(const button of data.buttons){assert.ok(button.left>=-1 && button.right<=data.width+1,'every toolbar button fits');assert.ok(button.height>=43,'buttons remain large enough to tap');}
   assert.ok(Math.max(...data.buttons.map(b=>b.top))-Math.min(...data.buttons.map(b=>b.top))<2,'toolbar uses one row');
-  assert.ok(data.head.top-data.banner.bottom<25,'no empty viewport below banner');
+  assert.ok(data.banner.top-data.head.bottom<40,'no empty viewport before the banner');
   assert.ok(data.scroll.bottom<=data.nav.top+1,'navigation does not cover the list: '+JSON.stringify(data)+'');
  }
  return data;
@@ -55,7 +55,7 @@ async function verify(page,mobile){
    await page.waitForTimeout(350);
    const unpinned=await verify(page,mobile);
    const banner=page.locator('.activity--active .minimal-torrent-banner');
-   assert.match(await banner.locator('[data-quality-level=title-release]').textContent(),/Сериал · Сезон 1 · 4K · 8.1 TMDB · 2025/);
+   assert.match(await banner.locator('.minimal-torrent-banner__meta').textContent(),/2025/);assert.equal(await banner.locator('.pt-watch-season,.nova-hero__progress').count(),0);
    const info=page.locator('.activity--active .torrent-item .tc-info').first();
    if(mobile)await info.evaluate(button=>{
     const scroll=button.closest('.scroll'),box=scroll.getBoundingClientRect();

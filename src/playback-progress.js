@@ -22,7 +22,7 @@ export function closingSegment(segments,duration,time){
 export default function playbackProgress(L,enabled,torrents,online){
  const bindings=new Map(),wrapped=new WeakSet(),torrentPlayback=new WeakMap(),bindingKey='minimal_playback_links_v1',limit=2000;
  const explicitTorrents=new WeakMap(),positionRoutes=new WeakSet(),replayTimelines=new WeakSet();
- let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null,replayOnline=null;
+ let current=null,stopped=false,media=null,timelineUpdate=null,skipPressed=false,creditNext=null,selectedOnline=null,replayOnline=null,filmResume=null;
  const active=()=>!stopped && enabled();
  function coordinates(card,video){
   if(!card)return null;
@@ -40,6 +40,21 @@ export default function playbackProgress(L,enabled,torrents,online){
   const key=video?.timeline?.hash || hash;
   replayOnline=owner && (key || video)?{owner,hash:key,video,scope:profileScope(L),expires:Date.now()+90000}:null;
  }
+ function resumeFilm(checkpoint){
+  const owner=L.Activity?.active?.()?.activity;
+  if(active() && owner && checkpoint?.hash)
+   filmResume={...checkpoint,owner,scope:profileScope(L),expires:Date.now()+15000};
+ }
+ function resumeFilmLaunch(video){
+  const resume=filmResume;
+  if(!resume)return video;
+  filmResume=null;
+  if(!active() || !video?.timeline || video.torrent_hash || resume.expires<Date.now() ||
+     L.Activity?.active?.()?.activity!==resume.owner || resume.scope!==profileScope(L) ||
+     String(video.timeline.hash)!==String(resume.hash))return video;
+  const {time,duration,percent}=resume,timeline={...video.timeline,time,duration,percent};
+  return {...video,timeline,...(video.alc_tl0?{alc_tl0:{...video.alc_tl0,time,duration,percent}}:{})};
+ }
  function replayLaunch(video){
   if(!video?.timeline || video.torrent_hash || !active())return video;
   const replay=replayOnline;
@@ -53,7 +68,7 @@ export default function playbackProgress(L,enabled,torrents,online){
  }
  if(typeof L.Player?.play==='function'){
   const nativePlay=L.Player.play;
-  L.Player.play=function(video,...args){return nativePlay.call(this,replayLaunch(video),...args);};
+  L.Player.play=function(video,...args){return nativePlay.call(this,replayLaunch(resumeFilmLaunch(video)),...args);};
  }
  function selectedEpisode(video){
   if(!active() || !video?.timeline?.hash)return null;
@@ -369,5 +384,5 @@ export default function playbackProgress(L,enabled,torrents,online){
  const hide=()=>save();
  window.addEventListener('pagehide',hide);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
- return {selectEpisode,replayEpisode,save(){save();},stop(){save();stopped=true;current=null;creditNext=null;selectedOnline=null;replayOnline=null;media?.removeEventListener?.('ended',ended,true);media=null;bindings.clear();window.removeEventListener('pagehide',hide);document.removeEventListener('hover:enter',creditAction,true);}};
+ return {selectEpisode,replayEpisode,resumeFilm,save(){save();},stop(){save();stopped=true;current=null;creditNext=null;selectedOnline=null;replayOnline=null;filmResume=null;media?.removeEventListener?.('ended',ended,true);media=null;bindings.clear();window.removeEventListener('pagehide',hide);document.removeEventListener('hover:enter',creditAction,true);}};
 }

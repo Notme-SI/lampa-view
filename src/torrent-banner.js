@@ -25,30 +25,57 @@ export function bannerCountries(card,language='ru',L){
 export default function torrentBanner(L,loadLogo){
  const installed=new WeakMap();
  const sized=new WeakSet();
+ const mountedScrolls=new WeakSet();
+ let observed,observer;
+ function place(banner,content){
+  if(banner.parentNode!==content)content.prepend(banner);
+  const rail=content.matches('.scroll__body') && content.closest('.scroll');
+  if(!rail || mountedScrolls.has(rail))return;
+  mountedScrolls.add(rail);
+  requestAnimationFrame(()=>{if(banner.isConnected && rail.contains(banner))rail.Scroll?.reset?.();});
+ }
+ function watch(body){
+  if(observed===body)return;
+  observer?.disconnect();
+  observed=body;
+  if(!body)return;
+  observer=new MutationObserver(()=>{
+   const root=body.closest('.minimal-torrent-view'),current=root && installed.get(root);
+   const content=body.querySelector(':scope > .scroll > .scroll__content > .scroll__body') || body;
+   if(current)place(current.banner,content);
+  });
+  observer.observe(body,{childList:true,subtree:true});
+ }
  function refresh(){
   const active=L.Activity && L.Activity.active();
-  if(!active || active.component!=='torrents' || !active.activity)return;
+  if(!active || active.component!=='torrents' || !active.activity){watch(null);return;}
   const rendered=active.activity.render(),body=rendered && (rendered.nodeType?rendered:rendered[0]);
   const root=body && (body.matches('.explorer')?body:body.querySelector('.explorer'));
   const card=active.movie,left=root && root.querySelector('.explorer__left');
   if(!card || !left)return;
   const files=root.querySelector(':scope > .explorer__files');
+  const fileBody=files?.querySelector(':scope > .explorer__files-body');
   const head=root.querySelector('.explorer__files-head');
   const enabled=flag(L,'lampa_view_enabled'),mobile=document.body.classList.contains('pt-mobile');
-  const toolbar=!!(enabled && mobile && head && files && !document.body.classList.contains('pt-tv'));
+  const stacked=!!(enabled && mobile && fileBody && !document.body.classList.contains('pt-tv'));
+  const toolbar=!!(stacked && head);
   root.classList.toggle('pt-torrent-banner-toolbar',toolbar);
+  root.classList.toggle('pt-torrent-inline-banner',stacked);
   if(toolbar && head.parentNode!==root)root.prepend(head);
   if(!toolbar && head?.parentNode===root)files?.prepend(head);
-  if(!enabled){root.classList.remove('minimal-torrent-view','minimal-torrent-view--classic');if(sized.has(root)){root.classList.remove('layer--wheight');root.style.removeProperty('height');sized.delete(root);}left.querySelectorAll('.minimal-torrent-banner').forEach(node=>node.remove());installed.delete(root);return;}
+  if(!enabled){watch(null);root.classList.remove('minimal-torrent-view','minimal-torrent-view--classic');if(sized.has(root)){root.classList.remove('layer--wheight');root.style.removeProperty('height');sized.delete(root);}installed.get(root)?.banner.remove();installed.delete(root);return;}
   root.classList.add('minimal-torrent-view');
   root.classList.remove('minimal-torrent-view--classic');
   // Use Lampa's viewport calculation, including its header and mobile navigation.
   if(!root.classList.contains('layer--wheight')){root.classList.add('layer--wheight');sized.add(root);}
   if(L.Layer && L.Layer.update)L.Layer.update(root);
-  const paths=mobile?[card.poster_path,card.backdrop_path]:[card.backdrop_path,card.poster_path];
-  const key=[card.source,card.id,mobile,...paths,artworkSize(L,mobile?'poster':'backdrop')].join(':');
-  if(installed.get(root)===key)return;
-  left.querySelectorAll('.minimal-torrent-banner').forEach(node=>node.remove());
+  const owner=stacked?(fileBody.querySelector(':scope > .scroll > .scroll__content > .scroll__body') || fileBody):left;
+  watch(stacked?fileBody:null);
+  const paths=[card.backdrop_path,card.poster_path];
+  const key=[card.source,card.id,...paths,artworkSize(L,'backdrop'),artworkSize(L,'poster')].join(':');
+  const previous=installed.get(root);
+  if(previous?.key===key){place(previous.banner,owner);return;}
+  previous?.banner.remove();
   const banner=document.createElement('div');banner.className='minimal-torrent-banner';
   const image=document.createElement('img');image.className='minimal-torrent-banner__image';image.alt='';
   function showImage(path){
@@ -74,14 +101,14 @@ export default function torrentBanner(L,loadLogo){
   const title=document.createElement('div');title.className='minimal-torrent-banner__title';title.textContent=card.title || card.name || card.original_title || card.original_name || '';text.appendChild(title);
   paintWatchCorners(text,card);
   banner.appendChild(text);
-  installed.set(root,key);
-  left.prepend(banner);
+  installed.set(root,{key,banner});
+  place(banner,owner);
   if(loadLogo)loadLogo(card,path=>{
-   if(!banner.isConnected || left.querySelector('.minimal-torrent-banner')!==banner)return;
+   if(installed.get(root)?.banner!==banner)return;
    paintMeta();
    if(!path)return;
    const logo=document.createElement('img');logo.alt=title.textContent;logo.className='minimal-torrent-banner__logo';
-   logo.onload=()=>{if(banner.isConnected){title.textContent='';title.appendChild(logo);}};
+   logo.onload=()=>{if(installed.get(root)?.banner===banner){title.textContent='';title.appendChild(logo);}};
    logo.src=L.Api.img(path,'w500');
   });
  }

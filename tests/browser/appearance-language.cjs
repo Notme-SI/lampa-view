@@ -62,7 +62,7 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
    for(const count of [1,4,5]){
     await page.evaluate(count=>qaFilter.set('filter',[{stype:'season',title:'СЕЗОН',items:Array.from({length:count},(_,i)=>({title:'Сезон '+(count-i),index:i,selected:i===count-1}))},{stype:'voice',title:'Дубляж',items:[{title:'HDR Studio',selected:true}]}]),count);await page.waitForTimeout(180);
     const controls=await page.locator('.nova-plus-root').evaluate(root=>{const bar=root.querySelector('.nova-plus__bar'),season=bar.querySelector('[data-nova-season-control]'),cards=[...root.querySelectorAll('.nova-card')].map(n=>n.getBoundingClientRect());return {label:season?.querySelector('.nova-chip__label').textContent,menu:season?.matches('.selector'),otherRows:root.querySelectorAll('[data-nova-group=season]').length,column:cards[1].top>=cards[0].bottom-1,overflow:document.documentElement.scrollWidth>innerWidth+1};});
-    assert.equal(controls.label,'Сезон 1');assert.equal(controls.menu,count>1);assert.equal(controls.otherRows,0);assert.equal(controls.overflow,false);if(mode==='mobile')assert.equal(controls.column,true,'Both portrait themes use one episode per row');
+    assert.equal(controls.label,'Сезон 1');assert.equal(controls.menu,true);assert.equal(controls.otherRows,0);assert.equal(controls.overflow,false);if(mode==='mobile')assert.equal(controls.column,true,'Both portrait themes use one episode per row');
    }
   }
   await page.evaluate(()=>qaFilter.set('filter',[{stype:'season',title:'Сезон',items:[{title:'Сезон 1',selected:true}]},{stype:'voice',title:'Дубляж',items:[{title:'HDR Studio',selected:true}]}]));await page.waitForTimeout(180);

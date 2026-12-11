@@ -758,17 +758,17 @@ test('logo metadata requests share the native API and deduplicate concurrent ful
 
 test('the film banner keeps native watch progress when changing voices and updates after a new timecode',async()=>{
  const n=await native({built:true}),{L,w}=n;let s;try{
-  const hash=L.Utils.hash('Original');L.Timeline.update({hash,percent:55,time:3300,duration:6000});s=screen(n,{serial:false});await wait(190);
+  const hash=L.Utils.hash('Original');L.Timeline.update({hash,percent:55,time:3300,duration:6000});s=screen(n,{serial:false});s.body.find('.time-line').attr('data-hash',hash);await wait(190);
   const fill=()=>s.root.find('.nova-hero__progress .time-line>div');assert.equal(fill().css('width'),'55%');assert.equal(s.root.find('.nova-btn[data-nova-focus="hero"]').length,1);assert.equal(s.root.find('.nova-card').length,0);
   selectMovie(s,L,2);await wait(90);assert.equal(fill().css('width'),'55%');L.Timeline.update({hash,percent:70,time:4200,duration:6000});await wait(140);assert.equal(fill().css('width'),'70%');
   L.Timeline.update({hash,percent:0,time:18,duration:6509});await wait(140);assert.ok(Math.abs(parseFloat(fill()[0].style.width)-1800/6509)<.001);
   w.LampaView.online.setManualWatch(s.movie,0,[0],true);await wait(140);
   assert.ok(Math.abs(parseFloat(fill()[0].style.width)-1800/6509)<.001);
-  assert.equal(s.root.find('.pt-watch-percent--seen').text(),'0.28%');
+  assert.equal(s.root.find('.pt-watch-percent--seen').text(),'0.28%');assert.equal(s.root.find('.pt-series-play-label').text(),'Продолжить просмотр');
   w.LampaView.online.setManualWatch(s.movie,0,[0],false);
   L.Timeline.update({hash,percent:0,time:0,duration:6509});await wait(140);assert.equal(fill().length,1);assert.equal(fill()[0].style.width,'0%');
   w.LampaView.online.setManualWatch(s.movie,0,[0],true);await wait(140);
-  assert.equal(fill()[0].style.width,'100%');assert.equal(s.root.find('.pt-watch-percent--seen').text(),'');
+  assert.equal(fill()[0].style.width,'100%');assert.equal(s.root.find('.pt-watch-percent--seen').text(),'');assert.equal(s.root.find('.pt-series-play-label').length,0);
   w.LampaView.online.setManualWatch(s.movie,0,[0],false);await wait(140);assert.equal(fill()[0].style.width,'0%');
   s.root.find('[data-nova-focus=hero]').trigger('hover:enter');assert.equal(s.played(),3);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
@@ -787,7 +787,7 @@ test('next episode starts at zero when completed episodes are absent from the cu
  const n=await native({built:true}),{L}=n;let s;try{
  for(let episode=1;episode<=4;episode++)L.Timeline.update({hash:L.Utils.hash('1'+episode+'Original'),percent:100,time:1800,duration:1800});
  s=screen(n,{id:991,episodes:[5,6]});s.movie.number_of_seasons=1;s.movie.seasons=[{season_number:1,episode_count:6}];await wait(250);
- assert.equal(s.root.find('.nova-hero__season').length,0);assert.equal(s.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 66.67%');assert.match(s.root.find('[data-nova-focus=hero]').attr('aria-label'),/Серия 5/);assert.deepEqual(n.errors,[]);
+ assert.equal(s.root.find('.nova-hero__season').length,0);assert.equal(s.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 66.67%');assert.equal(s.root.find('.pt-watch-season-readout').text(),'4/6');assert.match(s.root.find('[data-nova-focus=hero]').attr('aria-label'),/Серия 5/);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -1276,8 +1276,8 @@ test('split provider parts use localized canonical episodes, counts and pictures
   L.Api.sources.tmdb.get=(url,p,ok)=>{if(url.includes('episode_groups'))return ok({results:[{id:'parts',group_count:4,episode_count:25,network:{id:213}}]});if(url.includes('episode_group/'))return ok({groups:[5,5,7,8].map((count,i)=>({order:i+1,episodes:Array.from({length:count},(_,j)=>({order:j,season_number:i<2?1:i,episode_number:i===1?j+6:j+1}))}))});const season=Number(url.match(/season\/(\d+)/)?.[1]);ok({episodes:Array.from({length:[0,10,7,8][season]||0},(_,i)=>({episode_number:i+1,season_number:season,name:'Верная серия '+season+':'+(i+1),overview:'Русское описание '+season+':'+(i+1),vote_average:7.4,air_date:'2020-01-01',still_path:'/correct'+season+'e'+(i+1)+'.jpg'}))});};
   s=screen(n,{id:1799,season:2,episodes:[1,2,3,4,5]});Object.assign(s.movie,{number_of_seasons:3,number_of_episodes:25,networks:[{id:213}],seasons:[{season_number:1,episode_count:10},{season_number:2,episode_count:7,name:'Часть 3'},{season_number:3,episode_count:8,name:'Часть 4'}]});s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон 2',items:[1,2,3,4].map(i=>({title:'Сезон '+i,selected:i===2}))},{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]);
   const timeline=JSON.stringify(L.Storage.get('file_view',{}));await wait(300);
-  assert.match(s.root.find('.nova-card').first().find('.nova-card__title').text(),/Верная серия 1:6/);assert.equal(s.root.find('.nova-card__overview').first().text(),'Русское описание 1:6');assert.equal(seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '','5 эпизодов');assert.match(s.root.find('.nova-card__thumb').first().html(),/correct1e6/);
-  const counts=()=>Array.from(seasonChoices(s,L),item=>item.subtitle);assert.deepEqual(counts(),['5 эпизодов','5 эпизодов','7 эпизодов','8 эпизодов'],'Synchronous cached metadata cannot erase any season caption');s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон 4',items:[1,2,3,4].map(i=>({title:'Сезон '+i,selected:i===4}))},{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]);await wait(180);assert.deepEqual(counts(),['5 эпизодов','5 эпизодов','7 эпизодов','8 эпизодов'],'Switching selection retains all known counts');
+  assert.match(s.root.find('.nova-card').first().find('.nova-card__title').text(),/Верная серия 1:6/);assert.equal(s.root.find('.nova-card__overview').first().text(),'Русское описание 1:6');assert.equal(seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '','5 серий');assert.match(s.root.find('.nova-card__thumb').first().html(),/correct1e6/);
+  const counts=()=>Array.from(seasonChoices(s,L),item=>item.subtitle);assert.deepEqual(counts(),['5 серий','5 серий','7 серий','8 серий'],'Synchronous cached metadata cannot erase any season caption');s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон 4',items:[1,2,3,4].map(i=>({title:'Сезон '+i,selected:i===4}))},{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]);await wait(180);assert.deepEqual(counts(),['5 серий','5 серий','7 серий','8 серий'],'Switching selection retains all known counts');
   assert.equal(JSON.stringify(L.Storage.get('file_view',{})),timeline);assert.equal(s.played(),0);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
@@ -1297,12 +1297,12 @@ test('split-season captions survive conflicting current files and delayed metada
   const choose=season=>s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон '+season,items:[1,2,3,4].map(i=>({title:'Сезон '+i,selected:i===season}))},{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]);choose(2);
   const timeline=JSON.stringify(L.Storage.get('file_view',{}));
   const captions=()=>Array.from(seasonChoices(s,L),item=>item.subtitle);
-  await until(()=>captions().join('|')==='5 эпизодов|7 эпизодов|7 эпизодов|8 эпизодов','confirmed split-season captions');
-  assert.deepEqual(captions(),['5 эпизодов','7 эпизодов','7 эпизодов','8 эпизодов'],'catalog counts do not disappear when the current provider list conflicts with the group');
+  await until(()=>captions().join('|')==='5 серий|7 серий|7 серий|8 серий','confirmed split-season captions');
+  assert.deepEqual(captions(),['5 серий','7 серий','7 серий','8 серий'],'catalog counts do not disappear when the current provider list conflicts with the group');
   // The host completes replacing its previous list after updating the filter.
   s.body.find('.online-prestige').slice(5).remove();await wait(220);
   assert.equal(s.root.find('.nova-card__overview').first().text(),'Русское описание 1:6');assert.match(s.root.find('.nova-card__date').first().text(),/11.*2021/);
-  choose(4);await wait(160);assert.deepEqual(captions(),['5 эпизодов','5 эпизодов','7 эпизодов','8 эпизодов']);
+  choose(4);await wait(160);assert.deepEqual(captions(),['5 серий','5 серий','7 серий','8 серий']);
   choose(2);await wait(160);assert.equal(s.root.find('.nova-card__overview').first().text(),'Русское описание 1:6');
   assert.equal(calls.filter(url=>/season\/1/.test(url)).length,2,'one retry is shared by all episode and caption readers');assert.equal(JSON.stringify(L.Storage.get('file_view',{})),timeline);assert.equal(s.played(),0);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
@@ -1315,7 +1315,7 @@ test('known provider episode count remains visible after leaving a season while 
   s=screen(n,{id:1801,season:2,episodes:[1,2,3,4,5]});Object.assign(s.movie,{number_of_seasons:3,number_of_episodes:25});
   const choose=season=>s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон '+season,items:[1,2,3,4].map(i=>({title:'Сезон '+i,selected:i===season}))},{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]);choose(2);
   const caption=()=>seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '';
-  await until(()=>caption()==='5 эпизодов','provider episode count',4000);assert.equal(caption(),'5 эпизодов');choose(4);await until(()=>caption()==='5 эпизодов','provider episode count',4000);assert.equal(caption(),'5 эпизодов');assert.deepEqual(n.errors,[]);
+  await until(()=>caption()==='5 серий','provider episode count',4000);assert.equal(caption(),'5 серий');choose(4);await until(()=>caption()==='5 серий','provider episode count',4000);assert.equal(caption(),'5 серий');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -1335,8 +1335,8 @@ test('real native TMDB season splitting preserves canonical descriptions and cou
   const choose=season=>s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон '+season,items:[1,2,3,4].map(i=>({title:'Сезон '+i,selected:i===season}))},{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]);choose(2);
   const timeline=JSON.stringify(L.Storage.get('file_view',{}));await wait(350);
   assert.deepEqual(Array.from(s.root.find('.nova-card__overview').map((i,node)=>node.textContent).get()),[6,7,8,9,10].map(i=>'Русское описание 1:'+i));
-  assert.equal(seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '','5 эпизодов');assert.match(s.root.find('.nova-card__date').first().text(),/11.*2021/);assert.match(s.root.find('.nova-card__thumb').first().html(),/native1e6/);
-  choose(4);await wait(120);assert.equal(seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '','5 эпизодов');assert.equal(JSON.stringify(L.Storage.get('file_view',{})),timeline);assert.deepEqual(n.errors,[]);
+  assert.equal(seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '','5 серий');assert.match(s.root.find('.nova-card__date').first().text(),/11.*2021/);assert.match(s.root.find('.nova-card__thumb').first().html(),/native1e6/);
+  choose(4);await wait(120);assert.equal(seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '','5 серий');assert.equal(JSON.stringify(L.Storage.get('file_view',{})),timeline);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -1380,16 +1380,16 @@ test('season captions read the selected dub before opening a season',async()=>{
   s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон 1',items:[1,2].map(season=>({title:'Сезон '+season,selected:season===1}))},
    {stype:'voice',title:'Озвучка',subtitle:'TVShows',items:[{title:'TVShows',selected:true}]}]);
   const caption=()=>seasonChoices(s,L).find(item=>item.title==='Сезон 2')?.subtitle || '';
-  await until(()=>caption()==='3 эпизода','episode count for the selected dub');
+  await until(()=>caption()==='3 серии','episode count for the selected dub');
   assert.deepEqual(calls,[base+'?s=2',base+'?s=2&t=5']);
   lists.default={items:[1,2,3,4].map(episode=>({season:1,episode,method:'call'}))};
   s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон 1',items:[1,2].map(season=>({title:'Сезон '+season,selected:season===1}))},{stype:'voice',title:'Озвучка',subtitle:'Solo',items:[{title:'Solo',selected:true}]}]);
-  await until(()=>caption()==='4 эпизода','episode count for a season without a separate dub picker');
+  await until(()=>caption()==='4 серии','episode count for a season without a separate dub picker');
   L.Storage.set('lampac_nws_id','old-session');let registrations=0;const rchCalls=[];
   comp.rch=(json,done)=>{assert.equal(json.rch,true);registrations++;L.Storage.set('lampac_nws_id','new-session');done();};
   L.Reguest=function(){const net=new Request();net.native=(url,ok,fail)=>{const query=new URL(url);if(query.searchParams.get('s')!=='2')return fail();rchCalls.push(url);setTimeout(()=>ok(query.searchParams.get('nws_id')==='new-session'?'selected':JSON.stringify({rch:true,nws:'wss://online.example.test/ws'})),5);};return net;};
   s.filter.set('filter',[{stype:'season',title:'Сезон',subtitle:'Сезон 1',items:[1,2].map(season=>({title:'Сезон '+season,selected:season===1}))},{stype:'voice',title:'Озвучка',subtitle:'RCH',items:[{title:'RCH',selected:true}]}]);
-  await until(()=>caption()==='3 эпизода' && rchCalls.length>=2,'episode count through the renewed host RCH session');
+  await until(()=>caption()==='3 серии' && rchCalls.length>=2,'episode count through the renewed host RCH session');
   assert.equal(registrations,1);assert.equal(rchCalls.length,2);
   assert.equal(s.played(),0);
   assert.deepEqual(n.errors,[]);

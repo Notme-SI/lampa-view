@@ -426,13 +426,56 @@ body.lampa_view[data-lampa-theme="minimal"] .head {
  --pt-shell-surface:var(--pt-reading-material);--pt-shell-border:var(--pt-reading-edge);
  --pt-text:var(--pt-reading-ink);--pt-muted:var(--pt-reading-ink);
 }
-body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings,.pt-head-mic):is(.focus,:focus-visible,:active),
-body.lampa_view[data-lampa-theme="minimal"]:not(.pt-arrow-navigation) .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings,.pt-head-mic):is(:hover,.hover),
-body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .minimal-detail-header .full-start__button:is(.focus,.hover,:focus-visible,:hover) {
- background:var(--pt-reading-material)!important;color:var(--pt-reading-ink)!important;
- border-color:var(--pt-reading-edge)!important;
- outline:2px solid var(--pt-reading-ink)!important;outline-offset:1px;
- box-shadow:0 0 0 1px var(--pt-accent)!important;
+body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .head .head__body .pt-head-catalogue {
+ box-sizing:border-box;align-self:center;block-size:var(--pt-header-control);inline-size:var(--pt-header-control);
+ max-block-size:100%;border-radius:50%;
+ background:var(--pt-reading-material)!important;border:1px solid var(--pt-reading-edge)!important;
+ box-shadow:none!important;
+}
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme="minimal"] .head .head__actions:has(>:is(.pt-head-catalogue,.pt-head-mic)) {
+ box-sizing:border-box;border:1px solid var(--pt-reading-edge);box-shadow:none!important;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] .minimal-detail-header .full-start__button {border-radius:999px!important}
+
+/* Dark inputs use one inset contour. Borders retain the same box geometry. */
+html body.lampa_view[data-lampa-theme][data-lampa-theme][data-lampa-theme="minimal"] :is(
+ .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings,.pt-head-catalogue,.pt-head-mic),
+ .main-search :is(.search-input,.search__input,.simple-keyboard-mic,.search-source),
+ .minimal-detail-header .full-start__button,.minimal-catalogue-control,.minimal-anime-tabs .minimal-anime-tab,
+ .nova-plus-root :is(.nova-chip,.nova-card--rowlist,.nova-btn:not(.pt-film-play)),
+ .selectbox .selectbox-item,.wrap__left .menu__item,.menu-modal .menu__item
+):where(.focus,.hover,:hover,:active,:focus-visible,.selected,.nova-chip--active,[aria-selected=true],[aria-expanded=true]) {
+ --pt-dark-control-ring:none;
+ outline:var(--pt-dark-control-ring)!important;outline-offset:-2px!important;
+ border-color:var(--pt-reading-edge)!important;box-shadow:none!important;
+}
+html body.lampa_view[data-lampa-theme][data-lampa-theme][data-lampa-theme="minimal"] :is(
+ .head .head__body :is(.head__menu-icon,.head__backward,.head__action.open--home,.head__action.open--search,.head__action.open--settings,.pt-head-catalogue,.pt-head-mic),
+ .main-search :is(.search-input,.search__input,.simple-keyboard-mic,.search-source),
+ .minimal-detail-header .full-start__button,.minimal-catalogue-control,.minimal-anime-tabs .minimal-anime-tab,
+ .nova-plus-root :is(.nova-chip,.nova-card--rowlist,.nova-btn:not(.pt-film-play)),
+ .selectbox .selectbox-item,.wrap__left .menu__item,.menu-modal .menu__item
+):where(:focus-visible,.selected,.nova-chip--active,[aria-selected=true],[aria-expanded=true],html:not(.pt-watch-pointer) .focus) {
+ --pt-dark-control-ring:2px solid var(--pt-focus-color);
+ border-color:transparent!important;
+}
+@media(hover:hover) and (pointer:fine){
+ body.lampa_view[data-lampa-theme="minimal"] :is(.head .head__body .selector,.nova-plus-root .nova-chip,.minimal-detail-header .full-start__button,.selectbox-item):hover {
+  background-image:linear-gradient(#ffffff12,#ffffff12)!important;
+ }
+}
+body.lampa_view[data-lampa-theme="minimal"] :is(.head .head__body .selector,.nova-plus-root .nova-chip,.minimal-detail-header .full-start__button,.selectbox-item):active {
+ background-image:linear-gradient(#ffffff20,#ffffff20)!important;
+}
+html body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] :is(.card>.card__view,.nova-plus-root .nova-card--wide>.nova-card__thumb) {
+ outline:none!important;
+}
+html body.lampa_view[data-lampa-theme][data-lampa-theme="minimal"] :is(
+ .card:where(:focus-visible,.selected,html:not(.pt-watch-pointer) .focus)>.card__view,
+ .nova-plus-root .nova-card--wide:where(:focus-visible,.selected,html:not(.pt-watch-pointer) .focus)>.nova-card__thumb
+) {
+ outline:2px solid var(--pt-focus-color,var(--pt-accent))!important;outline-offset:-2px!important;
+ box-shadow:none!important;
 }
 
 /* Apply the selected surface at the shell boundary so nested host widgets
