@@ -465,7 +465,7 @@ test('a show with official episode stills uses its own backdrop for uncovered an
   s=screen(n,{id:273552,season:3,episodes:[1,6,7,8,9,10,12],card});
   s.body.append('<div class="online-prestige online-prestige--full selector" style="opacity:.5"><div class="online-prestige__title">Серия 11</div><div class="online-prestige__episode-number">11</div><div class="online-prestige__quality">13 декабря</div></div>');
   await until(()=>s.root.find('.nova-card').length===8,'official, fallback and scheduled artwork cards');
-  const get=number=>s.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.nova-card__num').text().trim()==='Серия '+number);
+  const get=number=>s.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.pt-episode-number').text().trim()==='Серия '+number);
   const official=get(1),available=get(12),expected=get(11);
   assert.match(official.find('img').attr('src'),/pic\/video/);
   const newStills=[6,8,9].map(number=>get(number).find('img').attr('src'));
@@ -578,7 +578,7 @@ test('duplicate episode variants share one card and retain both native playback 
   s=screen(n,{season:3,episodes:[1,1,2,3,4]});
   const clicks=[];s.body.find('.online-prestige').each((index,node)=>w.jQuery(node).off('hover:enter').on('hover:enter',()=>clicks.push(index)));
   await wait(220);
-  assert.deepEqual(Array.from(s.root.find('.nova-card__num'),node=>node.textContent),['Серия 1','Серия 2','Серия 3','Серия 4']);
+  assert.deepEqual(Array.from(s.root.find('.pt-episode-number'),node=>node.textContent),['Серия 1','Серия 2','Серия 3','Серия 4']);
   s.root.find('.nova-card').first().trigger('hover:enter');
   assert.equal(L.Select.render().find('.selectbox-item').length,2);
   L.Select.render().find('.selectbox-item').eq(1).trigger('hover:enter');
@@ -595,7 +595,7 @@ test('late episode number and thumbnail arrive without per-card 60ms polling',as
   const s=screen(n,{id:1608,episodes:[1]}),origin=s.body.find('.online-prestige').first();origin.find('img').removeAttr('src');origin.find('.online-prestige__episode-number').empty();
   await wait(200);assert.equal(polls.length,0,'modern hosts watch metadata changes instead of polling every card');
   origin.find('img').attr('src','https://image.example.test/late.jpg');origin.find('.online-prestige__episode-number').text('7');await wait(180);
-  const card=s.root.find('.nova-card').first();assert.match(card.find('.nova-card__num').text(),/7/);assert.equal(card.find('.nova-card__thumb img').attr('src'),'https://image.example.test/late.jpg');assert.equal(card.find('.nova-card__thumb img').attr('loading'),'lazy');assert.deepEqual(n.errors,[]);s.close();
+  const card=s.root.find('.nova-card').first();assert.match(card.find('.pt-episode-number').text(),/7/);assert.equal(card.find('.nova-card__thumb img').attr('src'),'https://image.example.test/late.jpg');assert.equal(card.find('.nova-card__thumb img').attr('loading'),'lazy');assert.deepEqual(n.errors,[]);s.close();
  }finally{n.close();}
 });
 test('online UI resumes the latest native timecode, keeps external images and handles reverse episode order',async()=>{
@@ -637,7 +637,7 @@ test('all episodes and ambiguous folders remain available while failed sources s
  const n=await native({built:true}),{L}=n;let s;try{
   s=screen(n,{episodes:Array.from({length:54},(_,i)=>i+1)});s.filter.set('sort',Array.from({length:36},(_,i)=>({title:'Источник '+i,source:'source'+i,selected:!i,ghost:i>20})));
   await until(()=>s.root.find('.nova-card').length===54,'whole season with many sources');
-  assert.equal(s.root.find('.nova-card').length,54);assert.equal(s.root.find('[data-nova-focus=jump]').length,0);assert.equal(s.root.find('.nova-card__title').first().text(),'Серия 1');assert.doesNotMatch(s.root.find('.nova-card__tag').text(),/S\d|E\d/);
+  assert.equal(s.root.find('.nova-card').length,54);assert.equal(s.root.find('[data-nova-focus=jump]').length,0);assert.equal(s.root.find('.nova-card__title').first().text(),'Серия 1');assert.doesNotMatch(s.root.find('.pt-episode-number').text(),/S\d|E\d/);
   s.root.find('[data-nova-focus=source]').trigger('hover:enter');await wait(90);assert.equal(L.Select.render().find('.selectbox-item').length,21);assert.ok(!L.Select.render().text().includes('Источник 21'),'Unavailable ghost sources stay hidden');L.Controller.back();assert.equal(s.root.find('[data-nova-focus="src:more"]').length,0);
   s.close();s=screen(n,{episodes:[]});for(let i=0;i<27;i++)n.w.jQuery('<div class="online-prestige online-prestige--folder selector"><div class="online-prestige__title">Папка '+i+'</div></div>').on('hover:enter',()=>{}).appendTo(s.body);await wait(180);assert.equal(s.root.find('.nova-card--nav').length,27);assert.equal(s.root.find('[data-nova-focus=jump]').length,0);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
@@ -806,11 +806,17 @@ test('episode cards share canonical descriptions while hero facts and voice labe
  const n=await native({built:true,initialStorage:{nova_plus_view:'grid'}}),{L,w}=n;let s;try{
   L.Api.sources.tmdb.get=(url,p,ok)=>w.setTimeout(()=>ok(url.includes('/season/')?{episodes:[{episode_number:1,name:'Пан или пропал',overview:'Краткое описание серии',vote_average:8.4,air_date:'2025-03-30'}]}:{logos:[]}),0);
   s=screen(n,{id:995,episodes:[1,2,3]});Object.assign(s.movie,{first_air_date:'2025-03-30',origin_country:['US'],vote_average:8.5});
+   L.Timeline.update({hash:L.Utils.hash('11Original'),time:224,duration:224,percent:100});
+   L.Timeline.update({hash:L.Utils.hash('12Original'),time:0,duration:188,percent:100});
   s.filter.set('sort',[{title:'Test - 4K',source:'test',selected:true}]);
   const nativeRows=s.body.find('.online-prestige--full');nativeRows.eq(0).find('.online-prestige__quality').text('720p');nativeRows.eq(1).find('.online-prestige__quality').text('SD');nativeRows.eq(2).find('.online-prestige__quality').empty();
   await wait(260);
-  const root=s.root;assert.equal(root.find('.nova-card__title').first().text(),'Пан или пропал');assert.equal(root.find('.nova-card__tag').first().text(),'Серия 1');assert.equal(root.find('.nova-card__quality').eq(0).text(),'HD');assert.equal(root.find('.nova-card__quality').eq(1).text(),'SD');assert.equal(root.find('.nova-card').eq(2).find('.nova-card__quality').length,0);
+  const root=s.root;assert.equal(root.find('.nova-card__title').first().text(),'Пан или пропал');assert.equal(root.find('.pt-episode-number').first().text(),'Серия 1');assert.equal(root.find('.nova-card__quality').eq(0).text(),'HD');assert.equal(root.find('.nova-card__quality').eq(1).text(),'SD');assert.equal(root.find('.nova-card').eq(2).find('.nova-card__quality').length,0);
   assert.equal(root.find('.nova-card__descr,.nova-card__voice,.nova-card__tags,[data-nova-focus=hero-next],.nova-hero__season').length,0);assert.doesNotMatch(root.find('.nova-card').text(),/TVShows/);assert.equal(root.find('.nova-card__overview').first().text(),'Краткое описание серии');
+   assert.equal(root.find('.nova-card').eq(0).find('.nova-card__clock').text(),'03:44 / 03:44');
+   assert.equal(root.find('.nova-card').eq(1).find('.nova-card__clock').text(),'03:08');
+   assert.equal(root.find('.nova-card').eq(1).find('.pt-episode-title').text(),'Серия 2');
+   assert.equal(root.find('.nova-card__thumb .pt-episode-number').length,0);
   assert.equal(root.find('.nova-hero__meta').text(),'США · 2025');assert.equal(root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(root.find('.nova-hero__runtime').length,0);assert.equal(root.find('.nova-hero .nova-hero__quality').length,0);
   // Native metadata can arrive after the interface has already rendered.
   nativeRows.eq(0).find('.online-prestige__quality')[0].firstChild.nodeValue='1920x800';await wait(180);assert.equal(root.find('.nova-card__quality').first().text(),'FHD');assert.equal(root.find('.nova-hero .nova-hero__quality').length,0);
@@ -822,7 +828,7 @@ test('episode list retains the episode label and late rating when switching from
  const n=await native({built:true}),{L,w}=n;let s;try{
   L.Api.sources.tmdb.get=(url,p,ok)=>w.setTimeout(()=>ok(url.includes('/season/')?{episodes:[{episode_number:1,name:'Название эпизода',vote_average:8.7,air_date:'2025-04-01'}]}:{logos:[]}),25);
   s=screen(n,{id:1666,episodes:[1,2]});await wait(200);L.Storage.set('nova_plus_view','list');L.Listener.send('activity',{type:'start'});await wait(150);
-  const card=s.root.find('.nova-card').first();assert.equal(card.find('.nova-card__num').text(),'Серия 1');assert.equal(card.find('.nova-card__rate').text(),'8.7');assert.equal(card.find('.nova-card__title').text(),'Название эпизода');assert.equal(card.find('.nova-card__rate').length,1);assert.deepEqual(n.errors,[]);
+  const card=s.root.find('.nova-card').first();assert.equal(card.find('.pt-episode-number').text(),'Серия 1');assert.equal(card.find('.nova-card__rate').text(),'8.7');assert.equal(card.find('.nova-card__title').text(),'Название эпизода');assert.equal(card.find('.nova-card__rate').length,1);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -846,7 +852,7 @@ test('online layout settings change source position, episode order and strip dir
  const n=await native({built:true,initialStorage:{nova_plus_view:'grid'}}),{L}=n;let s;try{
   s=screen(n,{id:997});await wait(190);const setting=name=>L.SettingsApi.getParam('minimal_settings_playback').find(p=>p.param.name===name),change=async(name,value)=>{L.Storage.set(name,value);const param=setting(name) || L.SettingsApi.getParam('nova_plus').find(p=>p.param.name===name);if(param.onChange)param.onChange(value);await wait(110);};
   const panel=()=>s.root.find('.nova-plus__panel');await change('nova_plus_source_pos','bottom');assert.ok(panel().children().last().hasClass('nova-plus__bar'));await change('nova_plus_source_pos','top');assert.ok(panel().children().first().hasClass('nova-plus__bar'));
-  await change('nova_plus_order','reverse');assert.equal(s.root.find('.nova-card__tag').first().text(),'Серия 3');await change('nova_plus_order','straight');assert.equal(s.root.find('.nova-card__tag').first().text(),'Серия 1');await change('nova_plus_layout','row');assert.ok(s.root.find('.nova__list').hasClass('nova__list--row'));await change('nova_plus_layout','grid');assert.ok(!s.root.find('.nova__list').hasClass('nova__list--row'));
+  await change('nova_plus_order','reverse');assert.equal(s.root.find('.pt-episode-number').first().text(),'Серия 3');await change('nova_plus_order','straight');assert.equal(s.root.find('.pt-episode-number').first().text(),'Серия 1');await change('nova_plus_layout','row');assert.ok(s.root.find('.nova__list').hasClass('nova__list--row'));await change('nova_plus_layout','grid');assert.ok(!s.root.find('.nova__list').hasClass('nova__list--row'));
   L.Storage.set('nova_plus_quality','720');const data={url:'/default',quality:{'2160p':'/4k','1080p':'/fullhd','720p':'/hd'}};L.Player.listener.send('start',data);assert.equal(data.url,'/hd');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
@@ -1399,8 +1405,8 @@ test('season captions read the selected dub before opening a season',async()=>{
 test('unassigned provider file stays a full row without a fabricated episode or watch progress',async()=>{
  const n=await native({built:true}),{w,L}=n;let s;
  try{s=screen(n,{episodes:[1]});const origin=s.body.find('.online-prestige');origin.data('nova-native-actions',{element:{lampa_unassigned_episode:true}});origin.find('.online-prestige__title').text('DEFAULT');origin.find('.online-prestige__episode-number').remove();
- await until(()=>s.root.find('.nova-card--rowlist').length===1 && !s.root.find('.nova-card__num').length,'unassigned file row after provider updates its data');
- const card=s.root.find('.nova-card');assert.equal(card.find('.nova-card__num,.nova-card__line,.nova-card__eye').length,0);assert.doesNotMatch(card.find('.nova-card__title').text(),/DEFAULT|Серия/);card.trigger('hover:enter');assert.equal(s.played(),1);assert.deepEqual(n.errors,[]);
+ await until(()=>s.root.find('.nova-card--rowlist').length===1 && !s.root.find('.pt-episode-number').length,'unassigned file row after provider updates its data');
+ const card=s.root.find('.nova-card');assert.equal(card.find('.pt-episode-number,.nova-card__line,.nova-card__eye').length,0);assert.doesNotMatch(card.find('.nova-card__title').text(),/DEFAULT|Серия/);card.trigger('hover:enter');assert.equal(s.played(),1);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 

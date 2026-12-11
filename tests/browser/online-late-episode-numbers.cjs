@@ -27,7 +27,7 @@ async function prepare(page) {
   window.qaEpisodeState = (index, currentIndex = index) => {
    const current = [...document.querySelectorAll('.nova-card')];
    const card = current[currentIndex];
-   return { count: current.length, kept: card === cards[index], number: card?.querySelector('.nova-card__num')?.textContent,
+   return { count: current.length, kept: card === cards[index], number: card?.querySelector('.pt-episode-number')?.textContent,
     offset: card?.getBoundingClientRect().top - box.getBoundingClientRect().top, scroll: box.scrollTop,
     hero: document.querySelector('.nova-btn--main')?.getAttribute('aria-label') };
   };

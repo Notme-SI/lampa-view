@@ -36,7 +36,7 @@ test('native episode zero stays an extra instead of becoming a second episode on
  const n=await native({built:true}),{w,L}=n;try{
   w.LampaView.episodeMetadata.groups=(c,f,done)=>done(null);L.Api.sources.tmdb.get=(url,p,ok)=>ok({season_number:3,episodes:[{season_number:3,episode_number:1,name:'Первая серия: начало',still_path:'/first.jpg'}]});
   const view=await scene(n,{id:63926,name:'One Punch Man',minimal_anime:true,source:'tmdb',number_of_seasons:3,seasons:[{season_number:3,episode_count:1}]},[3],[0,1]);
-  const cards=view.root.find('.nova-card');assert.equal(cards.length,2);assert.equal(cards.eq(0).find('.nova-card__title').text(),'Дополнительный выпуск');assert.equal(cards.eq(0).find('.nova-card__num').text(),'Дополнительный выпуск');assert.equal(cards.eq(1).find('.nova-card__title').text(),'Первая серия: начало');cards.eq(0).trigger('hover:enter');assert.equal(view.played(),0);assert.ok(view.root.find('[data-hash="physical-0"]').length);assert.deepEqual(n.errors,[]);
+  const cards=view.root.find('.nova-card');assert.equal(cards.length,2);assert.equal(cards.eq(0).find('.nova-card__title').text(),'Дополнительный выпуск');assert.equal(cards.eq(0).find('.pt-episode-number').text(),'Дополнительный выпуск');assert.equal(cards.eq(1).find('.nova-card__title').text(),'Первая серия: начало');cards.eq(0).trigger('hover:enter');assert.equal(view.played(),0);assert.ok(view.root.find('[data-hash="physical-0"]').length);assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 test('native UI displays the canonical season and metadata while retaining a provider folder numbered two',async()=>{
@@ -58,9 +58,9 @@ test('merged online episode labels and next playback agree without rewriting old
   const old=JSON.stringify(L.Storage.get(file,{}));
   const view=await scene(n,movie,[1],[47,48,49,57]);
   assert.equal(view.root.find('.nova-hero__season-label').text(),'Сезон 3');
-  const labels=Array.from(view.root.find('.nova-card__num > span'),node=>Number(node.textContent.match(/\d+/)?.[0]));
+  const labels=Array.from(view.root.find('.pt-episode-number'),node=>Number(node.textContent.match(/\d+/)?.[0]));
   assert.deepEqual(labels.sort((a,b)=>a-b),[1,9]);
-  view.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.nova-card__num > span').text().trim().endsWith('1')).trigger('hover:enter');
+  view.root.find('.nova-card').filter((i,node)=>w.jQuery(node).find('.pt-episode-number').text().trim().endsWith('1')).trigger('hover:enter');
   assert.equal(view.played(),49);
   assert.equal(JSON.stringify(L.Storage.get(file,{})),old);
   assert.deepEqual(n.errors,[]);
