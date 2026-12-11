@@ -1,5 +1,6 @@
 import {animeRecords} from './anime-index.js';
 import {integer} from './identity.cjs';
+import {watchKind} from './watch-kind.cjs';
 export function localizedTitle(card,language='ru'){
  const existing=card.name || card.title || card.original_name || card.original_title || '';
  if(String(language).slice(0,2)!=='ru' || /[а-яё]/i.test(existing))return existing;
@@ -11,6 +12,7 @@ export function localizedTitle(card,language='ru'){
  const selected=valid.find(t=>!t.type) || valid[0];return selected?selected.title:existing;
 }
 export function isAnime(card){
+ if(watchKind(card)==='tv' && Number(card.tmdb_id || (['tmdb','cub','trakt'].includes(card.source)?card.id:0))===888)return false;
  if(card.minimal_anime || card.source==='minimal_shiki' || card.shikimori_id || card.mal_id)return true;
  if(animeRecords(card).some(record=>['tv','ona'].includes(record.kind) && record.tv || record.kind==='movie' && (record.movies || []).length))return true;
  const animation=[...(card.genre_ids || []),...(card.genres || [])].some(g=>Number(g.id || g)===16);

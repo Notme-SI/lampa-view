@@ -32,7 +32,7 @@ export default function externalProgress(L,enabled){
   const updated=Number(saved?.updated) || Date.parse(saved?.updated) || 0;
   if(updated>session.at){put(rows.filter(row=>row.id!==token));return false;}
   const percent=finished?100:duration?Math.min(99,Math.round(position/duration*100)):0;
-  L.Timeline.update({hash:target.hash,time:position,duration:duration || 0,percent,profile:target.profile,...target.meta});
+  L.Timeline.update({hash:target.hash,time:duration?Math.min(position,duration):position,duration:duration || 0,percent,profile:target.profile,...target.meta});
   put(rows.filter(r=>r.id!==token));
   return true;
  }

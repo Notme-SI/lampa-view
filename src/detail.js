@@ -264,6 +264,10 @@ function fitDetailPanels(start,columns,link){
    if(start.style.getPropertyValue('--pt-detail-opening-budget')!==budget)
     start.style.setProperty('--pt-detail-opening-budget',budget);
   }else start.style.removeProperty('--pt-detail-opening-budget');
+  if(viewport?.clientHeight){
+   const height=viewport.clientHeight+'px';
+   if(start.style.getPropertyValue('--pt-detail-first-viewport')!==height)start.style.setProperty('--pt-detail-first-viewport',height);
+  }
  }
  const header=start.querySelector('.full-start-new__body');
  if(header)resize?.observe(header);

@@ -12,7 +12,8 @@ export function watchSummary(L,card,online,entry){
  const episode=series && progress && broadcastEpisode(card,Number(progress.season),Number(progress.episode));
  const number=episode && Number(episode.episode)>0?episodeCaption(episode.season,episode.episode):'';
  const coordinates=episode && Number(episode.episode)>0?detailEpisodeCaption(episode.season,episode.episode):'';
- const time=progress?.time>0?watchClock(progress.time):'';
+ const duration=Number(progress?.duration) || 0,position=Number(progress?.time) || 0;
+ const time=position>0?(duration>0?watchClock(Math.min(position,duration))+' / '+watchClock(duration):watchClock(position)):'';
  if(!series && (marks?.viewed || progress?.percent>=WATCHED_PERCENT))return {label:lampaViewText('Фильм просмотрен'),number,time,complete:'movie'};
  if(series && completedSeason(L,card,online,progress))return {label:lampaViewText('Сезон {0} просмотрен',[episode.season]),number,coordinates,time,percent:progress.percent,complete:'season'};
  if(progress?.percent>=WATCHED_PERCENT && number)return {label:lampaViewText('Просмотрено · {0}',[number]),number,coordinates,time,percent:progress.percent,complete:'episode'};
@@ -121,7 +122,7 @@ export function watchActions(L,root,card,link,episodeSummary){
   const value=episodeSummary?summary.coordinates || summary.label:summary.resume?(summary.number || lampaViewText('Просмотр')):summary.label;
   const displayPercent=episodeSummary && summary.percent>0?Math.round(summary.percent):percent;
   const detail=episodeSummary?[summary.time,displayPercent?displayPercent+'%':''].filter(Boolean).join(' · '):
-   percent?[percent+'%',summary.time].filter(Boolean).join(' · '):'';
+   [percent?percent+'%':'',summary.time].filter(Boolean).join(' · ');
   const movieComplete=summary.complete==='movie';
   const signature=JSON.stringify([value,detail,movieComplete]);
   if(signature===rendered)return;

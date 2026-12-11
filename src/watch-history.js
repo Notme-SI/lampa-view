@@ -162,21 +162,22 @@ export default function watchHistory(L){
   cards(){ensure();return cloud?cloud.results:favorite?.get?.({type:'history'}) || [];},
   entry(card){
    ensure();
-   if(!cloud)return card?.watch_history || null;
+   if(!scope || !nativeHistory())return card?.watch_history || null;
    const key=cardKey(card);
    for(const {result} of pages.values()){
     const entry=result.results.find(row=>cardKey(row)===key);
     if(entry?.watch_history)return entry.watch_history;
    }
-   return card?.watch_history || null;
+   return null;
   },
   contains(card){
    ensure();
    if(!card?.id)return false;
-   if(card.watch_history)return true;
    const key=cardKey(card);
    const matches=row=>!!row?.id && cardKey(row)===key;
    for(const {result} of pages.values())if(result.results.some(matches))return true;
+   if(scope && nativeHistory())return false;
+   if(card.watch_history)return true;
    return !!get?.call(favorite,{type:'history'})?.some(matches);
   },
   status(){ensure();return {lastSuccess,failed,busy,cloud:!!scope && !!nativeHistory()};},

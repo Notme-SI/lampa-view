@@ -26,6 +26,13 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-pt-glass-tint="lig
  --pt-glass-rgb:var(--pt-material-light-rgb,82,82,82);--pt-glass-header-rgb:var(--pt-material-light-rgb,78,78,78);
  --pt-glass-solid:#4d4d4d;
 }
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-pt-glass-tint="custom"] {
+ --pt-glass-rgb:var(--pt-custom-glass-rgb);--pt-glass-header-rgb:var(--pt-custom-glass-rgb);
+ --pt-glass-solid:rgb(var(--pt-custom-glass-rgb));
+}
+body.lampa_view:not([data-pt-glass-tint="custom"]) .settings-param[data-name="lampa_view_glass_custom_tone"],
+body.lampa_view.pt-mobile .settings-param[data-name="menu_always"] {display:none!important}
+body.lampa_view .pt-glass-tone-slider {width:min(100%,12em);accent-color:var(--pt-accent);margin-inline-start:auto}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  --pt-header-glass:rgba(var(--pt-glass-rgb),.60);
  --pt-navigation-panel:rgba(var(--pt-glass-rgb),.68);

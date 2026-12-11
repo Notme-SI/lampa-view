@@ -915,14 +915,16 @@ body.lampa_view[data-lampa-theme][data-lampa-theme].pt-menu-pinned:is(.menu--ope
 }
 body.lampa_view[data-lampa-theme] :is(.wrap__left,.menu-modal) .menu__text {overflow-wrap:anywhere;line-height:1.35}
 body.lampa_view[data-lampa-theme] :is(.wrap__left,.menu-modal) .menu__item:focus-visible {outline:2px solid var(--pt-accent);outline-offset:-2px}
+body.lampa_view[data-lampa-theme]:not(.pt-mobile,.pt-tv) :is(.wrap__left,.menu-modal) .menu__item {font-size:.94em;padding:.35em .6em!important;min-height:2.3em}
+body.lampa_view.pt-mobile[data-lampa-theme] .menu-modal .menu__item {padding:.35em .65em!important;min-height:44px}
 
 body.lampa_view[data-lampa-theme] :is(.noty,.pt-voice-status) {
- position:fixed;inset:auto max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;
+ position:fixed;inset:auto auto max(16px,env(safe-area-inset-bottom)) 50%;
  z-index:145;box-sizing:border-box;width:max-content;max-width:min(28em,calc(100vw - 28px));
- padding:.7em 1em;color:var(--pt-text);background:var(--pt-overlay-control,var(--pt-shell-surface));
+ padding:.7em 1em;color:var(--pt-text);background:var(--pt-navigation-panel,var(--pt-opaque-surface,var(--pt-shell-surface)));
  border:1px solid var(--pt-overlay-edge,var(--pt-shell-border));border-radius:1em;box-shadow:0 .5em 2em #0005;
  font-size:clamp(14px,1em,20px);line-height:1.35;overflow-wrap:anywhere;white-space:normal;
- pointer-events:none;transform:none;
+ pointer-events:none;transform:translateX(-50%);
 }
 body.lampa_view[data-lampa-theme] .noty__body {padding:0;background:none;color:inherit}
 body.lampa_view[data-lampa-theme] .noty__text {padding:0;text-align:start}
@@ -930,7 +932,7 @@ body.lampa_view[data-lampa-theme] .noty:not(.noty--visible) {opacity:0}
 body.lampa_view[data-lampa-theme] .pt-voice-status:empty {opacity:0;padding:0;border:0}
 body.lampa_view[data-lampa-theme] .noty--style--error {border-inline-start:3px solid #e87575}
 body.lampa_view[data-lampa-theme] .noty--style--success {border-inline-start:3px solid #76bf91}
-body.lampa_view.pt-mobile[data-lampa-theme] .noty {bottom:calc(var(--pt-mobile-nav-height) + 10px)}
+body.lampa_view.pt-mobile[data-lampa-theme] :is(.noty,.pt-voice-status) {bottom:calc(var(--pt-mobile-nav-height) + 10px)}
 body.lampa_view[data-lampa-theme]:is(.search--open,.keyboard-input--visible) :is(.pt-voice-status,.noty) {
  bottom:calc(var(--pt-notice-inset,0px) + max(12px,env(safe-area-inset-bottom)));
 }

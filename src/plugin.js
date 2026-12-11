@@ -37,6 +37,7 @@ import shikimori from './shikimori.js';
 import collections from './collections.js';
 import catalogueBrowser from './catalogue-browser.js';
 import headerCatalogue from './header-catalogue.js';
+import headerWatchControls from './header-watch-controls.js';
 import {chooseAnimeCatalogue} from './anime-tabs.js';
 import {installCardWatchMenu} from './card-watch-menu.js';
 import {captureProviderMenu,confirmWatchReset,playerActions,providerActions,showWatchMenu} from './watch-menu.js';
@@ -164,7 +165,7 @@ if (!ROOT.LampaView) {
     });
     document.body.classList.toggle('pt-safari',/Safari\//.test(agent) && !/(?:Chrome|Chromium|Edg|OPR|Android)\//.test(agent));
   }
-  let catalogueControl;
+  let catalogueControl,watchControls;
   function updateCatalogueControl(search=document.querySelector('.head__actions .open--search')){
     const activity=L.Activity.active?.();
     const action=isAnimeHome(activity)?{anime:true,open(button,restore){chooseAnimeCatalogue(L,activity,restore,button);}}:activity?.activity?.component?.minimalCatalogueFilter;
@@ -172,6 +173,8 @@ if (!ROOT.LampaView) {
     voiceControl(search);
     catalogueControl ||= headerCatalogue(L);
     catalogueControl(search,yes('lampa_view_enabled') && action);
+    watchControls ||= headerWatchControls(L);
+    watchControls(search,yes('lampa_view_enabled'));
   }
   function setTheme() {
     layout();
@@ -218,7 +221,7 @@ if (!ROOT.LampaView) {
       node.setAttribute('aria-label',lampaViewText('Настройки'));node.setAttribute('role','button');
       if(!node.querySelector('[data-pt-settings]')){node.innerHTML=icon('settings');node.firstElementChild.setAttribute('data-pt-settings','');}
       if(!node._minimalSettingsPointer){pointer($(node));node._minimalSettingsPointer=true;}
-      const actions=node.parentElement,anchor=actions.querySelector('.pt-head-catalogue') || actions.querySelector('.pt-head-mic') || actions.querySelector('.open--search');
+      const actions=node.parentElement,anchor=actions.querySelector('.pt-head-watch-controls') || actions.querySelector('.pt-head-catalogue') || actions.querySelector('.pt-head-mic') || actions.querySelector('.open--search');
       if(anchor && anchor.nextElementSibling!==node)anchor.after(node);
       const profile=actions.querySelector('.open--profile');
       if(profile && node.nextElementSibling!==profile)node.after(profile);

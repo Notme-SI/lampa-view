@@ -165,7 +165,15 @@ body.lampa_view .tc-source {min-width:0;overflow-wrap:anywhere}
 body.lampa_view .tc-info {flex:none;cursor:pointer;font:inherit;color:#c4c8cf;padding:.3em .6em;border:1px solid var(--pt-line);border-radius:.4em;background:transparent}
 body.lampa_view .tc-info:hover,body.lampa_view .tc-info:focus-visible {color:white;border-color:var(--pt-accent);outline:none}
 body.lampa_view .tc-info.focus {color:white;border-color:white;box-shadow:0 0 0 1px white,0 0 .6em rgba(var(--pt-tint-rgb,173,217,229),.25);outline:none}
-body.lampa_view .tc-release-name {font-size:.9em;font-weight:500;line-height:1.45;color:var(--pt-text);margin:.65em 0;white-space:normal;overflow-wrap:anywhere}
+body.lampa_view .tc-release-name {font-size:.9em;font-weight:500;line-height:1.45;color:var(--pt-text);margin:.32em 0 .65em;white-space:normal;overflow-wrap:anywhere}
+body.lampa_view .tc-row>.tc-head:has(>.tc-release-name) {
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:'quality stats' 'name stats';
+ column-gap:.7em;row-gap:.2em;
+}
+body.lampa_view .tc-head>.tc-summary {grid-area:quality}
+body.lampa_view .tc-head>.tc-release-name {grid-area:name;margin:0 0 .45em}
+body.lampa_view .tc-head>.tc-right {grid-area:stats}
+body.lampa_view.pt-mobile .tc-head>.tc-right {max-width:34vw;white-space:normal}
 body.lampa_view .tc-full-details {font-size:.95em;line-height:1.6}
 body.lampa_view .tc-full-details dl {margin:0}
 body.lampa_view .tc-full-details dt {color:var(--pt-muted);font-size:.85em;margin-top:1em}
@@ -1266,6 +1274,9 @@ body.lampa_view.pt-full .minimal-detail-with-gallery>.minimal-detail-header {pad
 body.lampa_view.pt-mobile .minimal-detail-with-gallery .minimal-detail-facts {margin-bottom:0}
 body.lampa_view .scroll__body.minimal-detail-with-gallery>.minimal-detail-screenshots {margin-top:var(--pt-detail-row-gap);margin-bottom:0}
 body.lampa_view .minimal-detail-with-gallery>.minimal-detail-header~.minimal-comments-native {margin-top:var(--pt-detail-row-gap)}
+body.lampa_view.pt-full .minimal-detail-page:has(>.minimal-comments-native,>.minimal-aninet-comments)>.minimal-detail-header {
+ min-height:var(--pt-detail-first-viewport,calc(100vh - var(--pt-mobile-nav-height,0px)));
+}
 body.lampa_view.pt-rtl .minimal-detail-screenshots .mapping--line>.full-episode {margin-left:1em;margin-right:0}
 body.lampa_view .minimal-detail-screenshots .full-episode.focus::after {content:none}
 body.lampa_view .minimal-detail-screenshots .full-episode:is(.focus,:focus-visible) .full-episode__img::after {

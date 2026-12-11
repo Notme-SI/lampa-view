@@ -3,6 +3,35 @@ import {artworkSize} from './artwork.js';
 import flag from './storage-flag.js';
 import {bannerFields,paintBannerFields,paintWatchCorners} from './watch-banner.js';
 import cardInfo,{mergeCountryCodes} from './card-info.js';
+import {watchSummary} from './watch-actions.js';
+import {latestEpisode} from './watch-history.js';
+import {watchKind} from './watch-kind.cjs';
+import {WATCHED_PERCENT} from './watch-threshold.js';
+
+function torrentProgress(card,display){
+ const {online,watchHistory}=window.LampaView || {};
+ const entry=watchHistory?.entry(card);
+ const series=watchKind(card)==='tv',read=online?.reader?.(card);
+ const progress=series?latestEpisode(card,online,entry):read?.(0,0);
+ const summary=watchSummary(window.Lampa,card,online,entry);
+ const fraction=row=>row?.time>0 && row.duration>0?Math.min(1,row.time/row.duration):(row?.playbackPercent ?? row?.percent ?? 0)/100;
+ let amount=summary.complete==='movie' && !progress?.time?1:fraction(progress),scope='';
+ const season=series && Number(progress?.season);
+ const full=Number((card.seasons || []).find(row=>Number(row.season_number)===season)?.episode_count);
+ if(read && season>0 && Number.isInteger(full) && full>0 && full<=500){
+  let total=0,seen=0;
+  for(let episode=1;episode<=full;episode++){
+   const row=read(season,episode);
+   if(row.percent>=WATCHED_PERCENT){seen++;total++;}
+   else total+=fraction(row);
+  }
+  scope=lampaViewText('Сезон {0}',[season])+' · '+seen+'/'+full;
+  amount=total/full;
+ }
+ display.hidden=!summary.label && !amount && !scope;
+ display.firstElementChild.textContent=[scope,summary.label,summary.time && !summary.label.includes(summary.time)?summary.time:''].filter(Boolean).join(' · ');
+ display.lastElementChild.firstElementChild.style.width=Math.max(0,Math.min(1,amount))*100+'%';
+}
 
 export function bannerCountries(card,language='ru',L){
  const enriched=L?cardInfo(L).read(card):card;
@@ -78,7 +107,7 @@ export default function torrentBanner(L,loadLogo){
   const paths=[card.backdrop_path,card.poster_path];
   const key=[card.source,card.id,...paths,artworkSize(L,'backdrop'),artworkSize(L,'poster')].join(':');
   const previous=installed.get(root);
-  if(previous?.key===key){place(previous.banner,files,left,stacked);return;}
+  if(previous?.key===key){place(previous.banner,files,left,stacked);previous.paintProgress();return;}
   previous?.banner.remove();
   const banner=document.createElement('div');banner.className='minimal-torrent-banner';
   const image=document.createElement('img');image.className='minimal-torrent-banner__image';image.alt='';
@@ -106,7 +135,14 @@ export default function torrentBanner(L,loadLogo){
   paintWatchCorners(text,card);
   text.querySelectorAll('.pt-watch-corners > .card__vote').forEach(badge=>badge.classList.add('pt-collection-pill'));
   banner.appendChild(text);
-  installed.set(root,{key,banner});
+  const progress=document.createElement('div');progress.className='pt-torrent-watch-history';progress.hidden=true;
+  const caption=document.createElement('span');caption.className='pt-collection-pill';
+  const track=document.createElement('div'),fill=document.createElement('i');
+  track.className='pt-torrent-watch-history__track';track.setAttribute('aria-hidden','true');track.appendChild(fill);
+  progress.appendChild(caption);progress.appendChild(track);banner.appendChild(progress);
+  const paintProgress=()=>torrentProgress(card,progress);
+  paintProgress();
+  installed.set(root,{key,banner,paintProgress});
   place(banner,files,left,stacked);
   if(loadLogo)loadLogo(card,path=>{
    if(installed.get(root)?.banner!==banner)return;
@@ -120,5 +156,8 @@ export default function torrentBanner(L,loadLogo){
  L.Listener.follow('activity',event=>{if(event.type==='start'){refresh();setTimeout(refresh,0);}});
  document.addEventListener('minimal:artwork-quality',()=>refresh());
  L.Listener.follow('resize_end',()=>refresh());
+ L.Timeline?.listener?.follow?.('read',refresh);
+ L.Timeline?.listener?.follow?.('update',refresh);
+ window.LampaView?.watchHistory?.subscribe(refresh);
  return refresh;
 }

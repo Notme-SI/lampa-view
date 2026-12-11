@@ -206,7 +206,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     voice: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2 10v3" /> <path d="M6 6v11" /> <path d="M10 3v18" /> <path d="M14 8v7" /> <path d="M18 5v13" /> <path d="M22 10v3" /> </svg>',
     season: '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 3h10m-7 8 5 2.5-5 2.5z"/></svg>',
     grid: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="7" height="7" x="3" y="3" rx="1" /> <rect width="7" height="7" x="14" y="3" rx="1" /> <rect width="7" height="7" x="14" y="14" rx="1" /> <rect width="7" height="7" x="3" y="14" rx="1" /> </svg>',
-    list: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1.4"></rect><rect x="3" y="10" width="18" height="4" rx="1.4"></rect><rect x="3" y="16" width="18" height="4" rx="1.4"></rect></svg>',
+    list: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M15 12H3M9 5H3"/></svg>',
     eye: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="12" r="2.6"></circle></svg>'
   };
 
@@ -1579,6 +1579,20 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     }
   }
 
+  var contextHandlers=new WeakMap();
+  function bindContext(node,open) {
+    if(!node)return;
+    var previous=contextHandlers.get(node);
+    if(previous)node.removeEventListener('contextmenu',previous,true);
+    if(!open){contextHandlers.delete(node);return;}
+    var action=function(event){
+      event.preventDefault();event.stopImmediatePropagation();
+      setTimeout(function(){if(node.isConnected && !Lampa.Select.opened?.())open();},0);
+    };
+    contextHandlers.set(node,action);
+    node.addEventListener('contextmenu',action,true);
+  }
+
   function bind(element, enter, long) {
     element.on('hover:enter', function () {
       try { enter(); } catch (e) {}
@@ -1617,10 +1631,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (long) {
       element.on('hover:long', function () {
         try { long(); } catch (e) {}
-      }).on('contextmenu.novaActions',function(event){
-        event.preventDefault();event.stopImmediatePropagation();long();
       });
     }
+    bindContext(element[0],long);
     return element;
   }
 
@@ -4085,7 +4098,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var focus = card.hasClass('focus') ? ' focus' : '';
       var hover = card.hasClass('hover') ? ' hover' : '';
       card.attr('class', 'nova-card selector' + focus + hover);
-      card.off('hover:enter hover:focus hover:hover hover:long contextmenu.novaActions');
+      card.off('hover:enter hover:focus hover:hover hover:long');
+      bindContext(card[0],null);
     }
     card.html('<div class="nova-card__thumb"><img alt="" loading="lazy" decoding="async"><div class="nova-card__num"><span></span></div><div class="nova-card__line"></div></div>' +
       '<div class="nova-card__body"><div class="nova-card__title"></div><div class="nova-card__meta"></div></div>' +
@@ -5367,6 +5381,10 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!target) return false;
     var node = target instanceof jQuery ? target[0] : target;
     if (!node) return false;
+    if(node.closest('.pt-header-watch-controls .nova-plus__bar')){
+      node=ui.play?.[0]?.isConnected?ui.play[0]:ui.list?.find('.selector:visible')[0];
+      if(!node)return false;
+    }
     if (!alive(node)) return false;
     if (gentle) gentleMark();
     last = node;
@@ -6049,6 +6067,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       ui_open,
       ui_all_sources ? 1 : 0,
       list.length ? list[0].title : '',
+      wideAnimeCurrent()?.number ?? '',
       list.map(function (item) { return item.num + ':' + item.quality + ':' + (item.unassigned?1:0) + (serial?'':':'+item.title); }).join(','),
       list.filter(function (i) { return isSeen(i); }).length
     ].join('|');
@@ -6214,7 +6233,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     items = list;
     wideAnimePrepare(list);
     var currentComp=componentNow(),continuations=currentComp && currentComp.lampaViewContinuations;
-    if(wideAnimePending() || continuations && continuations.started && !continuations.ready){
+    if(!files.some(function(item){return !item.soon && !item.unassigned;}) &&
+       (wideAnimePending() || continuations && continuations.started && !continuations.ready)){
       hideHost();
       if(!ui.root || !ui.root.hasClass('nova-initial-loading'))loadingPanel();
       return;
@@ -7009,12 +7029,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return pad(mins) + ':' + pad(secs);
   }
 
-  function wideSeconds(value) {
-    var parts = String(value == null ? '' : value).trim().split(':');
-    var num = function (at) { return parseInt(parts[at], 10) || 0; };
-    if (parts.length === 3) return num(0) * 3600 + num(1) * 60 + num(2);
-    if (parts.length === 2) return num(0) * 60 + num(1);
-    return num(0) * 60;
+  function providerRuntime(value) {
+    // Native Prestige renders runtime through secondsToTime(seconds, true):
+    // its short clock uses hours and minutes, unlike the Timeline readout.
+    var match=String(value || '').trim().match(/^(\d+):([0-5]\d)(?::([0-5]\d))?$/);
+    return match?Number(match[1])*3600+Number(match[2])*60+Number(match[3] || 0):0;
   }
 
   function wideDate(value) {
@@ -7178,7 +7197,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var box=card.find('.nova-card__overview');
     if(!value){box.remove();return;}
     if(!box.length){
-      var list=card.hasClass('nova-card--rowlist') && document.body.classList.contains('pt-mobile');
+      var list=card.hasClass('nova-card--rowlist');
       box=$(list
         ?'<button type="button" class="nova-card__overview pt-episode-overview" aria-haspopup="dialog"></button>'
         :'<div class="nova-card__overview"></div>').appendTo(card.find('.nova-card__body'));
@@ -7418,10 +7437,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function episodeReadout(item) {
     var checkpoint=item.checkpoint || {},viewed=isSeen(item);
     var time=Math.max(0,Number(checkpoint.time) || 0);
-    var provider=String(item.providerTime || '');
     var localDuration=Math.max(0,Number(checkpoint.duration) || 0);
-    var providerDuration=/^\d+:\d{2}(?::\d{2})?$/.test(provider)?wideSeconds(provider):0;
-    var total=localDuration || providerDuration || item.metadataDuration || 0;
+    var total=localDuration || providerRuntime(item.providerTime) || item.metadataDuration || 0;
     var percent=Math.max(0,Number(checkpoint.manual?checkpoint.playbackPercent:checkpoint.percent) || 0);
     // Alternate versions may legitimately outlast a catalogue duration.
     // Never invent a position from a percent or mix that position with a shorter fallback.
@@ -7437,12 +7454,17 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var thumb=card.find('.nova-card__thumb');
     var readout=episodeReadout(item),viewed=readout.viewed,percent=readout.percent,time=readout.time,total=readout.total;
     var clock=[time>0?wideClock(time):'',total>0?wideClock(total):''].filter(Boolean).join(' / ');
-    card.find('.nova-card__line .time-line>div').css('width',percent+'%');
+    var track=card.find('.nova-card__line');
+    track.find('.time-line>div').css('width',percent+'%');
+    track.children('.nova-card__pct').remove();
     var strip = thumb.children('.nova-card__strip');
     if (item.soon || !viewed && !percent && !clock) { strip.remove(); return; }
+    var badge=viewed || percent?watchPercentBadge(viewed,percent).addClass('nova-card__pct pt-collection-pill'):null;
+    if(badge && card.hasClass('nova-card--rowlist')){track.append(badge);badge=null;}
+    if(!clock && !badge){strip.remove();return;}
     if (!strip.length) strip = $('<div class="nova-card__strip"></div>').appendTo(thumb);
     strip.empty();
-    if (viewed || percent) strip.append(watchPercentBadge(viewed,percent).addClass('nova-card__pct pt-collection-pill'));
+    if (badge) strip.append(badge);
     if (clock) strip.append($('<span class="nova-card__clock pt-collection-pill"></span>').text(clock));
   }
 
@@ -7523,14 +7545,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
     var line = card.find('.nova-card__line');
     if (!line.length) line = $('<div class="nova-card__line"></div>');
-    var thumbTrack=document.body.classList.contains('pt-mobile');
-    line.toggleClass('nova-card__line--body',!thumbTrack).appendTo(thumbTrack?thumb:card.find('.nova-card__body'));
-
     var bits = [];
     if (picked.rate) bits.push('<span class="nova-card__rate">' + esc(picked.rate) + '</span>');
     if (picked.date) bits.push('<span class="nova-card__date">' + esc(picked.date) + '</span>');
     if (!serial && picked.rest.length) bits.push('<span>' + esc(picked.rest[0]) + '</span>');
     card.find('.nova-card__meta').html(bits.join(''));
+    line.addClass('nova-card__line--body').appendTo(card.find('.nova-card__body'));
 
     wideProgressReadout(card, item);
     wideFillList(item, card, thumb, readEpisodeBook);

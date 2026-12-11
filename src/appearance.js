@@ -7,14 +7,28 @@ import {text as t} from './i18n.js';
 const accentKey='lampa_view_dark_accent',defaultAccent='#d8c39a';
 const cardMotionKey='lampa_view_card_motion';
 const glassToneKey='lampa_view_glass_tone';
+const glassCustomToneKey='lampa_view_glass_custom_tone';
+const glassLevel=value=>Number.isFinite(Number(value))?Math.max(0,Math.min(150,Number(value))):75;
 export const cardMotionValue=value=>['on','off','system'].includes(value)?value:'on';
 export function cardMotionSetting(L){
  L.SettingsApi.addParam({component:'lampa_view',param:{name:cardMotionKey,type:'select',values:{on:t('Включена'),system:t('По системе'),off:t('Выключена')},default:'on'},field:{name:t('Анимация карточек'),description:t('Плавный подъём и свечение при выборе. «По системе» учитывает уменьшение движения на устройстве.') }});
 }
 
 export function glassToneSetting(L){
- L.SettingsApi.addParam({component:'lampa_view',param:{name:glassToneKey,type:'select',values:{dark:t('Тёмное'),light:t('Светлое')},default:'dark'},
-  field:{name:t('Цвет стекла'),description:t('Тёмная или светлая полупрозрачная подложка.') },
+ L.SettingsApi.addParam({component:'lampa_view',param:{name:glassToneKey,type:'select',values:{dark:t('Тёмное'),light:t('Светлое'),custom:t('Свой оттенок')},default:'dark'},
+  field:{name:t('Цвет стекла')},
+ });
+ L.SettingsApi.addParam({component:'lampa_view',param:{name:glassCustomToneKey,type:'button'},
+  field:{name:t('Яркость оттенка стекла')},
+  onRender(row){
+   const input=document.createElement('input');input.type='range';input.min='0';input.max='150';input.step='1';
+   input.className='pt-glass-tone-slider';input.value=String(glassLevel(L.Storage.get(glassCustomToneKey,75)));
+   input.setAttribute('aria-label',t('Яркость оттенка стекла'));
+   input.addEventListener('input',()=>L.Storage.set(glassCustomToneKey,Number(input.value)));
+   input.addEventListener('click',event=>event.stopPropagation());
+   input.addEventListener('keydown',event=>{if(event.key.startsWith('Arrow'))event.stopPropagation();});
+   row.removeClass('selector').find('.settings-param__value').remove();row.append(input);
+  },
  });
 }
 
@@ -95,8 +109,13 @@ export default function appearance(L){
   const stored=L.Storage.get('lampa_view_theme','minimal'),value=themeValue(stored),active=value==='glass' && enabled;
   if(stored==='apple')L.Storage.set('lampa_view_theme','glass');
   document.body.classList.remove('pt-theme-apple','pt-native-glass');document.body.classList.toggle('pt-theme-glass',active);document.body.dataset.lampaTheme=value;
-  if(active && L.Storage.get(glassToneKey,'dark')==='light')document.body.dataset.ptGlassTint='light';
+  const tone=active?L.Storage.get(glassToneKey,'dark'):'dark';
+  if(tone==='light' || tone==='custom')document.body.dataset.ptGlassTint=tone;
   else delete document.body.dataset.ptGlassTint;
+  if(tone==='custom'){
+   const level=Math.round(glassLevel(L.Storage.get(glassCustomToneKey,75))*.73+12);
+   document.body.style.setProperty('--pt-custom-glass-rgb',[level,level,level].join(','));
+  }else document.body.style.removeProperty('--pt-custom-glass-rgb');
   updateBackground();
   updateDarkFocus(L);
   // The selected plugin theme owns the material. Restore the host preference
@@ -114,6 +133,6 @@ export default function appearance(L){
   updateChrome();
   document.dispatchEvent(new Event('minimal:interface-size'));document.dispatchEvent(new Event('minimal:hero-layout'));
  }
- applyDarkAccent(L);update();if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name===accentKey)applyDarkAccent(L);if([accentKey,'lampa_view_dark_surface'].includes(event.name))updateDarkFocus(L);if(['lampa_view_theme','lampa_view_enabled','glass_style','glass_opacity',cardMotionKey,glassToneKey].includes(event.name))update();});
+ applyDarkAccent(L);update();if(L.Storage.listener)L.Storage.listener.follow('change',event=>{if(event.name===accentKey)applyDarkAccent(L);if([accentKey,'lampa_view_dark_surface'].includes(event.name))updateDarkFocus(L);if(['lampa_view_theme','lampa_view_enabled','glass_style','glass_opacity',cardMotionKey,glassToneKey,glassCustomToneKey].includes(event.name))update();});
  return {update,chromePalette(color){if(color!==artworkColor){artworkColor=color;updateChrome();}}};
 }

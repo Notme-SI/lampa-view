@@ -549,11 +549,11 @@
             try {
                 var content = $('<div class="tc-row"></div>');
                 var head = $('<div class="tc-head"></div>').appendTo(content);
-                $('<div class="tc-release-name"></div>').text(row.Title).appendTo(content);
                 var summary = $('<div class="tc-summary"></div>').appendTo(head);
                 $('<strong class="tc-season"></strong>').text(m.seasonLabel ? (m.parsed.bundle ? 'Сезоны '+C.ranges(m.parsed.seasons) : m.season.number!==null ? 'Сезон '+m.season.number : m.parsed.seasons.length ? 'Сезон '+C.ranges(m.parsed.seasons) : 'Сезон не указан') : m.technical.quality || m.technical.source || 'Разрешение не указано').appendTo(summary);
                 if (m.episodeLabel) $('<span class="tc-episodes"></span>').text(m.episodeLabel.replace(/ · заявлено/g, '')).appendTo(summary);
                 if (m.seasonLabel && m.technical.quality) pill(summary,m.technical.quality,'quality');
+                $('<div class="tc-release-name"></div>').text(row.Title).appendTo(head);
                 var right = $('<div class="tc-right"></div>').appendTo(head);
                 $('<span class="tc-size"></span>').text(row.size || (L.Utils && L.Utils.bytesToSize(row.Size)) || '').appendTo(right);
                 $('<span class="tc-seeds"></span>').text('Раздают ' + (+row.Seeders || 0) + (row.Peers !== undefined ? ' · Качают ' + (+row.Peers || 0) : '')).appendTo(right);
