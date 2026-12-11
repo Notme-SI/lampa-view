@@ -13,8 +13,9 @@ function frame(finish){
  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t('Фильтры'));
  title.textContent=t('Фильтры');
  const close=button('×','minimal-catalogue-filter-close',()=>finish(true));
- close.setAttribute('aria-label',t('Закрыть'));head.append(title,close);
- form.className='minimal-catalogue-filter-fields';panel.append(head,form);
+ // Lampa replaces Element.append with a single-argument helper.
+ close.setAttribute('aria-label',t('Закрыть'));head.appendChild(title);head.appendChild(close);
+ form.className='minimal-catalogue-filter-fields';panel.appendChild(head);panel.appendChild(form);
  return {panel,head,close,form};
 }
 
@@ -23,7 +24,7 @@ function filterRow(title,activate){
  label.textContent=title;value.className='minimal-catalogue-filter-value';
  chevron.className='minimal-catalogue-filter-chevron';chevron.setAttribute('aria-hidden','true');
  const row=button('','minimal-catalogue-filter-field',activate);
- row.append(label,value,chevron);
+ row.appendChild(label);row.appendChild(value);row.appendChild(chevron);
  return {row,value};
 }
 

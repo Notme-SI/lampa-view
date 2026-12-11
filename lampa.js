@@ -1,4 +1,4 @@
-/*! Lampa View 0.5.297 | Original code: MIT; component licenses: THIRD-PARTY.md
+/*! Lampa View 0.5.298 | Original code: MIT; component licenses: THIRD-PARTY.md
 MIT License
 
 Copyright (c) 2026 Lampa View contributors
@@ -8303,7 +8303,7 @@ t.tmdb_id||t.id),type:"tv"}:null,Te=Pe&&!((te=fe==null?void 0:fe.record)!=null&&
 null?void 0:fe.aired,released:fe==null?void 0:fe.released,episodes:fe==null?void 0:fe.episodes}}):V;return{card:Te,title:oe,subtitle:[String(V.release_date||V.first_air_date||
 "").slice(0,4),ke,Ae?ie("Сезон {0}",[Ae]):"",ve>0?W1(["%s серия","%s серии","%s серий"],ve):"",Me].filter(Boolean).join(" · "),icon:j==="mo\
 vie"?"▷":j==="ova"?"◇":["special","tv_special"].includes(j)?"✦":"▤"}});return{key:b.key,title:b.key==="story"?ie("Порядок просмотра"):b.
-title,entries:K}}).filter(function(b){return b.entries.length})}var hn=yt(ea()),Ms="0.5.297",V2="https://notme-si.github.io/lampa-view/frames/v1/",Cr=new WeakMap,
+title,entries:K}}).filter(function(b){return b.entries.length})}var hn=yt(ea()),Ms="0.5.298",V2="https://notme-si.github.io/lampa-view/frames/v1/",Cr=new WeakMap,
 oa="minimal_frame_catalogue_v1",Q3=216e5;function er(e){var t;if(Cr.has(e))return Cr.get(e);var i;try{i=(t=e.Storage)==null?void 0:t.get(oa,{})}catch(_){}for(var n=new Map,
 o=new Map,s=0,l=Object.entries(i||{});s<l.length;s++){var c=_slicedToArray(l[s],2),u=c[0],p=c[1];/^[0-3][0-9a-f]$/.test(u)&&(p==null?void 0:p.at)>Date.now()-7*864e5&&
 Y3(p.data)&&n.set(u,p)}function f(){var _;try{(_=e.Storage)==null||_.set(oa,Object.fromEntries(_toConsumableArray(n).slice(-8)))}catch(A){}}function h(_){return v.
@@ -13379,140 +13379,141 @@ function Yi(e,t,i){var n=document.createElement("button");return n.type="button"
 on("click",function(o){o.preventDefault(),o.stopImmediatePropagation(),i()}),n}function bs(e){var t=document.createElement("section"),i=document.createElement("\
 header"),n=document.createElement("h2"),o=document.createElement("div");t.className="minimal-catalogue-filter-sheet",t.setAttribute("role","dialog"),t.setAttribute(
 "aria-modal","true"),t.setAttribute("aria-label",ie("Фильтры")),n.textContent=ie("Фильтры");var s=Yi("×","minimal-catalogue-filter-close",function(){
-return e(!0)});return s.setAttribute("aria-label",ie("Закрыть")),i.append(n,s),o.className="minimal-catalogue-filter-fields",t.append(i,o),{panel:t,head:i,
-close:s,form:o}}function A3(e,t){var i=document.createElement("span"),n=document.createElement("span"),o=document.createElement("span");i.textContent=e,n.className=
-"minimal-catalogue-filter-value",o.className="minimal-catalogue-filter-chevron",o.setAttribute("aria-hidden","true");var s=Yi("","minimal-catalogue-filter-field",
-t);return s.append(i,n,o),{row:s,value:n}}function xr(e,t,i,n){if(e.Modal.opened()||e.Select.opened()||!n.length)return;var o=bs(w),s=o.panel,l=o.head,c=o.close,
-u=o.form,p=document.createElement("div");p.className="pt-watch-filter-icons";var f=_createForOfIteratorHelper(n),h;try{var v=function(){var T=h.value,N=function(){
-s.isConnected&&(w(!1),T.run())};if(T.icon){var M=Yi("","minimal-catalogue-filter-close",N);M.title=T.title,M.setAttribute("aria-label",T.title),M.append(T.icon),
-p.append(M)}else{var z=A3(T.title,N),k=z.row,S=z.value;S.textContent=T.value||"",u.append(k)}};for(f.s();!(h=f.n()).done;)v()}catch(C){f.e(C)}finally{f.f()}l.insertBefore(
-p,c);function w(C){s.isConnected&&(e.Modal.close(),C&&i())}var _={title:"",html:window.jQuery(s),scroll:{nopadding:!0},select:u.firstElementChild||c,onBack:function(){
-return w(!0)}},A=function(T){T.active===_&&(t.setAttribute("aria-expanded","false"),e.Modal.listener.remove("close",A))};e.Modal.listener.follow("close",A),e.Modal.
-open(_);var E=s.closest(".modal");E==null||E.classList.add("minimal-catalogue-filter-modal"),E==null||E.addEventListener("click",function(C){C.target===E&&w(!0)}),
-t.setAttribute("aria-expanded","true"),_.select.focus({preventScroll:!0})}function P5(e,t,i,n){var o=window.jQuery,s=function(){};function l(c,u,p){if(e.Modal.opened())
-return;var f=he({},t),h=!1,v,w=new Map(i(n({})).map(function(ne){return[ne.key,ne.value]})),_=bs(V),A=_.panel,E=_.close,C=_.form,T=new Map,N=_createForOfIteratorHelper(
-i(f)),M;try{var z=function(){var te=M.value,G=A3(te.title,function(){return b(te.key)}),O=G.row,j=G.value;O.setAttribute("aria-haspopup","listbox"),T.set(te.key,
-{row:O,value:j}),C.appendChild(O)};for(N.s();!(M=N.n()).done;)z()}catch(ne){N.e(ne)}finally{N.f()}var k=document.createElement("footer");k.className="minimal-ca\
-talogue-filter-actions",k.appendChild(Yi(ie("Сбросить"),"minimal-catalogue-filter-reset",function(){f=n({}),S()})),k.appendChild(Yi(ie("Показать"),
-"minimal-catalogue-filter-apply",function(){A.isConnected&&(V(!1),u(f))})),A.appendChild(k);function S(){var ne,te=_createForOfIteratorHelper(i(f)),G;try{var O=function(){
-var L=G.value,q=T.get(L.key),Y=q.row,ae=q.value;ae.textContent=L.year?g(L.value):((ne=L.values.find(function(le){return le.value===L.value}))==null?void 0:ne.title)||
-L.values[0].title,Y.setAttribute("aria-label",L.title+": "+ae.textContent),Y.classList.toggle("pt-catalogue-filter-selected",L.value!==w.get(L.key))};for(te.s();!(G=
-te.n()).done;)O()}catch(j){te.e(j)}finally{te.f()}}function g(ne){if(!ne)return ie("Все годы");var te=ne.split("-"),G=_slicedToArray(te,2),O=G[0],j=G[1];
-return O===j?O:O+"–"+j}function x(ne){A.isConnected&&(e.Modal.toggle(ne),ne.focus({preventScroll:!0}))}function b(ne){if(!(h||!A.isConnected)){var te=i(f).find(
-function(O){return O.key===ne}),G=T.get(ne).row;if(te.year)return D(te,G);h=!0,e.Select.show({title:te.title,items:te.values.map(function(O){return Re(he({},O),
-{selected:O.value===te.value})}),onDraw:function(j){j.addClass("pt-catalogue-option")},onBack:function(){h=!1,x(G)},onSelect:function(j){var L=j.value;h=!1,A.isConnected&&
-(f=n(Re(he({},f),_defineProperty({},ne,L))),S(),x(G))}})}}function D(ne,te){var G=new Date().getFullYear(),O=(f.period||G+"-"+G).split("-").map(Number),j=_slicedToArray(
-O,2),L=j[0],q=j[1],Y=f.period?L===q?"single":"range":"all";h=!0,e.Select.show({title:ne.title,items:[{title:ie("Все годы"),value:"all",selected:Y==="all"},
-{title:ie("Один год"),value:"single",selected:Y==="single"},{title:ie("Диапазон"),value:"range",selected:Y==="range"}],onDraw:function(le){le.addClass(
-"pt-catalogue-option")},onSelect:function(le){var ue=le.value;if(h=!1,!!A.isConnected){if(ue==="all")return R(""),x(te);B(ue,L,q,te)}},onBack:function(){h=!1,x(
-te)}})}function R(ne){f=n(Re(he({},f),{period:ne})),S()}function B(ne,te,G,O){var j=new Date().getFullYear(),L=ne==="range",q=te,Y=G;v=document.createElement("d\
-iv"),v.className="minimal-year-editor";var ae=document.createElement("div");ae.className="minimal-year-wheels";var le,ue=El(e,ie(L?"От":"Год"),q,1870,j,function(ke){
-q=ke,Y=Math.max(q,Y),ue.paint(q),le==null||le.paint(Y)});ae.append(ue.root),L&&(le=El(e,ie("До"),Y,1870,j,function(ke){Y=ke,q=Math.min(q,Y),ue.paint(q),le.paint(
-Y)}),ae.append(le.root));var oe=document.createElement("footer");oe.className="minimal-catalogue-filter-actions";var ve=function(){v.remove(),v=null,C.hidden=!1,
-k.hidden=!1,x(O)};v.cancel=ve,oe.appendChild(Yi(ie("Отмена"),"minimal-catalogue-filter-reset",ve)),oe.appendChild(Yi(ie("Готово"),"minimal-catalogue\
--filter-apply",function(){R(q+"-"+(L?Y:q)),ve()})),v.appendChild(ae),v.appendChild(oe),A.append(v),C.hidden=!0,k.hidden=!0,x(ue.focus)}function K(){c.isConnected&&
-(p(),c.focus({preventScroll:!0}))}function V(ne){A.isConnected&&(h&&e.Select.opened()&&e.Select.hide(),e.Modal.close(),ne&&K())}var U={title:"",html:o(A),scroll:{
-nopadding:!0},select:E,onBack:function(){return v?v.cancel():V(!0)}},ee=function(te){te.active===U&&(c.setAttribute("aria-expanded","false"),e.Modal.listener.remove(
-"close",ee),s=function(){})};A.addEventListener("keydown",function(ne){if(ne.key==="Tab"){var te=_toConsumableArray(A.querySelectorAll("button,[role=spinbutton]")).
-filter(function(j){return!j.closest("[hidden]")}),G=te[0],O=te[te.length-1];(ne.shiftKey&&ne.target===G||!ne.shiftKey&&ne.target===O)&&(ne.preventDefault(),(ne.
-shiftKey?O:G).focus({preventScroll:!0}))}}),e.Modal.listener.follow("close",ee),S(),e.Modal.open(U);var Z=A.closest(".modal");Z==null||Z.classList.add("minimal-\
-catalogue-filter-modal"),Z==null||Z.addEventListener("click",function(ne){ne.target===Z&&V(!0)}),c.setAttribute("aria-expanded","true"),E.focus({preventScroll:!0}),
-s=function(){return V(!1)}}return{open:l,dismiss:function(){s()}}}var o5=["movie","tv","cartoon","tvshow"];function Dl(e){var t=arguments.length>1&&arguments[1]!==
-void 0?arguments[1]:new Date,i=To(e,t),n=hr(e,"standard",t).filter(function(l){return!l.key.startsWith("genre-")&&(!l.minimal_default_hidden||["votes","mixed-vo\
-tes"].includes(l.key))&&l.key!=="popular"&&l.key!=="mixed-popular"&&!(e==="tvshow"&&l.key==="watch")});if(["movie","cartoon"].includes(e)){var o=Z4(e,{sort:"rev\
-enue",format:"movie"},t)[0];o&&n.push(Re(he({},o),{key:"revenue",title:ie("Кассовые сборы")}))}var s=new Set;return{collections:n.filter(function(l){
-var c=JSON.stringify(l.discovery);return s.has(c)?!1:(s.add(c),!0)}),countries:i.countries,genres:i.genres.filter(function(l){return e==="movie"?l.genre!==16:e===
-"tv"?![16,99,10762,10763,10764,10767].includes(l.genre):!0})}}var $r=function(t,i){return To(t).sorts.filter(function(n){var o=_slicedToArray(n,1),s=o[0];return s!==
-"revenue"||i!=="tv"}).map(function(n){var o=_slicedToArray(n,2),s=o[0],l=o[1];return[s,s==="popular"?"Популярные":s==="new"?"Новые":l]})};function Ho(e){
-var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:new Date,i=String(e||"").trim().match(/^(\d{4})(?:\s*[-–—:]\s*(\d{4}))?$/);if(!i)return"";var n=Number(
-i[1]),o=Number(i[2]||i[1]);return n>=1870&&o>=n&&o<=t.getFullYear()?n+"-"+o:""}function _s(e,t){return t?e.genres.filter(function(i){return i.formats.includes(t)}):
-e.genres}function F2(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:{},i=arguments.length>2&&arguments[2]!==void 0?arguments[2]:new Date,n,o=Dl(
-e,i),s=Ki(t.country||((n=/^country-([A-Z]{2})$/.exec(t.collection||""))==null?void 0:n[1])),l=o.countries.some(function(v){var w=_slicedToArray(v,1),_=w[0];return _===
-s})?s:"",c=o.collections.find(function(v){return v.key===t.collection}),u=c==null?void 0:c.discovery.type,p=$r(e,u).some(function(v){var w=_slicedToArray(v,1),_=w[0];
-return _===t.sort})?t.sort:"",f=(p||(c==null?void 0:c.discovery.sort))==="revenue"?"movie":u,h=_s(o,f).some(function(v){return v.id===String(t.genre)})?String(t.
-genre):"";return{collection:(c==null?void 0:c.key)||"",genre:h,sort:p,period:Ho(t.period,i),country:l}}function La(e){var t=arguments.length>1&&arguments[1]!==void 0?
-arguments[1]:{},i=arguments.length>2&&arguments[2]!==void 0?arguments[2]:new Date,n=F2(e,t,i),o=Dl(e,i),s=o.collections.find(function(c){return c.key===n.collection}),
-l=he({ordered:!0,kind:e,type:e==="cartoon"?"":e==="movie"?"movie":"tv",country:"",genre:"",network:0,company:0,hero:""},s&&s.discovery||{});return l.sort=n.sort||
-(s==null?void 0:s.discovery.sort)||"popular",l.sort==="revenue"&&(l.type="movie",l.network=0),n.genre&&(l.genre=n.genre),n.country&&(l.country=n.country),l.period=
-n.period,l.feed==="trending"&&(n.country||n.genre||n.period||n.sort)&&delete l.feed,l}function Xr(e,t,i,n){var o=arguments.length>4&&arguments[4]!==void 0?arguments[4]:
-{},s=o.className,l=s===void 0?"minimal-catalogue-controls":s,c=o.focusStart,u=c===void 0?!0:c,p=document.createElement("nav"),f=window.jQuery;p.className=l,p.setAttribute(
-"aria-label",ie("Параметры каталога"));var h=Math.max(0,Math.min(n.length-1,Number(i.minimal_filter_focus)||0)),v=!1,w=n.map(function(C,T){var N=document.
-createElement("button");if(N.type="button",N.className="minimal-catalogue-control selector",N.textContent=C.title,N.setAttribute("aria-label",C.label||C.title),
-C.selected!=null&&N.setAttribute("aria-pressed",String(C.selected)),C.dialog&&(N.classList.add("minimal-catalogue-filter-trigger"),N.setAttribute("aria-haspopup",
-"dialog"),N.setAttribute("aria-expanded","false"),C.count)){var M=document.createElement("span");M.className="minimal-catalogue-filter-count",M.textContent=C.count,
-M.setAttribute("aria-hidden","true"),N.appendChild(M)}var z=function(){h=T,C.choose(T,N)};return f(N).on("keydown",function(k){(k.key==="Enter"||k.key===" ")&&k.
-preventDefault()}).on("hover:focus",function(){h=T}).on("hover:enter",z).on("click",function(k){k.preventDefault(),k.stopImmediatePropagation(),z()}),p.appendChild(
-N),N});function _(){v||(t.scroll.minimalBrowserScroll?t.scroll.minimalBrowserScroll.revealStart():t.scroll.update(p,!1),e.Controller.collectionSet(p),e.Controller.
-collectionFocus(w[h],p))}var A=u;function E(){A=!0,e.Controller.toggle("content")}return t.use({onEmpty:function(){A=!0},onCreate:function(){t.scroll.prepend(p),
-t.render(!0).classList.add("minimal-catalogue-grid")},onController:function(T){var N=T.toggle,M=T.up,z=T.down,k=T.left,S=T.right;T.toggle=function(){A?_():(N.apply(
-this,arguments),t.last&&e.Controller.collectionFocus(t.last,t.scroll.render(!0)))},T.down=function(){if(!A)return z.apply(this,arguments);t.items.length&&(A=!1,
-t.last=t.items[0].render(!0),T.toggle())},T.up=function(){if(A)return e.Controller.toggle("head");var g=t.items[0]&&t.items[0].render(!0),x=t.last;!x||!g||x.offsetTop===
-g.offsetTop?(A=!0,_()):M.apply(this,arguments)},T.left=function(){if(!A)return k.apply(this,arguments);h=Math.max(0,h-1),_()},T.right=function(){if(!A)return S.
-apply(this,arguments);h=Math.min(w.length-1,h+1),_()}},onDestroy:function(){v=!0,w.forEach(function(T){return f(T).off()}),p.remove()}}),{bar:p,toggle:E}}function Cl(e,t){
-if(!e.Component||!e.Component.get)return;var i=e.Component.get("category"),n=e.Component.get("category_full"),o=e.Api.list,s=new WeakMap;function l(p,f,h){var v,
-w,_,A=e.Activity.active(),E=Number((f==null?void 0:f.page)||p.page)||1;!A||A!==p&&((w=(v=A.activity)==null?void 0:v.component)==null?void 0:w.object)!==p||!document.
-body.matches(".lampa_view.pt-desktop")||document.hidden||!(Number(f==null?void 0:f.total_pages)>E)||!((_=f==null?void 0:f.results)!=null&&_.length)||s.get(A)===
-E||(s.set(A,E),setTimeout(function(){e.Activity.active()!==A||document.hidden||Number(p.page||1)!==E||p.minimal_browse_cancelled||h(E+1,function(C){var T,N;e.Activity.
-active()===A&&Array.isArray(C==null?void 0:C.results)&&(t==null||t(C.results,(N=(T=A.activity)==null?void 0:T.component)==null?void 0:N.body,function(){return e.
-Activity.active()===A}))},function(){s.get(A)===E&&s.delete(A)})},80))}e.Api.list=function(p,f,h){if(!p.minimal_browse_kind&&p.source!==vr){var v=e.Api.sources[p.
-source],w=String(p.url||"").split("?"),_=_slicedToArray(w,2),A=_[0],E=_[1],C=new URLSearchParams(E||""),T=p.source==="tmdb"&&["discover/tv","discover/movie"].includes(
-A)&&C.get("with_original_language")==="ja"&&(C.get("with_genres")||"").split(",").includes("16");return p.component!=="category_full"||!(v!=null&&v.list)||!(T||
-p.source==="minimal_shiki")?o.apply(this,arguments):o.call(this,p,function(z){f(z),l(p,z,function(k,S,g){return v.list(Re(he({},p),{page:k}),S,g)})},h)}var N=p.
-minimal_browse_kind?JSON.stringify(La(p.minimal_browse_kind,p.minimal_browse)):p.url,M=function(k,S,g){return e.Api.sources[vr].list({url:N,page:k,minimal_cancelled:function(){
-return!!p.minimal_browse_cancelled}},S,g)};return M(p.page,function(z){var k;if(!p.minimal_browse_cancelled){var S=e.Activity.active(),g=(k=S==null?void 0:S.activity)==
-null?void 0:k.component;(g==null?void 0:g.object)===p&&(g.total_pages=z.total_pages),f(z),l(p,z,M)}},h)};function c(p){var f=new Intl.Collator(t0(),{sensitivity:"\
-base"});return p.sort(function(h,v){return f.compare(h.title,v.title)})}var u=function(f,h){return Object.fromEntries($r(f,h).map(function(v){var w=_slicedToArray(
-v,2),_=w[0],A=w[1];return[_,ie(A)]}))};e.Component.add("category_full",function(p){var f=new n(p);if(p.source!==vr)return f;var h;try{h=JSON.parse(p.url)}catch(_){
-return f}if(h.kind!=="dorama")return f;var v=u("dorama"),w=Xr(e,f,p,[{title:v[h.sort]||v.popular,choose:function(){e.Select.show({title:ie("Сортировка"),
-items:c(Object.keys(v).map(function(A){return{value:A,title:v[A],selected:A===h.sort}})),onSelect:function(E){var C=E.value;e.Activity.replace({url:JSON.stringify(
-Re(he({},h),{sort:C})),page:1,minimal_browse_cancelled:!1})},onBack:function(){return w.toggle()}})}}],{focusStart:!1});return f.use({onDestroy:function(){p.minimal_browse_cancelled=
-!0}}),f}),e.Component.add("category",function(p){var f=p.url||p.cat;if(!o5.includes(f))return new i(p);p.minimal_browse_kind=f,p.minimal_browse_cancelled=!1,p.minimal_browse=
-F2(f,p.minimal_browse||e.Storage.get("minimal_catalogue_filters_"+f,{}));var h=new n(p),v=p.minimal_browse,w=Dl(f),_=La(f,v),A=["genre","sort","period","country"],
-E=function(g){return La(f,{collection:g.collection})},C=function(g){return{title:ie(g),value:""}},T=w.countries.map(function(S){var g=_slicedToArray(S,1),x=g[0];
-return{title:el(x),value:x}});function N(S){var g=La(f,S),x=E(S),b=w.collections.find(function(B){return B.key===S.collection}),D=u(f,b==null?void 0:b.discovery.
-type),R=_s(w,g.type).map(function(B){return{title:ie(B.name),value:B.id}});return[{key:"collection",title:ie("Подборки"),values:[C("Все подборки")].
-concat(_toConsumableArray(c(w.collections.map(function(B){return{title:B.title,value:B.key}}))))},{key:"sort",title:ie("Сортировка"),values:[{value:"",
-title:D[x.sort]||D.popular}].concat(_toConsumableArray(c(Object.keys(D).filter(function(B){return B!==x.sort}).map(function(B){return{value:B,title:D[B]}}))))},
-{key:"genre",title:ie("Жанр"),values:[C("Все жанры")].concat(_toConsumableArray(c(R)))},{key:"period",title:ie("Год"),year:!0,values:[]},{key:"co\
-untry",title:ie("Страна"),values:[{value:"",title:x.country?el(x.country):ie("Все страны")}].concat(_toConsumableArray(c(T.filter(function(B){return B.
-value!==x.country}))))}].map(function(B){return Re(he({},B),{value:A.includes(B.key)&&g[B.key]===x[B.key]?"":S[B.key]})})}var M=function(g){return F2(f,g)},z=P5(
-e,v,N,M),k=+!!v.collection+A.filter(function(S){return _[S]!==E(v)[S]}).length;return h.minimalCatalogueFilter={count:k,open:function(g,x){z.open(g,function(b){
-for(var D=M(b),R=E(D),B=0,K=A;B<K.length;B++){var V=K[B];D[V]===R[V]&&(D[V]="")}(D.collection!==v.collection||JSON.stringify(La(f,D))!==JSON.stringify(_))&&(e.Storage.
-set("minimal_catalogue_filters_"+f,D),e.Activity.replace({minimal_browse:D,page:1})),x()},x)}},h.use({onCreate:function(){h.render(!0).classList.add("minimal-ca\
-talogue-grid"),document.body.matches(".pt-mobile:not(.pt-tablet)")&&h.body.classList.add("minimal-browse-phone-grid","pt-more-poster-grid","pt-poster-grid")},onController:function(g){
-var x=g.up;g.up=function(){var b,D,R=(b=h.items[0])==null?void 0:b.render(!0),B=h.last,K=document.querySelector('.head .pt-head-catalogue[data-mode="filters"]');
-if(!K||R&&B&&R.offsetTop!==B.offsetTop)return x==null?void 0:x.apply(this,arguments);(D=h.scroll.minimalBrowserScroll)==null||D.revealStart(),e.Controller.toggle(
-"head"),e.Controller.collectionFocus(K,K.closest(".head__body"))}},onPause:z.dismiss,onDestroy:function(){z.dismiss(),p.minimal_browse_cancelled=!0}}),h})}var E3='\
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circl\
-e cx="8" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',eo='<svg viewBox="0 0 24 2\
-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="1\
-3" rx="2"/><path d="m8 3 4 3 4-3m-7 9h6"/></svg>';function D3(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:!1,i=document.createElement("butto\
-n"),n=document.createElement("span");i.type="button",i.className="pt-head-catalogue selector"+(t?" pt-head-watch-controls":""),n.className="pt-head-catalogue-co\
-unt",n.setAttribute("aria-hidden","true");var o;function s(){e.Controller.toggle("head"),i.isConnected&&(e.Controller.collectionFocus(i,i.closest(".head__body")),
-document.body.classList.contains("pt-tv")||i.focus({preventScroll:!0}))}function l(){o==null||o.open(i,s)}return window.jQuery(i).on("hover:enter",l),i.addEventListener(
-"click",function(c){c.stopImmediatePropagation(),l()}),function(c,u){if(o=u,!c||!u){i.remove();return}var p=u.title||ie(u.anime?"Каталог аниме":"Фил\
-ьтры"),f=t?"watch":u.anime?"anime":"filters";(!i.firstElementChild||i.dataset.mode!==f)&&(i.dataset.mode=f,i.setAttribute("aria-expanded","false"),i.innerHTML=
-u.anime?eo:E3,i.appendChild(n)),n.textContent=u.count||"",n.hidden=!u.count,i.setAttribute("aria-label",u.count?p+" ("+u.count+")":p),i.setAttribute("aria-haspo\
-pup",u.anime?"listbox":"dialog"),i.title=p;var h=c.parentElement.querySelector(".pt-head-mic")||c;h.nextElementSibling!==i&&h.after(i)}}var N2=".nova-plus-root \
-.nova-plus__bar > .nova-chip.selector",Vo=".explorer__files-head .filter--search.selector,.explorer__files-head .filter--sort.selector,.explorer__files-head .fi\
-lter--filter.selector",me={source:"Источник",voice:"Озвучка",movievoice:"Озвучка",season:"Сезон","anime-season":"Сезон",search:"\
-Поиск"};function We(e){var t=D3(e,!0),i,n,o,s,l=!1,c=!1;function u(h){return _toConsumableArray(h.querySelectorAll(N2+","+Vo)).filter(function(v){return!v.
-hidden&&!v.classList.contains("hide")&&!v.closest(".explorer__files-head.hide")})}function p(h,v){var w,_,A=new Map,E=_createForOfIteratorHelper(u(h)),C;try{var T=function(){
-var M=C.value,z=function(){var B,K;s!==h||!M.isConnected||((K=(B=v.activity).toggle)==null||K.call(B),window.jQuery(M).trigger("hover:enter"))},k=M.dataset.novaFocus,
-S=(w=M.querySelector(".nova-chip__label"))==null?void 0:w.textContent.trim();if(k==="view"||k==="direction"){var g=(_=M.querySelector(".nova-chip__glyph"))==null?
-void 0:_.cloneNode(!0);g&&A.set(k,{title:M.title||M.getAttribute("aria-label"),icon:g,run:z})}else if(me[k]){var x=me[k];A.has(x)||A.set(x,{title:ie(x),value:k===
-"search"?"":S,run:z})}else if(!k&&(v.component==="torrents"||M.matches(".filter--search"))){var b=M.matches(".filter--search")?"Поиск":M.matches(".filter--\
-sort")?"Сортировка":"Фильтры",D=M.lastElementChild;A.has(b)||A.set(b,{title:ie(b),value:D!=null&&D.classList.contains("hide")?"":D==null?void 0:
-D.textContent.trim(),run:z})}};for(E.s();!(C=E.n()).done;)T()}catch(N){E.e(N)}finally{E.f()}return _toConsumableArray(A.values())}function f(){var h,v,w,_,A=(v=
-(h=e.Activity).active)==null?void 0:v.call(h),E=(_=(w=A==null?void 0:A.activity)==null?void 0:w.render)==null?void 0:_.call(w,!0),C=E!=null&&E.nodeType?E:E==null?
-void 0:E[0];i!==C&&(i==null||i.classList.remove("pt-header-watch-controls"),n==null||n.disconnect(),i=C,C&&(n=new MutationObserver(function(){l||(l=!0,requestAnimationFrame(
-function(){l=!1,f()}))}),n.observe(C,{childList:!0,subtree:!0})));var T=!!(c&&(o!=null&&o.isConnected)&&C&&p(C,A).length);C==null||C.classList.toggle("pt-header\
--watch-controls",T),s=T?C:null,t(o,T?{title:ie("Фильтры"),open:function(M,z){s&&xr(e,M,z,p(s,A))}}:null)}return function(h,v){o=h,c=v,f()}}function vt(e){
-var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:[],i,n,o=(n=(i=e.Lang)==null?void 0:i.translate)==null?void 0:n.call(i,"player_lauch"),s=["copy_lin\
-k","copy_link_buffer"].map(function(l){var c,u;return(u=(c=e.Lang)==null?void 0:c.translate)==null?void 0:u.call(c,l)});return t.filter(function(l){if(l.noenter||
-l.separator)return!1;var c=String(l.title||"").trim();return l.player||l.copylink||l.link===!0||s.includes(c)||o&&(c===o||c.startsWith(o+" - "))})}var xt=["time\
-_reset","time_viewed","torrent_parser_label_title","torrent_parser_label_cancel_title"];function p0(e,t){var i=String(t.title||"").trim();return t.timeclear||t.
-timefull||t.mark||t.unmark||xt.some(function(n){var o,s;return((s=(o=e.Lang)==null?void 0:o.translate)==null?void 0:s.call(o,n))===i})||/^(?:пометить|отметить просмотр|снять отметку|сбросить тайм|очистить все (?:метки|тайм)|mark as watched|unmark|reset (?:progress|time)|clear all)/i.
+return e(!0)});return s.setAttribute("aria-label",ie("Закрыть")),i.appendChild(n),i.appendChild(s),o.className="minimal-catalogue-filter-fields",t.appendChild(
+i),t.appendChild(o),{panel:t,head:i,close:s,form:o}}function A3(e,t){var i=document.createElement("span"),n=document.createElement("span"),o=document.createElement(
+"span");i.textContent=e,n.className="minimal-catalogue-filter-value",o.className="minimal-catalogue-filter-chevron",o.setAttribute("aria-hidden","true");var s=Yi(
+"","minimal-catalogue-filter-field",t);return s.appendChild(i),s.appendChild(n),s.appendChild(o),{row:s,value:n}}function xr(e,t,i,n){if(e.Modal.opened()||e.Select.
+opened()||!n.length)return;var o=bs(w),s=o.panel,l=o.head,c=o.close,u=o.form,p=document.createElement("div");p.className="pt-watch-filter-icons";var f=_createForOfIteratorHelper(
+n),h;try{var v=function(){var T=h.value,N=function(){s.isConnected&&(w(!1),T.run())};if(T.icon){var M=Yi("","minimal-catalogue-filter-close",N);M.title=T.title,
+M.setAttribute("aria-label",T.title),M.append(T.icon),p.append(M)}else{var z=A3(T.title,N),k=z.row,S=z.value;S.textContent=T.value||"",u.append(k)}};for(f.s();!(h=
+f.n()).done;)v()}catch(C){f.e(C)}finally{f.f()}l.insertBefore(p,c);function w(C){s.isConnected&&(e.Modal.close(),C&&i())}var _={title:"",html:window.jQuery(s),scroll:{
+nopadding:!0},select:u.firstElementChild||c,onBack:function(){return w(!0)}},A=function(T){T.active===_&&(t.setAttribute("aria-expanded","false"),e.Modal.listener.
+remove("close",A))};e.Modal.listener.follow("close",A),e.Modal.open(_);var E=s.closest(".modal");E==null||E.classList.add("minimal-catalogue-filter-modal"),E==null||
+E.addEventListener("click",function(C){C.target===E&&w(!0)}),t.setAttribute("aria-expanded","true"),_.select.focus({preventScroll:!0})}function P5(e,t,i,n){var o=window.
+jQuery,s=function(){};function l(c,u,p){if(e.Modal.opened())return;var f=he({},t),h=!1,v,w=new Map(i(n({})).map(function(ne){return[ne.key,ne.value]})),_=bs(V),
+A=_.panel,E=_.close,C=_.form,T=new Map,N=_createForOfIteratorHelper(i(f)),M;try{var z=function(){var te=M.value,G=A3(te.title,function(){return b(te.key)}),O=G.
+row,j=G.value;O.setAttribute("aria-haspopup","listbox"),T.set(te.key,{row:O,value:j}),C.appendChild(O)};for(N.s();!(M=N.n()).done;)z()}catch(ne){N.e(ne)}finally{
+N.f()}var k=document.createElement("footer");k.className="minimal-catalogue-filter-actions",k.appendChild(Yi(ie("Сбросить"),"minimal-catalogue-filter-re\
+set",function(){f=n({}),S()})),k.appendChild(Yi(ie("Показать"),"minimal-catalogue-filter-apply",function(){A.isConnected&&(V(!1),u(f))})),A.appendChild(
+k);function S(){var ne,te=_createForOfIteratorHelper(i(f)),G;try{var O=function(){var L=G.value,q=T.get(L.key),Y=q.row,ae=q.value;ae.textContent=L.year?g(L.value):
+((ne=L.values.find(function(le){return le.value===L.value}))==null?void 0:ne.title)||L.values[0].title,Y.setAttribute("aria-label",L.title+": "+ae.textContent),
+Y.classList.toggle("pt-catalogue-filter-selected",L.value!==w.get(L.key))};for(te.s();!(G=te.n()).done;)O()}catch(j){te.e(j)}finally{te.f()}}function g(ne){if(!ne)
+return ie("Все годы");var te=ne.split("-"),G=_slicedToArray(te,2),O=G[0],j=G[1];return O===j?O:O+"–"+j}function x(ne){A.isConnected&&(e.Modal.toggle(ne),
+ne.focus({preventScroll:!0}))}function b(ne){if(!(h||!A.isConnected)){var te=i(f).find(function(O){return O.key===ne}),G=T.get(ne).row;if(te.year)return D(te,G);
+h=!0,e.Select.show({title:te.title,items:te.values.map(function(O){return Re(he({},O),{selected:O.value===te.value})}),onDraw:function(j){j.addClass("pt-catalog\
+ue-option")},onBack:function(){h=!1,x(G)},onSelect:function(j){var L=j.value;h=!1,A.isConnected&&(f=n(Re(he({},f),_defineProperty({},ne,L))),S(),x(G))}})}}function D(ne,te){
+var G=new Date().getFullYear(),O=(f.period||G+"-"+G).split("-").map(Number),j=_slicedToArray(O,2),L=j[0],q=j[1],Y=f.period?L===q?"single":"range":"all";h=!0,e.Select.
+show({title:ne.title,items:[{title:ie("Все годы"),value:"all",selected:Y==="all"},{title:ie("Один год"),value:"single",selected:Y==="single"},{title:ie(
+"Диапазон"),value:"range",selected:Y==="range"}],onDraw:function(le){le.addClass("pt-catalogue-option")},onSelect:function(le){var ue=le.value;if(h=!1,!!A.
+isConnected){if(ue==="all")return R(""),x(te);B(ue,L,q,te)}},onBack:function(){h=!1,x(te)}})}function R(ne){f=n(Re(he({},f),{period:ne})),S()}function B(ne,te,G,O){
+var j=new Date().getFullYear(),L=ne==="range",q=te,Y=G;v=document.createElement("div"),v.className="minimal-year-editor";var ae=document.createElement("div");ae.
+className="minimal-year-wheels";var le,ue=El(e,ie(L?"От":"Год"),q,1870,j,function(ke){q=ke,Y=Math.max(q,Y),ue.paint(q),le==null||le.paint(Y)});ae.append(ue.
+root),L&&(le=El(e,ie("До"),Y,1870,j,function(ke){Y=ke,q=Math.min(q,Y),ue.paint(q),le.paint(Y)}),ae.append(le.root));var oe=document.createElement("footer");oe.
+className="minimal-catalogue-filter-actions";var ve=function(){v.remove(),v=null,C.hidden=!1,k.hidden=!1,x(O)};v.cancel=ve,oe.appendChild(Yi(ie("Отмена"),
+"minimal-catalogue-filter-reset",ve)),oe.appendChild(Yi(ie("Готово"),"minimal-catalogue-filter-apply",function(){R(q+"-"+(L?Y:q)),ve()})),v.appendChild(ae),
+v.appendChild(oe),A.append(v),C.hidden=!0,k.hidden=!0,x(ue.focus)}function K(){c.isConnected&&(p(),c.focus({preventScroll:!0}))}function V(ne){A.isConnected&&(h&&
+e.Select.opened()&&e.Select.hide(),e.Modal.close(),ne&&K())}var U={title:"",html:o(A),scroll:{nopadding:!0},select:E,onBack:function(){return v?v.cancel():V(!0)}},
+ee=function(te){te.active===U&&(c.setAttribute("aria-expanded","false"),e.Modal.listener.remove("close",ee),s=function(){})};A.addEventListener("keydown",function(ne){
+if(ne.key==="Tab"){var te=_toConsumableArray(A.querySelectorAll("button,[role=spinbutton]")).filter(function(j){return!j.closest("[hidden]")}),G=te[0],O=te[te.length-
+1];(ne.shiftKey&&ne.target===G||!ne.shiftKey&&ne.target===O)&&(ne.preventDefault(),(ne.shiftKey?O:G).focus({preventScroll:!0}))}}),e.Modal.listener.follow("clos\
+e",ee),S(),e.Modal.open(U);var Z=A.closest(".modal");Z==null||Z.classList.add("minimal-catalogue-filter-modal"),Z==null||Z.addEventListener("click",function(ne){
+ne.target===Z&&V(!0)}),c.setAttribute("aria-expanded","true"),E.focus({preventScroll:!0}),s=function(){return V(!1)}}return{open:l,dismiss:function(){s()}}}var o5=[
+"movie","tv","cartoon","tvshow"];function Dl(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:new Date,i=To(e,t),n=hr(e,"standard",t).filter(function(l){
+return!l.key.startsWith("genre-")&&(!l.minimal_default_hidden||["votes","mixed-votes"].includes(l.key))&&l.key!=="popular"&&l.key!=="mixed-popular"&&!(e==="tvsh\
+ow"&&l.key==="watch")});if(["movie","cartoon"].includes(e)){var o=Z4(e,{sort:"revenue",format:"movie"},t)[0];o&&n.push(Re(he({},o),{key:"revenue",title:ie("Касс\
+овые сборы")}))}var s=new Set;return{collections:n.filter(function(l){var c=JSON.stringify(l.discovery);return s.has(c)?!1:(s.add(c),!0)}),countries:i.
+countries,genres:i.genres.filter(function(l){return e==="movie"?l.genre!==16:e==="tv"?![16,99,10762,10763,10764,10767].includes(l.genre):!0})}}var $r=function(t,i){
+return To(t).sorts.filter(function(n){var o=_slicedToArray(n,1),s=o[0];return s!=="revenue"||i!=="tv"}).map(function(n){var o=_slicedToArray(n,2),s=o[0],l=o[1];
+return[s,s==="popular"?"Популярные":s==="new"?"Новые":l]})};function Ho(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:new Date,
+i=String(e||"").trim().match(/^(\d{4})(?:\s*[-–—:]\s*(\d{4}))?$/);if(!i)return"";var n=Number(i[1]),o=Number(i[2]||i[1]);return n>=1870&&o>=n&&o<=t.getFullYear()?
+n+"-"+o:""}function _s(e,t){return t?e.genres.filter(function(i){return i.formats.includes(t)}):e.genres}function F2(e){var t=arguments.length>1&&arguments[1]!==
+void 0?arguments[1]:{},i=arguments.length>2&&arguments[2]!==void 0?arguments[2]:new Date,n,o=Dl(e,i),s=Ki(t.country||((n=/^country-([A-Z]{2})$/.exec(t.collection||
+""))==null?void 0:n[1])),l=o.countries.some(function(v){var w=_slicedToArray(v,1),_=w[0];return _===s})?s:"",c=o.collections.find(function(v){return v.key===t.collection}),
+u=c==null?void 0:c.discovery.type,p=$r(e,u).some(function(v){var w=_slicedToArray(v,1),_=w[0];return _===t.sort})?t.sort:"",f=(p||(c==null?void 0:c.discovery.sort))===
+"revenue"?"movie":u,h=_s(o,f).some(function(v){return v.id===String(t.genre)})?String(t.genre):"";return{collection:(c==null?void 0:c.key)||"",genre:h,sort:p,period:Ho(
+t.period,i),country:l}}function La(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:{},i=arguments.length>2&&arguments[2]!==void 0?arguments[2]:new Date,
+n=F2(e,t,i),o=Dl(e,i),s=o.collections.find(function(c){return c.key===n.collection}),l=he({ordered:!0,kind:e,type:e==="cartoon"?"":e==="movie"?"movie":"tv",country:"",
+genre:"",network:0,company:0,hero:""},s&&s.discovery||{});return l.sort=n.sort||(s==null?void 0:s.discovery.sort)||"popular",l.sort==="revenue"&&(l.type="movie",
+l.network=0),n.genre&&(l.genre=n.genre),n.country&&(l.country=n.country),l.period=n.period,l.feed==="trending"&&(n.country||n.genre||n.period||n.sort)&&delete l.
+feed,l}function Xr(e,t,i,n){var o=arguments.length>4&&arguments[4]!==void 0?arguments[4]:{},s=o.className,l=s===void 0?"minimal-catalogue-controls":s,c=o.focusStart,
+u=c===void 0?!0:c,p=document.createElement("nav"),f=window.jQuery;p.className=l,p.setAttribute("aria-label",ie("Параметры каталога"));var h=Math.
+max(0,Math.min(n.length-1,Number(i.minimal_filter_focus)||0)),v=!1,w=n.map(function(C,T){var N=document.createElement("button");if(N.type="button",N.className="\
+minimal-catalogue-control selector",N.textContent=C.title,N.setAttribute("aria-label",C.label||C.title),C.selected!=null&&N.setAttribute("aria-pressed",String(C.
+selected)),C.dialog&&(N.classList.add("minimal-catalogue-filter-trigger"),N.setAttribute("aria-haspopup","dialog"),N.setAttribute("aria-expanded","false"),C.count)){
+var M=document.createElement("span");M.className="minimal-catalogue-filter-count",M.textContent=C.count,M.setAttribute("aria-hidden","true"),N.appendChild(M)}var z=function(){
+h=T,C.choose(T,N)};return f(N).on("keydown",function(k){(k.key==="Enter"||k.key===" ")&&k.preventDefault()}).on("hover:focus",function(){h=T}).on("hover:enter",
+z).on("click",function(k){k.preventDefault(),k.stopImmediatePropagation(),z()}),p.appendChild(N),N});function _(){v||(t.scroll.minimalBrowserScroll?t.scroll.minimalBrowserScroll.
+revealStart():t.scroll.update(p,!1),e.Controller.collectionSet(p),e.Controller.collectionFocus(w[h],p))}var A=u;function E(){A=!0,e.Controller.toggle("content")}
+return t.use({onEmpty:function(){A=!0},onCreate:function(){t.scroll.prepend(p),t.render(!0).classList.add("minimal-catalogue-grid")},onController:function(T){var N=T.
+toggle,M=T.up,z=T.down,k=T.left,S=T.right;T.toggle=function(){A?_():(N.apply(this,arguments),t.last&&e.Controller.collectionFocus(t.last,t.scroll.render(!0)))},
+T.down=function(){if(!A)return z.apply(this,arguments);t.items.length&&(A=!1,t.last=t.items[0].render(!0),T.toggle())},T.up=function(){if(A)return e.Controller.
+toggle("head");var g=t.items[0]&&t.items[0].render(!0),x=t.last;!x||!g||x.offsetTop===g.offsetTop?(A=!0,_()):M.apply(this,arguments)},T.left=function(){if(!A)return k.
+apply(this,arguments);h=Math.max(0,h-1),_()},T.right=function(){if(!A)return S.apply(this,arguments);h=Math.min(w.length-1,h+1),_()}},onDestroy:function(){v=!0,
+w.forEach(function(T){return f(T).off()}),p.remove()}}),{bar:p,toggle:E}}function Cl(e,t){if(!e.Component||!e.Component.get)return;var i=e.Component.get("catego\
+ry"),n=e.Component.get("category_full"),o=e.Api.list,s=new WeakMap;function l(p,f,h){var v,w,_,A=e.Activity.active(),E=Number((f==null?void 0:f.page)||p.page)||
+1;!A||A!==p&&((w=(v=A.activity)==null?void 0:v.component)==null?void 0:w.object)!==p||!document.body.matches(".lampa_view.pt-desktop")||document.hidden||!(Number(
+f==null?void 0:f.total_pages)>E)||!((_=f==null?void 0:f.results)!=null&&_.length)||s.get(A)===E||(s.set(A,E),setTimeout(function(){e.Activity.active()!==A||document.
+hidden||Number(p.page||1)!==E||p.minimal_browse_cancelled||h(E+1,function(C){var T,N;e.Activity.active()===A&&Array.isArray(C==null?void 0:C.results)&&(t==null||
+t(C.results,(N=(T=A.activity)==null?void 0:T.component)==null?void 0:N.body,function(){return e.Activity.active()===A}))},function(){s.get(A)===E&&s.delete(A)})},
+80))}e.Api.list=function(p,f,h){if(!p.minimal_browse_kind&&p.source!==vr){var v=e.Api.sources[p.source],w=String(p.url||"").split("?"),_=_slicedToArray(w,2),A=_[0],
+E=_[1],C=new URLSearchParams(E||""),T=p.source==="tmdb"&&["discover/tv","discover/movie"].includes(A)&&C.get("with_original_language")==="ja"&&(C.get("with_genr\
+es")||"").split(",").includes("16");return p.component!=="category_full"||!(v!=null&&v.list)||!(T||p.source==="minimal_shiki")?o.apply(this,arguments):o.call(this,
+p,function(z){f(z),l(p,z,function(k,S,g){return v.list(Re(he({},p),{page:k}),S,g)})},h)}var N=p.minimal_browse_kind?JSON.stringify(La(p.minimal_browse_kind,p.minimal_browse)):
+p.url,M=function(k,S,g){return e.Api.sources[vr].list({url:N,page:k,minimal_cancelled:function(){return!!p.minimal_browse_cancelled}},S,g)};return M(p.page,function(z){
+var k;if(!p.minimal_browse_cancelled){var S=e.Activity.active(),g=(k=S==null?void 0:S.activity)==null?void 0:k.component;(g==null?void 0:g.object)===p&&(g.total_pages=
+z.total_pages),f(z),l(p,z,M)}},h)};function c(p){var f=new Intl.Collator(t0(),{sensitivity:"base"});return p.sort(function(h,v){return f.compare(h.title,v.title)})}
+var u=function(f,h){return Object.fromEntries($r(f,h).map(function(v){var w=_slicedToArray(v,2),_=w[0],A=w[1];return[_,ie(A)]}))};e.Component.add("category_full",
+function(p){var f=new n(p);if(p.source!==vr)return f;var h;try{h=JSON.parse(p.url)}catch(_){return f}if(h.kind!=="dorama")return f;var v=u("dorama"),w=Xr(e,f,p,
+[{title:v[h.sort]||v.popular,choose:function(){e.Select.show({title:ie("Сортировка"),items:c(Object.keys(v).map(function(A){return{value:A,title:v[A],
+selected:A===h.sort}})),onSelect:function(E){var C=E.value;e.Activity.replace({url:JSON.stringify(Re(he({},h),{sort:C})),page:1,minimal_browse_cancelled:!1})},onBack:function(){
+return w.toggle()}})}}],{focusStart:!1});return f.use({onDestroy:function(){p.minimal_browse_cancelled=!0}}),f}),e.Component.add("category",function(p){var f=p.
+url||p.cat;if(!o5.includes(f))return new i(p);p.minimal_browse_kind=f,p.minimal_browse_cancelled=!1,p.minimal_browse=F2(f,p.minimal_browse||e.Storage.get("minim\
+al_catalogue_filters_"+f,{}));var h=new n(p),v=p.minimal_browse,w=Dl(f),_=La(f,v),A=["genre","sort","period","country"],E=function(g){return La(f,{collection:g.
+collection})},C=function(g){return{title:ie(g),value:""}},T=w.countries.map(function(S){var g=_slicedToArray(S,1),x=g[0];return{title:el(x),value:x}});function N(S){
+var g=La(f,S),x=E(S),b=w.collections.find(function(B){return B.key===S.collection}),D=u(f,b==null?void 0:b.discovery.type),R=_s(w,g.type).map(function(B){return{
+title:ie(B.name),value:B.id}});return[{key:"collection",title:ie("Подборки"),values:[C("Все подборки")].concat(_toConsumableArray(c(w.collections.
+map(function(B){return{title:B.title,value:B.key}}))))},{key:"sort",title:ie("Сортировка"),values:[{value:"",title:D[x.sort]||D.popular}].concat(_toConsumableArray(
+c(Object.keys(D).filter(function(B){return B!==x.sort}).map(function(B){return{value:B,title:D[B]}}))))},{key:"genre",title:ie("Жанр"),values:[C("Все жанры")].
+concat(_toConsumableArray(c(R)))},{key:"period",title:ie("Год"),year:!0,values:[]},{key:"country",title:ie("Страна"),values:[{value:"",title:x.country?
+el(x.country):ie("Все страны")}].concat(_toConsumableArray(c(T.filter(function(B){return B.value!==x.country}))))}].map(function(B){return Re(he({},B),
+{value:A.includes(B.key)&&g[B.key]===x[B.key]?"":S[B.key]})})}var M=function(g){return F2(f,g)},z=P5(e,v,N,M),k=+!!v.collection+A.filter(function(S){return _[S]!==
+E(v)[S]}).length;return h.minimalCatalogueFilter={count:k,open:function(g,x){z.open(g,function(b){for(var D=M(b),R=E(D),B=0,K=A;B<K.length;B++){var V=K[B];D[V]===
+R[V]&&(D[V]="")}(D.collection!==v.collection||JSON.stringify(La(f,D))!==JSON.stringify(_))&&(e.Storage.set("minimal_catalogue_filters_"+f,D),e.Activity.replace(
+{minimal_browse:D,page:1})),x()},x)}},h.use({onCreate:function(){h.render(!0).classList.add("minimal-catalogue-grid"),document.body.matches(".pt-mobile:not(.pt-\
+tablet)")&&h.body.classList.add("minimal-browse-phone-grid","pt-more-poster-grid","pt-poster-grid")},onController:function(g){var x=g.up;g.up=function(){var b,D,
+R=(b=h.items[0])==null?void 0:b.render(!0),B=h.last,K=document.querySelector('.head .pt-head-catalogue[data-mode="filters"]');if(!K||R&&B&&R.offsetTop!==B.offsetTop)
+return x==null?void 0:x.apply(this,arguments);(D=h.scroll.minimalBrowserScroll)==null||D.revealStart(),e.Controller.toggle("head"),e.Controller.collectionFocus(
+K,K.closest(".head__body"))}},onPause:z.dismiss,onDestroy:function(){z.dismiss(),p.minimal_browse_cancelled=!0}}),h})}var E3='<svg viewBox="0 0 24 24" fill="non\
+e" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="curr\
+entColor" stroke="none"/><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',eo='<svg viewBox="0 0 24 24" fill="none" stroke="currentColo\
+r" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="m8 3 4 3 4-3m-\
+7 9h6"/></svg>';function D3(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:!1,i=document.createElement("button"),n=document.createElement("span");
+i.type="button",i.className="pt-head-catalogue selector"+(t?" pt-head-watch-controls":""),n.className="pt-head-catalogue-count",n.setAttribute("aria-hidden","tr\
+ue");var o;function s(){e.Controller.toggle("head"),i.isConnected&&(e.Controller.collectionFocus(i,i.closest(".head__body")),document.body.classList.contains("p\
+t-tv")||i.focus({preventScroll:!0}))}function l(){o==null||o.open(i,s)}return window.jQuery(i).on("hover:enter",l),i.addEventListener("click",function(c){c.stopImmediatePropagation(),
+l()}),function(c,u){if(o=u,!c||!u){i.remove();return}var p=u.title||ie(u.anime?"Каталог аниме":"Фильтры"),f=t?"watch":u.anime?"anime":"filter\
+s";(!i.firstElementChild||i.dataset.mode!==f)&&(i.dataset.mode=f,i.setAttribute("aria-expanded","false"),i.innerHTML=u.anime?eo:E3,i.appendChild(n)),n.textContent=
+u.count||"",n.hidden=!u.count,i.setAttribute("aria-label",u.count?p+" ("+u.count+")":p),i.setAttribute("aria-haspopup",u.anime?"listbox":"dialog"),i.title=p;var h=c.
+parentElement.querySelector(".pt-head-mic")||c;h.nextElementSibling!==i&&h.after(i)}}var N2=".nova-plus-root .nova-plus__bar > .nova-chip.selector",Vo=".explore\
+r__files-head .filter--search.selector,.explorer__files-head .filter--sort.selector,.explorer__files-head .filter--filter.selector",me={source:"Источник",
+voice:"Озвучка",movievoice:"Озвучка",season:"Сезон","anime-season":"Сезон",search:"Поиск"};function We(e){var t=D3(e,!0),i,n,o,s,l=!1,
+c=!1;function u(h){return _toConsumableArray(h.querySelectorAll(N2+","+Vo)).filter(function(v){return!v.hidden&&!v.classList.contains("hide")&&!v.closest(".expl\
+orer__files-head.hide")})}function p(h,v){var w,_,A=new Map,E=_createForOfIteratorHelper(u(h)),C;try{var T=function(){var M=C.value,z=function(){var B,K;s!==h||
+!M.isConnected||((K=(B=v.activity).toggle)==null||K.call(B),window.jQuery(M).trigger("hover:enter"))},k=M.dataset.novaFocus,S=(w=M.querySelector(".nova-chip__la\
+bel"))==null?void 0:w.textContent.trim();if(k==="view"||k==="direction"){var g=(_=M.querySelector(".nova-chip__glyph"))==null?void 0:_.cloneNode(!0);g&&A.set(k,
+{title:M.title||M.getAttribute("aria-label"),icon:g,run:z})}else if(me[k]){var x=me[k];A.has(x)||A.set(x,{title:ie(x),value:k==="search"?"":S,run:z})}else if(!k&&
+(v.component==="torrents"||M.matches(".filter--search"))){var b=M.matches(".filter--search")?"Поиск":M.matches(".filter--sort")?"Сортировка":"Фил\
+ьтры",D=M.querySelector(":scope > div:not(.hide)");A.has(b)||A.set(b,{title:ie(b),value:D==null?void 0:D.textContent.trim(),run:z})}};for(E.s();!(C=E.n()).done;)
+T()}catch(N){E.e(N)}finally{E.f()}return _toConsumableArray(A.values())}function f(){var h,v,w,_,A=(v=(h=e.Activity).active)==null?void 0:v.call(h),E=(_=(w=A==null?
+void 0:A.activity)==null?void 0:w.render)==null?void 0:_.call(w,!0),C=E!=null&&E.nodeType?E:E==null?void 0:E[0];i!==C&&(i==null||i.classList.remove("pt-header-w\
+atch-controls"),n==null||n.disconnect(),i=C,C&&(n=new MutationObserver(function(){l||(l=!0,requestAnimationFrame(function(){l=!1,f()}))}),n.observe(C,{childList:!0,
+subtree:!0})));var T=!!(c&&(o!=null&&o.isConnected)&&C&&p(C,A).length);C==null||C.classList.toggle("pt-header-watch-controls",T),s=T?C:null,t(o,T?{title:ie("Фил\
+ьтры"),open:function(M,z){s&&xr(e,M,z,p(s,A))}}:null)}return function(h,v){o=h,c=v,f()}}function vt(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:
+[],i,n,o=(n=(i=e.Lang)==null?void 0:i.translate)==null?void 0:n.call(i,"player_lauch"),s=["copy_link","copy_link_buffer"].map(function(l){var c,u;return(u=(c=e.
+Lang)==null?void 0:c.translate)==null?void 0:u.call(c,l)});return t.filter(function(l){if(l.noenter||l.separator)return!1;var c=String(l.title||"").trim();return l.
+player||l.copylink||l.link===!0||s.includes(c)||o&&(c===o||c.startsWith(o+" - "))})}var xt=["time_reset","time_viewed","torrent_parser_label_title","torrent_par\
+ser_label_cancel_title"];function p0(e,t){var i=String(t.title||"").trim();return t.timeclear||t.timefull||t.mark||t.unmark||xt.some(function(n){var o,s;return((s=
+(o=e.Lang)==null?void 0:o.translate)==null?void 0:s.call(o,n))===i})||/^(?:пометить|отметить просмотр|снять отметку|сбросить тайм|очистить все (?:метки|тайм)|mark as watched|unmark|reset (?:progress|time)|clear all)/i.
 test(i)}function S0(e){var t=arguments.length>1&&arguments[1]!==void 0?arguments[1]:[],i=vt(e,t);return t.filter(function(n){return!n.noenter&&!n.separator&&!n.
 hide&&!i.includes(n)&&!p0(e,n)})}var ga;function na(e,t,i){ga==null||ga();var n=function(){var T,N,M,z=(M=(N=(T=e.Activity)==null?void 0:T.active)==null?void 0:
 N.call(T))==null?void 0:M.activity;return(z==null?void 0:z.component)||z},o=n(),s=e.Select.show,l=e.Loading,c=l==null?void 0:l.start,u=l==null?void 0:l.stop,p,f=!0,

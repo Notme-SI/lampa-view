@@ -29,8 +29,8 @@ export default function headerWatchControls(L){
     if(!rows.has(title))rows.set(title,{title:t(title),value:key==='search'?'':value,run});
    }else if(!key && (active.component==='torrents' || node.matches('.filter--search'))){
     const title=node.matches('.filter--search')?'Поиск':node.matches('.filter--sort')?'Сортировка':'Фильтры';
-    const selected=node.lastElementChild;
-    if(!rows.has(title))rows.set(title,{title:t(title),value:selected?.classList.contains('hide')?'':selected?.textContent.trim(),run});
+    const selected=node.querySelector(':scope > div:not(.hide)');
+    if(!rows.has(title))rows.set(title,{title:t(title),value:selected?.textContent.trim(),run});
    }
   }
   return [...rows.values()];
