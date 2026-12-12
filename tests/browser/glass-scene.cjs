@@ -108,7 +108,13 @@ async function run(engine, browser, mode) {
   await page.route(thumbnail,route=>route.fulfill({...sample,headers:{'Access-Control-Allow-Origin':'*'}}));
   const home=page.locator('.activity--active .pt-hero__image');
   const initialSource=await home.getAttribute('src');
-  await home.evaluate(async (img,src)=>{img.src=src;await img.decode();},proxy);
+  await home.evaluate(async (img,src)=>{for(let attempt=0;;attempt++){
+     img.src=src;
+     try{await img.decode();if(img.src===src && img.naturalWidth>0)break;}
+     catch(error){if(error.name!=='EncodingError' || attempt>=2)throw error;}
+     if(attempt>=2)throw new Error('Carousel image did not settle: '+src);
+     await new Promise(resolve=>requestAnimationFrame(resolve));
+    }},proxy);
   await expectColor(2);
   await home.evaluate(async (img,src)=>{img.src=src;await img.decode();},initialSource);
   await expectColor(0);
@@ -327,7 +333,7 @@ async function run(engine, browser, mode) {
   await page.waitForFunction(()=>Lampa.Storage.value('minimal_anime_catalogue')==='shikimori');
   await expectColor(2);
   assert.equal(await page.evaluate(()=>Lampa.Storage.value('minimal_anime_catalogue')),'shikimori');
-  assert.equal(await animeHero.locator('.pt-hero__title').textContent(),'Аниме из Shikimori');
+  assert.equal(await animeHero.locator('.pt-hero__title').textContent(),'Синее аниме');
   assert.match(await animeHero.locator('.pt-hero__meta').textContent(),/Сезон 23 · Серия 12\/24/);
   await page.evaluate(()=>Lampa.Activity.push({component:'category_full',url:'order=popularity',title:'Аниме',source:'minimal_shiki',page:1}));
   await page.waitForFunction(()=>Lampa.Activity.active().component==='category_full' && !document.body.classList.contains('pt-anime-home') && !document.body.style.getPropertyValue('--pt-scene-rgb') && !document.body.style.getPropertyValue('--pt-material-rgb') && !document.body.style.getPropertyValue('--pt-home-atmosphere'));
@@ -337,7 +343,7 @@ async function run(engine, browser, mode) {
   await animeHero.locator('.pt-hero__action').click();
   await page.waitForFunction(()=>Lampa.Activity.active().component==='full',null,{timeout:4000});
   const selected=await page.evaluate(()=>{const active=Lampa.Activity.active();return {id:Number(active.id),source:active.source};});
-  assert.deepEqual(selected,{id:21,source:'minimal_shiki'});
+  assert.deepEqual(selected,{id:37854,source:'tmdb'});
   await expectColor(1);
   await page.evaluate(()=>Lampa.Activity.push({component:'main',source:'tmdb'}));
   await expectColor(0);

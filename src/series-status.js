@@ -287,9 +287,12 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
   if(!history)badge?.remove();
   if(!series || !focused && !history)return;
   const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(data) || []:[];
-  const available=facts || releaseStatus(data,table);
+  const dates=[...table,...(fresh && entry.dates || [])];
+  if(historyData.last_episode_to_air)dates.push(historyData.last_episode_to_air);
+  const local=releaseStatus(historyData,dates);
+  const available=!facts || local && (local.season>facts.season || local.season===facts.season && local.count>facts.count)?local:facts;
   if(history){
-   const count=alerts(historyData,available,window.LampaView?.online);
+   const count=alerts(historyData,available,window.LampaView?.online,dates);
    if(count){
     const indicator=badge || document.createElement('span');
     if(!badge){indicator.className='pt-release-count';node.appendChild(indicator);}
@@ -315,12 +318,29 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
   while(running<(document.body.classList.contains('pt-tv')?1:2) && queue.length){const task=queue.shift();
    if(![...task.nodes].some(activeCard)){pending.delete(task.key);continue;}
    running++;let done=false;
-   const finish=(json,display)=>{if(done)return;done=true;running--;pending.delete(task.key);const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(task.data) || []:[];cache.set(task.key,{at:Date.now(),details:json && Number(json.id)===Number(task.data.id)?detailsOnly(json):null,value:display || releaseStatus(json && Number(json.id)===Number(task.data.id)?{...task.data,...json}:task.data,table)});if(cache.size>80)cache.delete(cache.keys().next().value);save();for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);pump();};
+   const finish=(json,display,dates=[])=>{if(done)return;done=true;running--;pending.delete(task.key);const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(task.data) || []:[];cache.set(task.key,{at:Date.now(),dates,details:json && Number(json.id)===Number(task.data.id)?detailsOnly(json):null,value:display || releaseStatus(json && Number(json.id)===Number(task.data.id)?{...task.data,...json}:task.data,table)});if(cache.size>80)cache.delete(cache.keys().next().value);save();for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);pump();};
    if(task.data.source==='minimal_shiki'){requestShikiRelease(L,task.data,(json,status)=>finish(json && {...json,source:'minimal_shiki'},status));continue;}
    tmdbGet(L,'tv/'+task.data.id,{},json=>{
     const card={...task.data,...json};
+    const airDates=(rows,season)=>Number(rows?.season_number)===season && Array.isArray(rows.episodes)?
+     rows.episodes.filter(e=>Number(e.season_number)===season && e.air_date).map(({season_number,episode_number,air_date})=>({season_number,episode_number,air_date})):[];
     if(json && Number(json.id)===Number(task.data.id) && isAnime(card) && Number(json.number_of_seasons)===1 && L.Utils && L.Utils.splitEpisodesIntoSeasons){
-     tmdbGet(L,'tv/'+task.data.id+'/season/1',{},season=>{const base=window.LampaView && window.LampaView.animeBase;if(base && base.status)base.status(card,season,status=>finish(json,status || groupedAnimeRelease(L,card,season)));else finish(json,groupedAnimeRelease(L,card,season));},()=>finish(json),{life:60});
+     tmdbGet(L,'tv/'+task.data.id+'/season/1',{},season=>{const base=window.LampaView && window.LampaView.animeBase;
+      const complete=status=>finish(json,status || groupedAnimeRelease(L,card,season),airDates(season,1));
+      if(base && base.status)base.status(card,season,complete);else complete();},()=>finish(json),{life:60});
+    }else if(json && Number(json.id)===Number(task.data.id) && [...task.nodes].some(inHistory)){
+     const next=card.next_episode_to_air,latest=card.last_episode_to_air;
+     const due=next?.air_date && day(next.air_date)<=day(new Date().toISOString());
+     const season=Number((due?next:latest)?.season_number);
+     const read=window.LampaView?.online?.reader?.(card);
+     const n=Number(latest?.episode_number);
+     const needDates=read && n>1 && read(season,n)?.percent<WATCHED_PERCENT &&
+      read(season,n-1)?.percent<WATCHED_PERCENT && read(season,1)?.percent>=WATCHED_PERCENT;
+     if(!season || !due && !needDates){finish(json);return;}
+     tmdbGet(L,'tv/'+task.data.id+'/season/'+season,{},rows=>{
+      const dates=airDates(rows,season);
+      finish(json,null,dates);
+     },()=>finish(json),{life:60});
     }else finish(json);
    },()=>finish(null),{life:60});
   }
@@ -342,7 +362,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
      const known=snapshot?.details && Date.now()-snapshot.at<lifetime?snapshot.details:null;
      const card=known?{...current,...known}:current;
      const aired=releaseStatus(card,L.TimeTable?.get?.(card) || []);
-     if(aired)alerts(card,aired,window.LampaView?.online);
+     if(aired)alerts(card,aired,window.LampaView?.online,[...(L.TimeTable?.get?.(card) || []),...(known && snapshot.dates || []),...(card.last_episode_to_air?[card.last_episode_to_air]:[])]);
     }
     const nodes=new Set();
     for(const element of document.querySelectorAll('.card.focus,.card.hover,.card.pt-card-pointer,.card.pt-card-touch,.card__view>.pt-card-watch__meter,.pt-card-watch')){

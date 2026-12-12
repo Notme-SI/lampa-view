@@ -184,3 +184,37 @@ test('anime releases with local and published season numbers preserve the same n
  assert.equal(read(show,{season:3,count:2},online),0);assert.equal(read(show,{season:3,count:3},online),1);
  watched=3;assert.equal(read(show,{season:3,count:3},online),0);
 });
+
+test('pre-upgrade completion on TMDB 146339 is reconstructed only before the next broadcast',()=>{
+ const {updateAlerts}=mod('episode-alerts'),{releaseStatus}=mod('series-status');
+ const seasons=[12,12,16].map((episode_count,i)=>({season_number:i+1,episode_count}));
+ const dates=['2026-12-05','2026-12-12','2026-12-19'].map((air_date,i)=>({air_date,episode_number:i+12,season_number:3}));
+ const release=releaseStatus({seasons,last_episode_to_air:dates[0]},dates,'2026-12-12');
+ assert.deepEqual(release,{season:3,count:13,total:16});
+ const now=Date.parse('2026-12-12T19:00Z'),time=Date.parse('2026-12-06T09:00Z');
+ const read=(s,e)=>({percent:s<3||e<11?100:e===11?94:e===12?93:0,updated:time});
+ const migrate=fn=>updateAlerts(null,release,seasons,fn,now,dates);
+ const saved=migrate(read);
+ assert.deepEqual(saved,{season:3,count:13,pending:[[3,13]],caughtUp:time});
+ assert.equal(migrate((s,e)=>s===3&&e===3?{}:read(s,e)),undefined);
+ for(const updated of [0,now,now+1000])assert.equal(migrate((s,e)=>({...read(s,e),updated})),undefined);
+ const clear=updateAlerts(JSON.parse(JSON.stringify(saved)),release,seasons,()=>({percent:90}),now,dates);
+ assert.deepEqual(clear.pending,[]);
+ assert.equal(updateAlerts(clear,release,seasons,read,now,dates),clear);
+});
+test('migration ignores a partial back catalogue, a same-day batch and missing dates',()=>{
+ const {updateAlerts}=mod('episode-alerts'),now=Date.parse('2026-12-12T11:00Z');
+ const dates=Array.from({length:9},(_,i)=>({season_number:1,episode_number:i+1,air_date:i===8?'2026-12-12':'2026-12-01'}));
+ const count=(n,rows)=>updateAlerts(undefined,{season:1,count:9},[],(s,e)=>({percent:e<=n?90:0,updated:Date.parse('2026-12-01T10:00Z')/1000}),now,rows);
+ assert.equal(count(2,dates),undefined);
+ assert.equal(count(8,dates.slice(0,8)),undefined);
+ assert.deepEqual(count(8,dates).pending,[[1,9]]);
+});
+
+test('Apothecary Diaries TMDB 220542 keeps a single timeline and three broadcast seasons',()=>{
+ const card={id:220542,media_type:'tv',source:'tmdb',minimal_anime:true,seasons:[{season_number:0,episode_count:60},{season_number:1,episode_count:60}]};
+ const {broadcastGroups}=mod('episode-metadata');
+ const parts=broadcastGroups(card,Array.from({length:60},(_,i)=>i+1));
+ assert.deepEqual(parts.map(group=>[group.number,group.episodes[0],group.count]),[[1,1,24],[2,25,24],[3,49,12]]);
+ assert.deepEqual(parts.flatMap(group=>group.episodes),Array.from({length:60},(_,i)=>i+1));
+});

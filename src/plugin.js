@@ -12,7 +12,7 @@ import searchHistory from './search-history.js';
 import tmdbGet,{installTmdb,installFullGuard,installListGuard} from './tmdb.js';
 import {animeMode,isAnimeHome,SHIKI_WATCH} from './catalogue.js';
 import {animeTarget} from './anime-index.js';
-import {bannerSeriesCompletion,releaseCaption,requestShikiRelease,shikiReleaseStatus} from './series-status.js';
+import {bannerSeriesCompletion,releaseStatus,releaseCaption,requestShikiRelease,shikiReleaseStatus} from './series-status.js';
 import {ANIME_HISTORY} from './continue-watching.js';
 import heroAssets from './hero-assets.js';
 import heroTransition from './hero-transition.js';
@@ -553,7 +553,7 @@ if (!ROOT.LampaView) {
          if(prepared){renderLogo(prepared.logoUrl,prepared.language);renderStudio(prepared.studioValue);}
          else{assets.logo(selected,renderLogo);assets.studio(selected,renderStudio);}
         }
-        let runtime=Number(card.runtime)||0,currentRelease=card.minimal_shiki_banner_status;
+        let runtime=Number(card.runtime)||0,currentRelease=card.minimal_shiki_banner_status || (anime && kind==='tv' && card.source==='tmdb'?releaseStatus(card):null);
         const showMeta=()=>{
           const status=currentRelease;
           const season=Number(status?.season || card.last_episode_to_air?.season_number || card.season_number);

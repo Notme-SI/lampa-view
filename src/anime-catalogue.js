@@ -104,7 +104,13 @@ export default function animeCatalogue(L,kino){
   if(Array.isArray(card.seasons) && Number(card.id)===id)return done(card);
   load('tv/'+id,value=>done(value && Number(value.id)===id?{...value,source:'tmdb',media_type:'tv',minimal_anime:true}:null));
  }
- function collection(card,done){if(!isAnime(card))return done(null);let seed=Number(card.shikimori_id || card.mal_id || card.source==='minimal_shiki' && card.id || (animeSeed(card)||{}).mal);if(!positive(seed))return done(null);
+ function collection(card,done){
+  // A curated feed is only an ordered set of IDs. Its canonical card,
+  // playback and timeline must not depend on a second franchise lookup.
+  const opened=L.Activity?.active?.()?.card;
+  if(card.minimal_catalogue_origin==='shikimori' || opened?.minimal_catalogue_origin==='shikimori' &&
+     opened.source===card.source && Number(opened.id)===Number(card.id))return done(null);
+  if(!isAnime(card))return done(null);let seed=Number(card.shikimori_id || card.mal_id || card.source==='minimal_shiki' && card.id || (animeSeed(card)||{}).mal);if(!positive(seed))return done(null);
   const key=locale()+'|'+seed,hit=models.get(key);if(hit && Date.now()-hit.at<900000)return done(hit.model);if(modelPending.has(key)){modelPending.get(key).push(done);return;}
   const api=L.Api && L.Api.sources && L.Api.sources.minimal_shiki;if(!api || !api.franchise)return done(null);modelPending.set(key,[done]);const generation=revision;
   const finish=model=>{if(generation!==revision)return;const listeners=modelPending.get(key)||[];modelPending.delete(key);if(model){models.set(key,{at:Date.now(),model});while(models.size>24)models.delete(models.keys().next().value);}listeners.forEach(fn=>fn(model));};
