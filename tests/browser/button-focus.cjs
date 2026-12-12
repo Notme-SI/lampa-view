@@ -20,8 +20,11 @@ if(output)fs.mkdirSync(output,{recursive:true});
     document.body.appendChild(host);window.qaButtons=[...document.querySelectorAll('.nova-plus-root .nova-chip.selector,.nova-plus-root .nova-btn,.nova-plus-root .nova-group,#qa-controls button')].filter(n=>n.offsetParent!==null);
     window.qaSetFocus=index=>{document.querySelectorAll('.focus,.hover').forEach(n=>n.classList.remove('focus','hover'));document.documentElement.classList.remove('pt-watch-pointer');document.body.classList.add('pt-arrow-navigation');qaButtons[index].classList.add('focus');};qaSetFocus(0);
    });
-   await page.mouse.move(0,0);await page.evaluate(async()=>{
-    await document.fonts.ready;
+   await page.mouse.move(0,0);
+   // WebKit may leave FontFaceSet.ready pending after the offline fixture aborts
+   // a font request. Inspect the individual faces, including failed requests.
+   await page.waitForFunction(()=>!Array.from(document.fonts).some(face=>face.status==='loading'));
+   await page.evaluate(async()=>{
     await Promise.allSettled(Array.from(document.images).filter(n=>n.currentSrc && n.offsetWidth).map(n=>n.decode()));
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    });await page.waitForTimeout(280);
