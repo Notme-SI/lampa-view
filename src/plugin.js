@@ -1,3 +1,4 @@
+import './aerial.js';
 import externalProgress from './external-progress.js';
 import studioContrast from './studio-contrast.js';
 import {text as lampaViewText} from './i18n.js';
