@@ -78,9 +78,9 @@ async function holiday(page,name){
     for(const theme of ['minimal','glass']){
      await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
      await openFilters();
-     const controls=await sheet.locator('button[data-pt-watch-command]').evaluateAll(nodes=>nodes.map(node=>{const a=node.getBoundingClientRect(),b=node.querySelector('svg')?.getBoundingClientRect(),s=getComputedStyle(node);return {key:node.dataset.ptWatchCommand,w:a.width,h:a.height,icon:b?.width,center:b?[Math.abs(a.x+a.width/2-b.x-b.width/2),Math.abs(a.y+a.height/2-b.y-b.height/2)]:[],radius:s.borderRadius,badges:node.querySelectorAll('.nova-chip__badge').length};}));
+     const controls=await sheet.locator('button[data-pt-watch-command]').evaluateAll(nodes=>nodes.map(node=>{const a=node.getBoundingClientRect(),b=node.querySelector('svg')?.getBoundingClientRect(),s=getComputedStyle(node);return {key:node.dataset.ptWatchCommand,label:node.innerText.trim(),w:a.width,h:a.height,icon:b?.width,center:b?[Math.abs(a.x+a.width/2-b.x-b.width/2),Math.abs(a.y+a.height/2-b.y-b.height/2)]:[],radius:s.borderRadius,badges:node.querySelectorAll('.nova-chip__badge').length};}));
      const view=controls.find(n=>n.key==='view');
-     for(const control of controls){if(control.key==='close')continue;if(['view','direction'].includes(control.key)){assert.ok(control.icon>=21 && Math.abs(control.icon-view.icon)<1);assert.ok(Math.abs(control.w-control.h)<1);assert.equal(control.radius,'50%');assert.ok(control.center.every(value=>value<1),'Icon is centered in its circle');}else assert.ok(control.icon>=12&&control.icon<control.h,'The filter row retains a visible glyph');}
+     for(const control of controls){if(control.key==='close')continue;if(['view','direction'].includes(control.key)){assert.ok(control.icon>=21 && Math.abs(control.icon-view.icon)<1);assert.ok(control.w>control.h && control.h>=44);assert.equal(control.label,control.key==='view'?'Вид':'Положение');assert.ok(control.center[1]<1,'Icon is vertically centered');}else assert.ok(control.icon>=12&&control.icon<control.h,'The filter row retains a visible glyph');}
      assert.equal(controls.find(n=>n.key==='source').badges,0,'The selected source omits quality');
      await page.evaluate(()=>Lampa.Controller.back());
     }

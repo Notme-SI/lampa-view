@@ -436,7 +436,12 @@ if (!ROOT.LampaView) {
           const key=cardKey(card);if(seen.has(key))return false;seen.add(key);return true;
         }).slice(0,8);
       }
-    }else cards=(event.data?.results || []).filter(suitable).slice(0,8).map(card=>({...card,source:card.source || object.source || 'tmdb'}));
+    }else cards=(event.data?.results || []).filter(suitable).slice(0,8).map(card=>{
+      const source=card.source || event.data.source || object.source || 'tmdb';
+      // Native CUB full requests use the row id directly. Share that exact
+      // identity with branding, even when title search is ambiguous.
+      return source==='cub'?{...card,source,tmdb_id:card.tmdb_id || card.id}:{...card,source};
+    });
     if(!cards.length)return;
     // This set guards pending insertion only. Native resize may reuse an
     // activity after removing its content, so a lifetime marker is stale.
@@ -554,8 +559,8 @@ if (!ROOT.LampaView) {
           const season=Number(status?.season || card.last_episode_to_air?.season_number || card.season_number);
           const release=status?releaseCaption(status,0):'';
           const countries=detailCountries(L,cardInfo(L).read(item)).slice(0,5).join(', ');
-          const next=[...(anime?[bannerType(item),season>0?lampaViewText('Сезон {0}',[season]):'',release]:[]),
-           countries,bannerYear(item),bannerDuration({...item,runtime})].filter(Boolean).join(' · ');
+          const next=[...(anime?[bannerType(item),season>0?lampaViewText('Сезон {0}',[season]):'',release]:[bannerType(item)]),
+           countries,bannerYear(item),anime?bannerDuration({...item,runtime}):''].filter(Boolean).join(' · ');
           if(metaText.text()!==next)metaText.text(next);
         };
         showMeta();

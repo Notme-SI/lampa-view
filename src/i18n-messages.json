@@ -2266,6 +2266,19 @@
   "ro": "Alege fișierul",
   "pl": "Wybierz plik"
  },
+ "Положение": {
+  "en": "Position",
+  "uk": "Положення",
+  "fr": "Position",
+  "be": "Становішча",
+  "zh": "位置",
+  "pt": "Posição",
+  "bg": "Позиция",
+  "he": "מיקום",
+  "cs": "Poloha",
+  "ro": "Poziție",
+  "pl": "Położenie"
+ },
  "Вид": {
   "en": "Layout",
   "uk": "Вигляд",

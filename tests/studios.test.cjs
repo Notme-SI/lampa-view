@@ -1,5 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('path'),esbuild=require('esbuild'),{JSDOM}=require('jsdom');
 function bundle(w,name,global){w.eval(esbuild.buildSync({entryPoints:[path.join(__dirname,'../src/'+name+'.js')],bundle:true,write:false,format:'iife',globalName:global}).outputFiles[0].text);}
+test('CUB film availability dates do not turn a release into a series',()=>{
+ const {watchKind}=require('../src/watch-kind.cjs');
+ const film={id:1400940,source:'cub',title:'Клэйфейс',release_date:'2026-10-19',last_air_date:'2026-10-23'};
+ assert.equal(watchKind(film),'movie');
+ assert.equal(watchKind({...film,media_type:'tv'}),'tv');
+ assert.equal(watchKind({name:'Айда!',first_air_date:'2026-11-06',last_air_date:'2026-12-11'}),'tv');
+ assert.equal(watchKind({last_air_date:'2026-12-11'}),'tv');
+});
 test('title and studio share a verified CUB resolution and a single details request',()=>{
  const dom=new JSDOM('',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;bundle(w,'logos','Logos');const requests=[],values=[];
  const L={Storage:{get:()=> 'ru'},TMDB:{},Api:{sources:{tmdb:{get:(url,p,ok)=>requests.push({url,p,ok})}}}},load=w.Logos.default(L),card={id:999,source:'cub',title:'Животные',original_title:'Animals',release_date:'2026-10-09'};

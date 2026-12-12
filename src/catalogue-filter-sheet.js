@@ -76,9 +76,9 @@ export function openFilterCommands(L,trigger,restore,readCommands,focusKey){
   };
   let control;
   if(command.icon){
-   control=button('','pt-watch-filter-icon minimal-catalogue-filter-close',activate);
-   control.title=command.title;control.setAttribute('aria-label',command.title);control.dataset.state=command.state || '';
-   control.appendChild(command.icon());icons.appendChild(control);
+   control=button(t(command.key==='view'?'Вид':'Положение'),'pt-watch-filter-icon',activate);
+   control.title=command.title;control.setAttribute('aria-label',[control.textContent,command.title].filter(Boolean).join(' · '));control.dataset.state=command.state || '';
+   control.insertBefore(command.icon(),control.firstChild);icons.appendChild(control);
   }else{
    const {row,value}=filterRow(command.title,activate);
    if(command.glyph)row.firstElementChild.insertAdjacentHTML('afterbegin','<svg class="pt-watch-filter-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+command.glyph+'</svg>');

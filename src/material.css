@@ -8,12 +8,11 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] {
  --pt-focus-color:var(--pt-accent);--pt-selected-wash:rgba(var(--pt-tint-rgb),.16);
  --pt-selection:#ffffff1f;--pt-selection-rgb:244,244,246;--pt-row-focus:#ffffff24;--pt-row-edge:#ffffff99;
  --pt-glass-border:#ffffff1f;--pt-glass-edge:inset 0 1px 0 #ffffff0d;--pt-glass-sheen:linear-gradient(165deg,#ffffff0b,transparent 55%);
- --pt-matte-alpha:.52;
- --pt-navigation-panel:rgba(var(--pt-glass-rgb),var(--pt-matte-alpha));
+ --pt-navigation-panel:var(--pt-header-glass);
  --pt-overlay-panel:var(--pt-navigation-panel);
- --pt-dialog-panel:rgba(var(--pt-glass-rgb),.9);
+ --pt-dialog-panel:var(--pt-header-glass);
  --pt-overlay-page:var(--pt-overlay-panel);
- --pt-overlay-control:rgba(var(--pt-glass-rgb),.78);
+ --pt-overlay-control:var(--pt-header-glass);
  --pt-overlay-filter:var(--pt-glass-filter);
  --pt-header-glass:rgba(var(--pt-glass-header-rgb),.27);
  --pt-glass-button:rgba(var(--pt-glass-rgb),.31);--pt-glass-blur:24px;
@@ -36,10 +35,9 @@ body.lampa_view .pt-glass-tone-editor {display:grid;place-items:center;padding:1
 body.lampa_view .pt-glass-tone-slider {width:min(100%,18em);accent-color:var(--pt-accent);min-height:44px}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv {
  --pt-header-glass:rgba(var(--pt-glass-rgb),.60);
- --pt-navigation-panel:rgba(var(--pt-glass-rgb),.68);
- --pt-overlay-page:rgba(var(--pt-glass-rgb),.73);
+ --pt-overlay-filter:var(--pt-tv-glass-filter);
  --pt-tv-glass-filter:blur(14px) saturate(.78) brightness(.94);
- --pt-tv-menu-filter:blur(8px) saturate(.78) brightness(.94);
+ --pt-tv-menu-filter:var(--pt-tv-glass-filter);
  --pt-glass-filter:none;
  --pt-poster-glass:var(--pt-poster-badge);
  --pt-poster-glass-filter:none;
@@ -50,8 +48,8 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"].pt-tv[data-pt-glass-tin
 }
 /* Clear inherited filters first. Explicit groups below own the glass layer. */
 body.lampa_view[data-lampa-theme] *,body.lampa_view[data-lampa-theme] *:before,body.lampa_view[data-lampa-theme] *:after {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content,.extensions,.main-search .search) {
- border-color:var(--pt-glass-border)!important;box-shadow:var(--pt-glass-edge),0 8px 30px #00000047!important;
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content,.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content,.extensions,.main-search .search,.search-box,.navigation-bar__body) {
+ border-color:transparent!important;box-shadow:inset 0 0 0 1px #ffffff0a!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.wrap__left,.settings__content) {background:var(--pt-overlay-panel)!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-lampa-theme] :is(
@@ -61,18 +59,21 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"][data-lampa-theme] :is(
  .pt-anime-catalogue-select>.selectbox__content,
  .pt-action-select>.selectbox__content
 ) {
- background:var(--pt-overlay-panel)!important;border-color:var(--pt-glass-border)!important;
+ background:var(--pt-overlay-panel)!important;border-color:transparent!important;
  backdrop-filter:var(--pt-overlay-filter)!important;-webkit-backdrop-filter:var(--pt-overlay-filter)!important;
- box-shadow:var(--pt-glass-edge),0 8px 30px #00000047!important;
+ box-shadow:inset 0 0 0 1px #ffffff0a!important;
 }
-/* Text dialogs share one matte surface; blur only within the floating panel. */
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.main-search,.search-box,.settings-input) :is(.settings-input__input,.search__input,.search-box__input,.simple-keyboard-input):not(:focus,.focus,.hover,:hover) {
+ border-color:transparent!important;box-shadow:inset 0 0 0 1px #ffffff0a!important;
+}
+/* Keep the material on the panel, leaving the full-screen scrim clear. */
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.selectbox__content,.settings-input__content,.modal:not(.minimal-frame-modal)>.modal__content) {background:var(--pt-dialog-panel)!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions,.main-search .search,.search-box) {background:var(--pt-overlay-page)!important}
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.settings__content,.selectbox__content,.settings-input__content,.modal:not(.modal--full,.minimal-frame-modal)>.modal__content,.navigation-bar__body),
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:is(.menu--open,.pt-menu-pinned.pt-menu-hover) .wrap__left {
  backdrop-filter:var(--pt-overlay-filter)!important;-webkit-backdrop-filter:var(--pt-overlay-filter)!important;
 }
-body.lampa_view.pt-theme-glass[data-lampa-theme="glass"]:not(.pt-tv) :is(.extensions,.main-search .search) {
+body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.extensions,.main-search .search,.search-box,.search__input,.search-box__input,.settings-input__input,.simple-keyboard-input) {
  backdrop-filter:var(--pt-overlay-filter)!important;-webkit-backdrop-filter:var(--pt-overlay-filter)!important;
 }
 body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] :is(.head .head__body,.minimal-anime-tabs .minimal-anime-tab,.nova-plus-root .pt-film-play) {
@@ -107,11 +108,13 @@ body.lampa_view.pt-theme-glass[data-lampa-theme="glass"] .minimal-detail-header 
  background:var(--pt-header-glass)!important;
  backdrop-filter:var(--pt-glass-filter)!important;-webkit-backdrop-filter:var(--pt-glass-filter)!important;
 }
-/* TV filters only the visible reading panels and the active overlay region.
-   Keep search and extension canvases, scroll masks and individual controls out. */
+/* Keep the inactive TV selection panel out of the compositor. */
+body.lampa_view.pt-theme-glass.pt-tv[data-lampa-theme="glass"]:not(.selectbox--open) .selectbox__content {
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
 body.lampa_view.pt-tv[data-lampa-theme="glass"] :is(.head .head__body,.nova-plus-root .pt-film-play,.activity--active :is(.minimal-detail-episode-summary,.minimal-detail-facts,.minimal-detail-cast>.minimal-cast-native,.minimal-detail-screenshots,.minimal-comments-native)),
 body.lampa_view.pt-tv[data-lampa-theme="glass"].settings--open:not(.selectbox--open,.keyboard-input--visible) .settings__content,
-body.lampa_view.pt-tv[data-lampa-theme="glass"] :is(.settings-input__content,.modal:not(.modal--full,.minimal-frame-modal)>.modal__content,.main-search .search__keypad,.extensions__block:has(.focus) .extensions__block-body),
+body.lampa_view.pt-tv[data-lampa-theme="glass"] :is(.settings-input__content,.modal:not(.modal--full,.minimal-frame-modal)>.modal__content,.extensions__block:has(.focus) .extensions__block-body),
 body.lampa_view.pt-theme-glass.pt-tv[data-lampa-theme="glass"].selectbox--open .selectbox__content {
  backdrop-filter:var(--pt-tv-glass-filter)!important;-webkit-backdrop-filter:var(--pt-tv-glass-filter)!important;
 }
@@ -607,7 +610,7 @@ body.lampa_view[data-lampa-theme][data-lampa-theme] :is(
  :is(.main-search,.search-box,.settings-input) :is(.head-backward__button,.search-source,.search-history-key,.settings-input__input,.search__input,.search-box__input,.simple-keyboard-input,.simple-keyboard-mic,.hg-button,.simple-keyboard-buttons__cancel,.simple-keyboard-buttons__enter,.settings-input__links),
  .modal:not(.minimal-frame-modal) :is(.modal__button,.head-backward__button,.minimal-back--overlay,.menu__item),
  .extensions :is(.extensions__item,.extensions__block-add,.head-backward__button),
- .minimal-back--overlay,.minimal-catalogue-control,.minimal-back,.minimal-row-more,.minimal-frame-control,
+ .pt-watch-filter-sheet button,.minimal-back--overlay,.minimal-catalogue-control,.minimal-back,.minimal-row-more,.minimal-frame-control,
  .full-start__button,.simple-button,.tc-info,.torrent-filter .filter__item,.minimal-torrent-view .watched-history,
  .nova-plus-root :is(.nova-btn,.nova-chip,.nova-group,.nova-source-option),
  .alc-chip,.alc-ap-voice,.alc-ap__play,.alc-ep,.alc-ap-season__head,.minimal-online-option,.pt-unified-input button.selector

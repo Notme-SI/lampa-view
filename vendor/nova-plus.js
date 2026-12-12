@@ -4863,7 +4863,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       ui.hero_kind = kind;
       ui.hero = $('<div class="nova-hero pt-watch-hero">' +
         (withArt ? '<div class="nova-hero__bg"><img alt="" fetchpriority="high" decoding="async"></div><div class="nova-hero__shade"></div>' : '') +
-        (withArt ? '<div class="pt-watch-banner-top"><div class="card__vote nova-hero__meta pt-collection-pill"></div></div>' : '') +
+        (withArt ? '<div class="pt-watch-banner-top"><div class="nova-hero__meta"></div></div>' : '') +
         '<div class="nova-hero__voice" style="display:none"></div>' +
         '<div class="nova-hero__body">' +
         (withArt ? '<div class="nova-hero__title"></div>' : '') +
