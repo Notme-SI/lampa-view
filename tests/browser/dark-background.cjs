@@ -263,7 +263,7 @@ async function run(browser,engine,mode){
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_theme','glass'));
   const glass=await measure(page);
   assert.equal(glass.theme,'glass');assert.equal(glass.tint,undefined);assert.equal(await page.locator(setting).isVisible(),false);
-  if(mode==='tv'){assert.match(glass.header.filter,/blur\(14px\)/);assert.match(glass.panel.filter,/blur\(14px\)/);assert.match(glass.panel.bg,/0\.68\)$/);}
+  if(mode==='tv'){assert.match(glass.header.filter,/blur\(14px\)/);assert.match(glass.panel.filter,/blur\(14px\)/);assert.equal(glass.panel.bg,glass.header.bg);}
   else{assert.match(glass.header.filter,/blur\(24px\)/);assert.match(glass.panel.filter,/blur\(24px\)/);}
   assert.match(glass.header.bg,/^rgba/);
   await shot(page,engine+'-'+mode+'-glass-settings');

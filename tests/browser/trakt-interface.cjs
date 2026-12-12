@@ -37,11 +37,12 @@ const {stage}=require('../fixtures/online-browser.cjs');
    const sheet=page.locator('.pt-watch-filter-sheet');await sheet.waitFor({state:'visible'});
    const bar=await sheet.locator('button[data-pt-watch-command]').evaluateAll(nodes=>nodes.map(n=>({key:n.dataset.ptWatchCommand,text:n.innerText,icon:!!n.querySelector('svg')})));
    for(const key of ['view','direction','source','voice','season'])assert.equal(bar.filter(item=>item.key===key && item.icon).length,1);
-   assert.equal(bar.find(item=>item.key==='view').text,'');
+   assert.equal(bar.find(item=>item.key==='view').text.trim(),'Вид');
+   assert.equal(bar.find(item=>item.key==='direction').text.trim(),'Положение');
    await sheet.locator('[data-pt-watch-command=source]').evaluate(node=>jQuery(node).trigger('hover:enter'));await page.waitForSelector('.selectbox--open');assert.equal(await page.locator('.selectbox-item').count(),1);await page.keyboard.press('Escape');
    await sheet.locator('[data-pt-watch-command=view]').evaluate(node=>jQuery(node).trigger('hover:enter'));await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>Lampa.Storage.get('nova_plus_view')),'list');
    assert.equal(await page.locator('.nova-plus-root [data-nova-focus=order],.nova-plus-root [data-nova-focus=look]').count(),0);
-   assert.deepEqual(r.errors,[]);await r.context.close();console.log(name+': localized Trakt posters, restored carousel and saved row order; icon-first compact controls and native source popup passed');
+   assert.deepEqual(r.errors,[]);await r.context.close();console.log(name+': localized Trakt posters, restored carousel and saved row order; labelled watch controls and native source popup passed');
   }finally{await browser.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
