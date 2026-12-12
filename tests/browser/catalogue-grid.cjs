@@ -109,7 +109,14 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   for(const type of ['actor','company']){
    await page.evaluate(type=>Lampa.Activity.push({component:type,id:690,source:'tmdb',title:'Проекты'}),type);await page.waitForSelector('.activity--active .card');assert.equal(await page.locator('.activity--active .minimal-project-tabs button[aria-pressed=true]').innerText(),'Фильмы');
    if(type==='actor'){const pages=await page.evaluate(async()=>{const c=Lampa.Activity.active().activity.component,ids=c.items.map(i=>i.data.id);for(let p=2;p<=4;p++){c.object.page=p;const json=await new Promise((ok,fail)=>c.emit('next',ok,fail));ids.push(...json.results.map(r=>r.id));}return ids;});assert.equal(pages.length,67);assert.equal(new Set(pages).size,67);}
-   await page.locator('.activity--active').getByRole('button',{name:'Сериалы',exact:true}).click();await page.waitForFunction(()=>Lampa.Activity.active().minimal_project_type==='tv');await page.waitForSelector('.activity--active .card');assert.equal(await page.locator('.activity--active .minimal-project-tabs button[aria-pressed=true]').innerText(),'Сериалы');
+   // Only click after the project header and its scroll container have settled.
+   const tab=page.locator('.activity--active .minimal-project-tabs').getByRole('button',{name:'Сериалы',exact:true});
+   await tab.evaluate(async node=>{
+    const animations=[];
+    for(let n=node;n;n=n.parentElement)for(const a of n.getAnimations())if(a.effect?.getTiming().iterations!==Infinity)animations.push(a.finished.catch(()=>{}));
+    await Promise.all(animations);
+   });
+   await tab.click();await page.waitForFunction(()=>Lampa.Activity.active().minimal_project_type==='tv');await page.waitForSelector('.activity--active .card');assert.equal(await page.locator('.activity--active .minimal-project-tabs button[aria-pressed=true]').innerText(),'Сериалы');
    assert.ok(await page.evaluate(()=>Lampa.Activity.active().activity.component.items.every(i=>i.data.media_type==='tv')));
    await page.evaluate(()=>Lampa.Activity.backward());await control.waitFor();
   }

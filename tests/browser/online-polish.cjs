@@ -45,6 +45,18 @@ async function holiday(page,name){
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});try{
    for(const mode of ['desktop','tv','mobile']){
+    const movie=await setup(browser,{mode,viewport:mode==='desktop'?{width:2560,height:1306}:mode==='tv'?{width:960,height:540}:{width:393,height:852}});
+    try{
+     await stage(movie.page,false,2,true,2,{card:{id:1368337,media_type:'movie',title:'Одиссея',original_title:'The Odyssey'}});
+     const box=await movie.page.locator('.pt-watch-hero').evaluate(n=>{
+      const r=n.getBoundingClientRect(),b=n.querySelector('.pt-film-play').getBoundingClientRect(),shell=n.closest('.nova__hero');
+      return {width:r.width,height:r.height,em:parseFloat(getComputedStyle(shell).fontSize),x:(b.left+b.width/2-r.left)/r.width,y:(b.top+b.height/2-r.top)/r.height};
+     });
+     if(mode==='mobile')assert.ok(Math.abs(box.width/box.height-1.65)<.02,JSON.stringify(box));
+     else assert.ok(Math.abs(box.width/box.em-48)<.15 && Math.abs(box.height/box.em-28)<.2,JSON.stringify(box));
+     assert.ok(Math.abs(box.x-.5)<.01 && Math.abs(box.y-(mode==='mobile'?.48:.5))<.01,JSON.stringify(box));
+     assert.deepEqual(movie.errors,[]);
+    }finally{await movie.context.close();}
     const r=await setup(browser,mode==='mobile'?{viewport:{width:393,height:852},isMobile:true,hasTouch:true,mode}:{viewport:{width:1440,height:900},mode}),{page}=r;
     await page.evaluate(()=>{if(!document.getElementById('sprite-menu'))jQuery('body').append(Lampa.Template.get('icons_sprite'));});
     for(const event of ['snow','halloween','black-friday','new-year','womens-day']){
@@ -101,10 +113,10 @@ async function holiday(page,name){
     const panel=await page.locator('.pt-season-controls').evaluate(root=>{
      const node=s=>root.querySelector(s),box=s=>node(s)?.getBoundingClientRect();
      const button=box('.pt-series-resume'),heading=box('.pt-season-heading'),readout=box('.pt-watch-season-readout'),bar=box('.nova-hero__progress');
-     return {action:node('.pt-resume-copy')?.textContent,weight:getComputedStyle(node('.pt-resume-copy')).fontWeight,
+     return {capsule:parseFloat(getComputedStyle(node('.pt-series-resume')).borderRadius)>=button.height/2,action:node('.pt-resume-copy')?.textContent,weight:getComputedStyle(node('.pt-resume-copy')).fontWeight,
       order:button && heading && readout && bar && button.bottom<=heading.top+1 && heading.bottom<=bar.top+1 && readout.right<=bar.right+1 && readout.left>=heading.right-1};
     });
-    assert.match(panel.action,/^(Смотреть|Продолжить|Смотреть заново)$/);assert.ok(panel.order && Number(panel.weight)<=500,JSON.stringify(panel));
+    assert.match(panel.action,/^(Смотреть|Продолжить|Смотреть заново)$/);assert.ok(panel.capsule && panel.order && Number(panel.weight)<=500,JSON.stringify(panel));
     const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.pt-season-controls').parentElement.querySelector('.nova-hero');return {hasSeason:!hero.querySelector('.nova-hero__season-label,.pt-series-resume,.pt-watch-season-readout'),hasTop:!!hero.querySelector('.pt-watch-banner-top .nova-hero__meta'),quality:!!hero.querySelector('[data-quality-level=video]')};});
     assert.ok(season.hasSeason&&season.hasTop&&!season.quality,'The season pill and upper metadata stay separate from episode quality');
     for(const key of ['source','voice']){
@@ -132,7 +144,9 @@ async function holiday(page,name){
     const marker=await page.locator('.nova-card--rowlist .pt-watch-percent--seen').first().evaluate(n=>[parseFloat(getComputedStyle(n).fontSize),n.querySelector('svg').getBoundingClientRect().width]);
     if(mode!=='mobile')assert.ok(marker[0]>=15&&marker[1]>=18,JSON.stringify(marker));
     const hero=await page.locator('.pt-watch-hero').first().evaluate(n=>({width:n.getBoundingClientRect().width,viewport:innerWidth,layout:document.body.getBoundingClientRect().width,left:n.getBoundingClientRect().left}));
-    assert.ok(Math.abs(hero.width-hero.layout)<2&&Math.abs(hero.left)<2,JSON.stringify(hero));
+    assert.ok(Math.abs(hero.width+2*hero.left-hero.layout)<3,JSON.stringify(hero));
+    if(mode==='mobile')assert.ok(Math.abs(hero.left)<2,JSON.stringify(hero));
+    else assert.ok(hero.left>=hero.layout*.12 && hero.width>=hero.layout*.5,JSON.stringify(hero));
     if(mode==='mobile'){
      const observed=await page.locator('.pt-episode-overview').first().evaluate(n=>{
       const history=[],calls=[];let played=0;

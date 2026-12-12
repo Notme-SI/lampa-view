@@ -517,6 +517,10 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   image.onload=()=>{if(title.isConnected){const translated=language!==String(L.Storage.get('language','ru') || 'ru').slice(0,2);title.classList.toggle('pt-hidden',!!(left || !translated) && document.body.classList.contains('lampa_view'));title.classList.toggle('minimal-detail-translation',translated && !left);image.classList.toggle('minimal-detail-logo--translated',translated && !left);image.classList.add('loaded');}};
   image.onerror=()=>{image.remove();title.classList.remove('pt-hidden','minimal-detail-translation');};
   if(window.LampaView && card.id)window.LampaView.detailLogo={id:Number(card.id),kind:movie.media_type || (card.name?'tv':'movie'),language:String(L.Storage.get('language','ru') || 'ru').slice(0,2),path};
+  image.addEventListener('load',()=>{
+   const selected=window.LampaView?.detailLogo;
+   if(selected && selected.id===Number(card.id) && selected.path===path && image.isConnected)selected.url=image.currentSrc || image.src;
+  });
   title.before(image);image.src=L.TMDB.image('/t/p/'+(/\.svg$/i.test(path)?'original':logoSize())+path,{preserveSize:true});
  }
  const supplied=chooseLogo((event.data.images || card.images || {}).logos,L.Storage.get('language','ru'));

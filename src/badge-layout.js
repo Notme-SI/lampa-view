@@ -71,11 +71,6 @@ export default function badgeLayout(status){
     }
     const topTag=el.matches('.pt-kind,.pt-quality,.card__quality'),r=el.getBoundingClientRect();if(r.width && r.height)entries.push({el,corner,inset:(watch?8:topTag || corner[1]!=='r'?4:8)*insetScale,verticalInset:topTag?6*insetScale:undefined,width:r.width/scale,height:r.height/scale});
    }
-   const release=view.querySelector('.pt-release-count');
-   if(release){
-    const reserved=release.getBoundingClientRect().height/scale+2*insetScale;
-    for(const entry of entries)if(entry.corner==='tr')entry.verticalInset=Math.max(entry.verticalInset || 0,reserved);
-   }
    const gap=3*insetScale;
    const favorites=[...view.querySelectorAll('.card__icon:not(.icon--history)')].map(el=>el.getBoundingClientRect())
     .filter(box=>box.width && box.height);

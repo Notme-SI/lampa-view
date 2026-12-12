@@ -4617,9 +4617,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return slot.length ? slot : null;
   }
 
-  function logoDraw(box, path, name) {
+  function logoDraw(box, path, name, original) {
     if (!box) return;
-    var src = logoUrl(path);
+    var src = original || logoUrl(path);
     if (!src) return box.removeClass('nova-hero__title--logo').text(name);
 
     var picture = $('<img alt="">');
@@ -4628,6 +4628,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
     picture.attr('src', src);
     box.addClass('nova-hero__title--logo').empty().append(picture);
+    if(tmdbKind(movie)==='tv')return;
     logoTone(src, path, function (tone) {
       if (!picture.parent().length) return;
       if (tone === 'invert') picture.addClass('nova-logo--invert');
@@ -4646,7 +4647,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     const selected=window.LampaView?.detailLogo;
     var ready=selected && selected.id===Number(movie.id) && selected.kind===tmdbKind(movie) && selected.language===String(Lampa.Storage.get('language','ru') || 'ru').slice(0,2)?selected.path:
       window.LampaView?.pickTitleLogo?.(movie.images?.logos) || logoPeek(movie);
-    if (ready) return logoDraw(slot, ready, name);
+    if (ready) return logoDraw(slot, ready, name, selected && selected.path===ready && selected.id===Number(movie.id) && selected.kind===tmdbKind(movie)?selected.url:null);
 
     var want = movie.id;
     logoFetch(movie, function (path) {

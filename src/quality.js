@@ -32,7 +32,7 @@ export function matchesSeason(card,title){
 }
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
-  const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node),node=>historyNodes.has(node) || L.Activity?.active?.()?.component==='watch_history'),badges=badgeLayout(status);
+  const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node),node=>historyNodes.has(node) || L.Activity?.active?.()?.component==='watch_history',info.shareRelease),badges=badgeLayout(status);
   const cache=new Map(),pending=new Map(),queue=[],tracked=new Map(),nodes=new WeakMap(),visible=new Set(),deferred=new Set(),releases=new Map(),overflow=new Set(),retries=new Set(),remembered=new WeakSet();let running=0,timer,saveTimer,generation=0,painted=new WeakMap();
   const cardIdentities=new WeakMap(),historyNodes=new WeakSet(),historyCards=new Map(),grades=historyQuality(L,key=>{
     for(const [node,item] of tracked){

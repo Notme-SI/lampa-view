@@ -262,7 +262,7 @@ function watchFooter(L,node,data,series){
 }
 // Focused and history series share metadata and bounded request slots.
 // Native timetable data and native watch history remain authoritative.
-export default function seriesStatus(L,schedule,inHistory=()=>false){
+export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease=()=>false){
  const alerts=episodeAlerts(L);
  const cards=new WeakMap(),cache=new Map(),pending=new Map(),queue=[];let running=0,saveTimer;
  const storage='minimal_series_release_v5',lifetime=900000;
@@ -312,7 +312,13 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
   }else if(box)box.remove();
   // Release metadata stays independent of the native watch timeline below the cover.
   if(!fresh && !pending.has(key) && fetchable && queue.length<(history?48:8)){const task={key,data,nodes:new Set([node])};pending.set(key,task);if(focused)queue.unshift(task);else queue.push(task);pump();}
-  else if(pending.has(key))pending.get(key).nodes.add(node);
+  else if(pending.has(key)){
+   const task=pending.get(key);task.nodes.add(node);
+   if(focused){
+    const i=queue.indexOf(task);
+    if(i>0){queue.splice(i,1);queue.unshift(task);}
+   }
+  }
  }
  function pump(){
   while(running<(document.body.classList.contains('pt-tv')?1:2) && queue.length){const task=queue.shift();
@@ -320,7 +326,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
    running++;let done=false;
    const finish=(json,display,dates=[])=>{if(done)return;done=true;running--;pending.delete(task.key);const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(task.data) || []:[];cache.set(task.key,{at:Date.now(),dates,details:json && Number(json.id)===Number(task.data.id)?detailsOnly(json):null,value:display || releaseStatus(json && Number(json.id)===Number(task.data.id)?{...task.data,...json}:task.data,table)});if(cache.size>80)cache.delete(cache.keys().next().value);save();for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);pump();};
    if(task.data.source==='minimal_shiki'){requestShikiRelease(L,task.data,(json,status)=>finish(json && {...json,source:'minimal_shiki'},status));continue;}
-   tmdbGet(L,'tv/'+task.data.id,{},json=>{
+   const receive=json=>{
     const card={...task.data,...json};
     const airDates=(rows,season)=>Number(rows?.season_number)===season && Array.isArray(rows.episodes)?
      rows.episodes.filter(e=>Number(e.season_number)===season && e.air_date).map(({season_number,episode_number,air_date})=>({season_number,episode_number,air_date})):[];
@@ -342,7 +348,9 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
       finish(json,null,dates);
      },()=>finish(json),{life:60});
     }else finish(json);
-   },()=>finish(null),{life:60});
+   };
+   const direct=()=>tmdbGet(L,'tv/'+task.data.id,{},receive,()=>finish(null),{life:60});
+   if(!shareRelease(task.data,json=>json?receive(json):direct()))direct();
   }
  }
  // Reconcile existing captions after sync/removal without fetching metadata
