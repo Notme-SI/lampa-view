@@ -1,3 +1,4 @@
+import {rememberPreview} from './preview-fill.js';
 import {text as lampaViewText} from './i18n.js';
 import {isAnime} from './metadata.js';
 import {canFocusOrdered,focusOrdered} from './ordered-focus.js';
@@ -70,7 +71,7 @@ export default function rowNavigation(L,line,enabled){
   more.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>';
   const activate=event=>{
    event.preventDefault();event.stopImmediatePropagation();
-   if(enabled() && visibleMore())line.emit('more',line.data);
+   if(enabled() && visibleMore()){rememberPreview(L,line.data);line.emit('more',line.data);}
   };
   more.addEventListener('click',activate);
   more.addEventListener('hover:enter',activate);

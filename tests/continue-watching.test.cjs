@@ -250,3 +250,16 @@ test('sparse previews fill in source order across pages with duplicate IDs, incl
  await new Promise(resolve=>fillPreview(L,row,()=>true,add=>{row.results.push(...add);if(row.results.length===20)resolve();}));
  assert.deepEqual(requests,[2,3]);assert.equal(row.results[1].media_type,'movie');assert.equal(row.results[19].id,19);
 });
+
+test('a home grid keeps its opening row across a reordered backend snapshot and paginates without duplicates',()=>{
+ const {rememberPreview,openedPreview}=mod('preview-fill'),L={},cards=Array.from({length:44},(_,i)=>({id:i+1,media_type:'movie',title:'Фильм '+i}));
+ const row={source:'tmdb',url:'feed',minimal_home_preview:true,results:cards.slice(0,20)};
+ const params={source:'tmdb',url:'feed',component:'category_full',page:1};
+ rememberPreview(L,row);assert.equal(openedPreview(L,{...params,url:'another'},()=>{}),undefined);
+ const load=({page},ok)=>ok({results:page===1?[cards[23],...cards.slice(0,19).reverse()]:cards.slice(19),page,total_pages:2});
+ const ids=[];for(let page=1;page<=3;page++){
+  params.page=page;openedPreview(L,params,load)(params,r=>ids.push(...r.results.map(c=>c.id)));
+ }
+ assert.deepEqual(ids.slice(0,20),row.results.map(c=>c.id));assert.equal(ids.length,44);assert.equal(new Set(ids).size,44);
+ assert.equal(openedPreview(L,{...params,page:1},load),undefined);
+});

@@ -1,3 +1,4 @@
+import {openedPreview} from './preview-fill.js';
 import {locale,text as t} from './i18n.js';
 import {cataloguePlan} from './catalogue.js';
 import {canonicalCountry,countryTitle,discoveryOptions,discoveryPlan} from './discovery-model.js';
@@ -91,6 +92,8 @@ export default function catalogueBrowser(L,warmPosters){
   },80);
  }
  L.Api.list=function(params,ok,fail){
+  const home=openedPreview(L,params,(request,done,error)=>list.call(this,request,done,error));
+  if(home)return home(params,ok,fail);
   if(!params.minimal_browse_kind && params.source!==DISCOVERY_SOURCE){
    const source=L.Api.sources[params.source],[path,search]=String(params.url || '').split('?'),query=new URLSearchParams(search || '');
    const anime=params.source==='tmdb' && ['discover/tv','discover/movie'].includes(path) &&

@@ -1,3 +1,4 @@
+import cataloguePages from './catalogue-pages.js';
 import {presentableCards,catalogueResults} from './tmdb.js';
 import {locale} from './i18n.js';
 
@@ -29,4 +30,28 @@ export function fillPreview(L,row,active,append){
   },()=>{});
  }
  next();
+}
+
+// The home feed and category_full can be served by different cache snapshots.
+// Pin only the row that opened this exact grid, then deduplicate later pages.
+const opened=new WeakMap(),grids=new WeakMap();
+export function rememberPreview(L,row){
+ if(!row?.minimal_home_preview || !row.results?.length || !row.url)return;
+ opened.set(L,{source:row.source,url:row.url,at:Date.now(),cards:row.results.map(card=>({...card}))});
+}
+export function openedPreview(L,params,load){
+ if(params.component!=='category_full')return;
+ const saved=grids.get(params);
+ if(saved && saved.source===params.source && saved.url===params.url)return saved.page;
+ const row=opened.get(L);
+ if(!row || row.source!==params.source || row.url!==params.url || Number(params.page || 1)!==1 || Date.now()-row.at>10000)return;
+ opened.delete(L);
+ const page=cataloguePages((request,done,fail)=>{
+  load(request,json=>{
+   if(!Array.isArray(json?.results))return fail();
+   done({...json,results:request.page===1?row.cards.concat(json.results):json.results});
+  },fail);
+ },cards=>presentableCards(cards,locale()==='ru'),locale);
+ grids.set(params,{url:row.url,source:row.source,page});
+ return page;
 }
