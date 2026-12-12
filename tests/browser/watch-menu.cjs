@@ -18,7 +18,7 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   await page.evaluate(()=>{
    Lampa.Controller.back();
    window.qaSourceActions=0;
-   qaRoot.find('.online-prestige').eq(1).off('hover:long').on('hover:long',()=>setTimeout(()=>Lampa.Select.show({
+   qaRoot.find('.online-prestige').last().off('hover:long').on('hover:long',()=>setTimeout(()=>Lampa.Select.show({
     title:Lampa.Lang.translate('title_action'),items:[
      {title:Lampa.Lang.translate('time_reset'),timeclear:true},
      {title:'Копировать ссылку на видео',link:true},

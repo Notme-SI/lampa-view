@@ -32,7 +32,7 @@ async function verify(page,mobile){
   assert.equal(data.buttons.length,3);
   assert.ok(data.banner.width>=data.width*.85,'banner uses the full mobile content width');
   for(const button of data.buttons){assert.ok(button.left>=-1 && button.right<=data.width+1,'every toolbar button fits');assert.ok(button.height>=43,'buttons remain large enough to tap');}
-  assert.ok(Math.max(...data.buttons.map(b=>b.top))-Math.min(...data.buttons.map(b=>b.top))<2,'toolbar uses one row');
+  assert.ok(Math.max(...data.buttons.map(b=>b.top))-Math.min(...data.buttons.map(b=>b.top))<2,'toolbar uses one row '+JSON.stringify(data.buttons));
   assert.ok(data.banner.top-data.head.bottom<40,'no empty viewport before the banner');
   assert.ok(data.scroll.bottom<=data.nav.top+1,'navigation does not cover the list: '+JSON.stringify(data)+'');
  }
@@ -112,8 +112,8 @@ async function verify(page,mobile){
    await page.waitForTimeout(300);
    }
    await verify(page,mobile);
-   const sequence=await page.locator('.activity--active .torrent-item .tc-row').first().evaluate(row=>({classes:[...row.children].map(n=>n.className),head:row.querySelector('.tc-head').getBoundingClientRect().bottom,title:row.querySelector('.tc-release-name').getBoundingClientRect().top,technical:row.querySelector('.tc-technical-tags').getBoundingClientRect().top,languages:row.querySelector('.tc-language-tags').getBoundingClientRect().top}));
-   assert.equal(sequence.classes[0],'tc-head');assert.equal(sequence.classes[1],'tc-release-name');assert.ok(sequence.title>=sequence.head-1);assert.ok(sequence.technical>=sequence.languages);
+   const sequence=await page.locator('.activity--active .torrent-item .tc-row').first().evaluate(row=>({classes:[...row.children].map(n=>n.className),inside:!!row.querySelector('.tc-head .tc-release-name'),head:row.querySelector('.tc-head').getBoundingClientRect().top,title:row.querySelector('.tc-release-name').getBoundingClientRect().top,technical:row.querySelector('.tc-technical-tags').getBoundingClientRect().top,languages:row.querySelector('.tc-language-tags').getBoundingClientRect().top}));
+   assert.equal(sequence.classes[0],'tc-head');assert.ok(sequence.inside);assert.equal(sequence.classes[1],'tc-tags tc-language-tags');assert.ok(sequence.title>=sequence.head-1);assert.ok(sequence.technical>=sequence.languages);
    const ring=await page.locator('.activity--active .torrent-item').first().evaluate(item=>{item.classList.add('focus');const s=getComputedStyle(item);return {shadow:s.boxShadow,outline:s.outlineStyle,after:getComputedStyle(item,'::after').display};});
    assert.ok(ring.shadow.includes('inset'),'Torrent focus stays inside the release: '+JSON.stringify(ring));assert.equal(ring.outline,'solid');assert.equal(ring.after,'none');
    const marks=[];

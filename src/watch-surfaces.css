@@ -364,7 +364,7 @@ body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova__list .nova-ca
  align-self:start;aspect-ratio:16/9;min-height:0;
 }
 body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova__list .nova-card--rowlist.nova-card--episode {
- grid-template-columns:clamp(7rem,34vw,10rem) minmax(0,1fr);
+ grid-template-columns:min(clamp(7rem,34vw,10rem),max(88px,calc(100% - 181px - 1em))) minmax(0,1fr);
 }
 body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root .nova__list .nova-card--rowlist .nova-card__thumb>img {object-fit:cover}
 body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .nova-plus-root .nova-card--rowlist.nova-card--episode :is(.pt-episode-number,.nova-card__clock) {
@@ -417,9 +417,9 @@ body.lampa_view.pt-mobile[data-lampa-theme] .pt-torrent-inline-banner .torrent-f
 }
 body.lampa_view.pt-mobile[data-lampa-theme] .pt-torrent-inline-banner .torrent-filter .simple-button {margin:0}
 body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-view .torrent-filter {
- display:flex;flex-wrap:wrap;gap:.35em;white-space:normal;
+ display:flex;flex-wrap:nowrap;gap:.35em;white-space:normal;
 }
-body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-view .torrent-filter>:is(.filter--sort,.filter--filter) {min-width:0}
+body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-view .torrent-filter>:is(.filter--sort,.filter--filter) {min-width:0;flex:1 1 auto;padding-inline:.35em}
 body.lampa_view.pt-mobile[data-lampa-theme] .minimal-torrent-view.pt-torrent-inline-banner .minimal-torrent-banner {
  width:var(--pt-mobile-watch-width);max-width:100%;aspect-ratio:var(--pt-mobile-watch-ratio);
  height:auto;max-height:none;min-height:0;margin:0 auto .65em;flex:none;
@@ -516,3 +516,92 @@ body.lampa_view[data-lampa-theme] .search-box.pt-watch-input .simple-keyboard--w
 body.lampa_view[data-lampa-theme] .search-box.pt-watch-input .simple-keyboard--with-mic .simple-keyboard-input {width:100%;min-width:0}
 body.lampa_view[data-lampa-theme] .search-box.pt-watch-input .simple-keyboard--with-mic .simple-keyboard-buttons {grid-column:2}
 body.lampa_view.pt-mobile[data-lampa-theme] .pt-watch-input .simple-keyboard-buttons>* {min-height:44px}
+
+/* Keep the film corner in normal flow. Native .card__vote is absolute. */
+body.lampa_view[data-lampa-theme] .pt-watch-banner-top>.pt-watch-film-quality {
+ position:static!important;inset:auto!important;margin:0!important;transform:none!important;
+ width:auto;max-width:100%;padding:.28em .48em;box-sizing:border-box;line-height:1.15;
+}
+body.lampa_view[data-lampa-theme] .pt-movie-watch .pt-watch-banner-top {
+ max-width:calc(100% - 2.4em);font-size:clamp(11px,1.1vw,.94em);
+}
+body.lampa_view[data-lampa-theme] .pt-movie-watch .pt-watch-banner-top>.nova-hero__meta {
+ overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis;
+}
+body.lampa_view[data-lampa-theme] .pt-movie-watch .pt-watch-hero:not(.nova-hero--compact) {min-height:clamp(195px,14em,260px)}
+body.lampa_view.pt-mobile[data-lampa-theme] .nova-plus-root.pt-movie-watch .pt-watch-hero:not(.nova-hero--compact) .pt-movie-watch__block--play {top:48%}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root .pt-series-watch-hero {
+ border:none!important;border-radius:0!important;clip-path:none!important;-webkit-clip-path:none!important;
+ background:none!important;box-shadow:none!important;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root.pt-series-watch .pt-series-watch-hero :is(.nova-hero__bg,.nova-hero__shade) {
+ border-radius:0!important;
+ mask-image:linear-gradient(to bottom,transparent,#000 15%,#000 66%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)!important;
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 15%,#000 66%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)!important;
+ -webkit-mask-composite:source-in!important;mask-composite:intersect!important;
+}
+body.lampa_view[data-lampa-theme] .pt-series-watch .pt-series-watch-hero :is(.nova-hero__actions,.nova-hero__voice) {display:none!important}
+body.lampa_view[data-lampa-theme] .pt-series-watch .pt-series-watch-hero.nova-hero--compact {display:none!important}
+body.lampa_view[data-lampa-theme] .pt-series-watch .pt-season-controls {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.55em .75em;box-sizing:border-box;
+ width:100%;padding:.9em 1em;margin:.4em auto .85em;border-radius:1em;border:1px solid var(--pt-watch-edge);
+ color:var(--pt-watch-ink);background:var(--pt-watch-control);box-shadow:var(--pt-watch-shadow);
+ backdrop-filter:var(--pt-watch-filter)!important;-webkit-backdrop-filter:var(--pt-watch-filter)!important;
+}
+body.lampa_view[data-lampa-theme] .pt-season-controls .pt-season-heading {
+ display:flex;flex-wrap:wrap;gap:.4em;align-items:center;font-weight:600;overflow-wrap:anywhere;
+}
+body.lampa_view[data-lampa-theme] .pt-season-controls :is(.pt-watch-season,.nova-hero__season-name,.pt-watch-season-readout,.pt-watch-season-readout>span,.pt-series-play-status) {
+ position:static!important;inset:auto!important;transform:none!important;margin:0!important;padding:0!important;
+ border:0!important;background:none!important;box-shadow:none!important;color:inherit!important;font-size:inherit;line-height:1.35;
+}
+body.lampa_view[data-lampa-theme] .pt-season-controls .pt-watch-season-readout {justify-self:end;font-size:.88em;font-variant-numeric:tabular-nums}
+body.lampa_view[data-lampa-theme] .pt-season-controls .nova-hero__progress {
+ grid-column:1/-1;position:static!important;inset:auto!important;width:100%!important;height:5px!important;
+ margin:0!important;overflow:hidden;border-radius:4px;background:var(--pt-high,#ffffff24);
+}
+body.lampa_view[data-lampa-theme] .pt-season-controls .time-line {height:100%;margin:0}
+body.lampa_view[data-lampa-theme] .pt-season-controls .time-line>div {height:100%;background:var(--pt-accent);border-radius:4px}
+body.lampa_view[data-lampa-theme] .pt-season-controls .pt-movie-watch__block--play {
+ grid-column:1/-1;position:static!important;inset:auto!important;transform:none!important;justify-self:center;max-width:100%;margin:.3em auto 0;
+}
+body.lampa_view[data-lampa-theme] .pt-season-controls .pt-movie-watch__action {display:grid;justify-items:center;gap:.35em}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root .pt-season-controls .pt-series-resume {
+ display:flex!important;align-items:center;justify-content:center;gap:.65em;border-radius:1em!important;
+ padding:.56em 1.15em!important;line-height:1.25;color:var(--pt-watch-ink)!important;background:var(--pt-high,#ffffff20)!important;
+ box-shadow:inset 0 0 0 1px var(--pt-line)!important;white-space:normal;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root .pt-season-controls .pt-series-resume>svg {width:1.65em!important;height:1.65em!important;flex:none}
+body.lampa_view[data-lampa-theme] .pt-resume-copy {display:grid;gap:.16em;text-align:start}
+body.lampa_view[data-lampa-theme] .pt-resume-copy small {font-size:.77em;opacity:.85}
+body.lampa_view[data-lampa-theme] .pt-season-controls .pt-series-play-status {font-size:.8em}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .pt-season-controls .pt-series-resume:is(.focus,:focus-visible,:hover) {outline:2px solid var(--pt-watch-focus)!important;outline-offset:1px!important}
+@media(max-width:420px){body.lampa_view[data-lampa-theme] .pt-series-watch .pt-season-controls {font-size:clamp(12px,3.8vw,15px);padding:.75em}}
+
+/* Keep the artwork below Play and between the runtime and rating. */
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root.pt-movie-watch .pt-watch-hero:not(.nova-hero--compact) .nova-hero__body {
+ position:absolute!important;inset:0!important;display:flex;flex-direction:column;justify-content:flex-end;
+ width:100%;height:100%;pointer-events:none;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root.pt-movie-watch .pt-watch-hero:not(.nova-hero--compact) .nova-hero__title {
+ position:absolute!important;inset:calc(50% + clamp(27px,3vw + 4px,36px)) 0 auto!important;
+ box-sizing:border-box;max-width:calc(100% - 116px)!important;width:74%;height:min(20%,calc(50% - 79px));min-height:0!important;padding:0!important;margin:0 auto;
+ display:grid;place-items:center;grid-template:100% / 100%;overflow:hidden!important;line-height:1.15;text-align:center;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root.pt-movie-watch .pt-watch-hero .nova-hero__title--logo>img {
+ width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;max-height:100%!important;max-width:100%!important;object-fit:contain;object-position:center;margin:0!important;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] .nova-plus-root.pt-movie-watch .pt-watch-hero .nova-hero__title:not(.nova-hero__title--logo) {
+ font-size:clamp(12px,3vw,32px);text-overflow:ellipsis;white-space:nowrap;display:block;align-content:center;
+}
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] .nova-plus-root.pt-movie-watch .pt-watch-hero:not(.nova-hero--compact) .nova-hero__title {
+ top:calc(48% + 27px)!important;height:min(20%,max(14px,calc(52% - 64px)));
+}
+body.lampa_view[data-lampa-theme] .pt-series-watch-hero .nova-hero__title {text-align:center;margin-inline:auto}
+body.lampa_view[data-lampa-theme] .pt-movie-watch .pt-watch-hero .pt-series-play-label {display:none!important}
+body.lampa_view[data-lampa-theme] .pt-movie-watch .pt-watch-hero .pt-movie-watch__readout {
+ inset:clamp(.45em,2vw,1.15em) auto auto clamp(.45em,2vw,1.15em);
+}
+body.lampa_view[data-lampa-theme] .pt-movie-watch .pt-watch-hero .pt-watch-banner-top {max-width:calc(100% - 6rem)}
+body.lampa_view.pt-mobile[data-lampa-theme] .pt-movie-watch .pt-watch-hero .pt-watch-duration {font-size:clamp(10px,2.9vw,.75rem);margin-bottom:4px}
+body.lampa_view.pt-tv[data-lampa-theme] .pt-season-controls {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

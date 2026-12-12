@@ -941,3 +941,44 @@ body.lampa_view[data-lampa-theme]:is(.search--open,.keyboard-input--visible) :is
 @media(prefers-reduced-motion:reduce){
  body.lampa_view[data-lampa-theme] :is(.noty,.pt-voice-status) {transition:none!important;animation:none!important}
 }
+
+/* The header has its own navigation geometry. */
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.minimal-back--overlay,.minimal-catalogue-filter-sheet .minimal-catalogue-filter-close,.minimal-frame-close) {
+ display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:40px!important;min-height:40px!important;
+ width:40px!important;height:40px!important;flex:0 0 40px!important;padding:0!important;margin:0!important;
+ border-radius:50%!important;border:1px solid var(--pt-line)!important;background:transparent!important;
+ color:var(--pt-text)!important;box-shadow:none!important;
+}
+body.lampa_view[data-lampa-theme] :is(.minimal-back-heading,.minimal-catalogue-filter-sheet>header) {gap:10px}
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.minimal-back--overlay,.minimal-catalogue-filter-close,.minimal-frame-close) svg {
+ width:21px!important;height:21px!important;stroke-width:1.7;
+}
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.minimal-frame-control,.minimal-frame-position,.pt-tone-step) {
+ background:transparent!important;box-shadow:none!important;color:#fff;text-shadow:0 1px 3px #000;
+}
+body.lampa_view[data-lampa-theme] :is(.minimal-frame-prev,.minimal-frame-next,.pt-tone-step) {border:none!important}
+body.lampa_view[data-lampa-theme] .minimal-frame-control svg {filter:drop-shadow(0 1px 2px #000)}
+body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.minimal-back--overlay,.minimal-catalogue-filter-close,.minimal-frame-control,.pt-tone-step):is(.focus,:hover,:focus-visible) {
+ outline:2px solid var(--pt-focus-color,var(--pt-accent))!important;outline-offset:-2px!important;color:var(--pt-text)!important;
+}
+body.lampa_view[data-lampa-theme] .pt-glass-tone-editor {grid-template-columns:44px minmax(0,18em) 44px;justify-content:center;padding:1em .45em}
+body.lampa_view[data-lampa-theme] .pt-tone-step {display:grid;place-items:center;width:44px;height:44px;cursor:pointer;padding:0;border-radius:50%}
+body.lampa_view .pt-tone-step svg {width:22px;height:22px}
+body.lampa_view .pt-tone-step:last-child svg {transform:rotate(180deg)}
+body.lampa_view[data-lampa-theme] .pt-glass-tone-slider {width:100%;min-width:0}
+body.lampa_view[data-lampa-theme] :is(.pt-head-catalogue,.menu__item:has(.pt-menu-notices),.minimal-catalogue-filter-trigger) {position:relative;overflow:visible}
+html body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.pt-head-catalogue .pt-head-catalogue-count,.menu__item .pt-menu-notices,.minimal-catalogue-filter-count,.card .pt-release-count):not(:empty):not([hidden]) {
+ position:absolute!important;inset:auto!important;inset-inline-end:-.35em!important;inset-block-start:-.35em!important;z-index:6;
+ display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-width:1.65em;width:auto;height:1.65em;aspect-ratio:auto;
+ padding:0 .4em!important;margin:0!important;background:#fff!important;color:#000!important;border:none!important;border-radius:999px!important;
+ font-size:clamp(11px,.7rem,15px)!important;font-weight:650;font-variant-numeric:tabular-nums;line-height:1;pointer-events:none;
+ box-shadow:0 1px 4px #0004!important;text-shadow:none!important;
+}
+body.lampa_view[data-lampa-theme] .card:has(>.pt-release-count) {position:relative;overflow:visible}
+
+
+body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] :is(.minimal-back--overlay,.minimal-catalogue-filter-sheet .minimal-catalogue-filter-close,.minimal-frame-close) {
+ width:44px!important;height:44px!important;flex-basis:44px!important;min-height:44px!important;min-width:44px!important;
+}
+body.lampa_view[data-lampa-theme] :is(.minimal-back--overlay,.minimal-catalogue-filter-close,.minimal-frame-close)[hidden] {display:none!important}
+html body.lampa_view.pt-anime-home[data-lampa-theme][data-lampa-theme][data-lampa-theme] .minimal-anime-tabs .minimal-anime-tab[aria-selected]:not(.focus,.hover,:hover,:focus-visible) {outline:none!important}

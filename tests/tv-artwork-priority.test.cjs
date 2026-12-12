@@ -36,7 +36,7 @@ test('TV displays a quick preview, defers its selected original while moving, an
   const root=$('<main><div class="items-line"></div></main>').appendTo(w.document.body),activity={render:()=>root};
   const cards=[1,2,3].map(id=>({id,title:'Film '+id,overview:'Summary',backdrop_path:'/banner'+id+'.jpg',source:'tmdb'}));
   L.Listener.send('line',{type:'append',params:{object:{component:'main',activity}},data:{results:cards}});await wait(30);
-  assert.equal(images.length,1);assert.match(images[0].url,/\/w1280\/banner1/);assert.equal(requests.length,0);
+  assert.equal(images.length,1);assert.match(images[0].url,/\/w1280\/banner1/);assert.equal(requests.length,1);assert.match(requests[0].url,/movie\/1\?/);
   await wait(1250);assert.equal(images.length,1,'A stalled selected preview never starts neighbour downloads');
   w.document.body.classList.add('pt-tv-busy');images[0].onload();await wait(20);
   assert.match(root.find('.pt-hero__image').attr('src'),/\/w1280\/banner1/);assert.equal(requests.length,1);

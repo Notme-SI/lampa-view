@@ -11,7 +11,7 @@ test('merged Apothecary episodes use broadcast numbers for releases and history,
  const original=JSON.stringify(card),partial={season:1,episode:48,hash:'native-48',time:700,duration:1400,percent:50};
  const summary=watchSummary({},card,{lastWatched:()=>partial},{last:{season:2,episode:24,watched_at:'2026-11-29'}});
  assert.match(summary.number,/24.*2/);
- assert.equal(summary.time,'11:40');
+ assert.equal(summary.time,'11:40 / 23:20');
  assert.deepEqual(partial,{season:1,episode:48,hash:'native-48',time:700,duration:1400,percent:50});
  const next=nextDetailEpisode(card,null,new Date(2026,10,29));
  assert.deepEqual([next.season,next.episode,next.iso],[3,10,'2026-12-04']);
@@ -112,7 +112,7 @@ test('native online selects the requested release from a confirmed merged list a
   const {card,model,books}=merged(),groups=releaseGroups(card,[1,2,3,4],model,books),movie={...card,name:'Anime',minimal_anime_release:{mal:51009}};L.Api.sources.tmdb.get=(route,p,ok)=>ok(movie);w.LampaView.animeBase.groups=(value,files,done)=>done(groups);
   const root=$('<div class="explorer"><div class="explorer__files"><div class="explorer__files-head"></div><div class="explorer__files-body"><div class="scroll"><div class="scroll__body"></div></div></div></div>').appendTo(w.document.body),filter=new L.Filter({search:false,sort:true,filter:true});root.find('.explorer__files-head').append(filter.render());filter.set('sort',[{title:'Kodik',source:'kodik',selected:true}]);filter.set('filter',[{stype:'season',title:'Сезон',items:[{title:'Сезон 1',selected:true}]}]);let played=0;
   for(let i=1;i<=4;i++)$('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__title">Серия '+i+'</div><div class="online-prestige__episode-number">'+i+'</div><div class="time-line" data-hash="original-'+i+'"><div style="width:0%"></div></div></div>').on('hover:enter',()=>played=i).appendTo(root.find('.scroll__body'));
-  L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component:{}}});L.Listener.send('activity',{type:'start'});await new Promise(r=>setTimeout(r,500));assert.equal(root.find('.nova-hero__season-label').text(),'Сезон 2');assert.equal(root.find('.nova-hero__season-name').text(),'');assert.equal(root.find('.nova-card').length,2);assert.equal(root.find('.nova-card__overview').first().text(),'');root.find('.nova-card').last().trigger('hover:enter');assert.equal(played,4);assert.ok(root.find('[data-hash="original-4"]').length);assert.deepEqual(n.errors,[]);
+  L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component:{}}});L.Listener.send('activity',{type:'start'});await new Promise(r=>setTimeout(r,500));assert.equal(root.find('.nova-hero__season-label').text(),'Сезон 2');assert.equal(root.find('.nova-hero__season-name').text(),'Second');assert.equal(root.find('.nova-card').length,2);assert.equal(root.find('.nova-card__overview').first().text(),'');root.find('.nova-card').last().trigger('hover:enter');assert.equal(played,4);assert.ok(root.find('[data-hash="original-4"]').length);assert.deepEqual(n.errors,[]);
  }finally{n.close();}
 });
 

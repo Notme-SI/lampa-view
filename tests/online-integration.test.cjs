@@ -186,10 +186,10 @@ test('specials stay playable while season zero metadata and other season counts 
   const movie={id:1429,name:'Атака титанов',source:'tmdb',minimal_anime:true,number_of_seasons:4,seasons:[{season_number:0,episode_count:7},{season_number:1,episode_count:25}]};
   L.Lang.add({nova_plus_ep_many:{ru:'~{count} серий'}});
   const requests=[];const completions={};
-  L.Api.sources.tmdb.get=(url,p,ok)=>{requests.push(url);const number=Number(url.match(/season\/(\d+)/)[1]);completions[number]=()=>ok({season_number:number,episodes:Array.from({length:number===0?7:12},(_,i)=>({episode_number:i+1,season_number:number,name:'Спецвыпуск '+(i+1),overview:'Отдельная история '+(i+1)}))});};
+  L.Api.sources.tmdb.get=(url,p,ok)=>{requests.push(url);if(!url.includes('/season/'))return ok({id:1429,logos:[],origin_country:['JP']});const number=Number(url.match(/season\/(\d+)/)[1]);completions[number]=()=>ok({season_number:number,episodes:Array.from({length:number===0?7:12},(_,i)=>({episode_number:i+1,season_number:number,name:'Спецвыпуск '+(i+1),overview:'Отдельная история '+(i+1)}))});};
   L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component:{}}});
   L.Listener.send('activity',{type:'start'});
-  await wait(180);
+  for(let i=0;i<50 && root.find('.nova-card').length!==7;i++)await wait(20);
   assert.equal(root.find('.nova-card').length,7,'Show available files before metadata');
   assert.equal(root.find('.nova-loading').length,0);
   const first=root.find('.nova-card')[0];

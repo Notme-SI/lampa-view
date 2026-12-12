@@ -23,7 +23,7 @@ function compactHistory(L,enabled,selectedCard){
    const progress=watchSummary(L,card,window.LampaView?.online,card.watch_history);
    if(progress.complete==='movie')value=progress.label;
    else if(progress.resume){
-    const position=progress.time && progress.duration>0?t('{0} из {1}',[progress.time,watchClock(progress.duration)]):progress.time;
+    const position=progress.time && progress.duration>0?t('{0} из {1}',[progress.time.split(' / ')[0],watchClock(progress.duration)]):progress.time;
     value=[progress.percent>0?Math.round(progress.percent)+'%':'',position].filter(Boolean).join(' · ');
    }
   }

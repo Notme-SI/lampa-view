@@ -1,3 +1,4 @@
+import episodeAlerts from './episode-alerts.js';
 import {readCache,writeCache} from './transient-cache.js';
 import flag from './storage-flag.js';
 import {activeCard} from './card-activity.js';
@@ -259,9 +260,10 @@ function watchFooter(L,node,data,series){
  summary.ptWatchRow=row;
  node.querySelector('.card__view')?.appendChild(summary);
 }
-// Metadata is requested only for a focused series, with bounded shared cache.
+// Focused and history series share metadata and bounded request slots.
 // Native timetable data and native watch history remain authoritative.
-export default function seriesStatus(L,schedule){
+export default function seriesStatus(L,schedule,inHistory=()=>false){
+ const alerts=episodeAlerts(L);
  const cards=new WeakMap(),cache=new Map(),pending=new Map(),queue=[];let running=0,saveTimer;
  const storage='minimal_series_release_v5',lifetime=900000;
  const saved=L.Storage && L.Storage.get?readCache(L,storage,[]):[];
@@ -280,11 +282,25 @@ export default function seriesStatus(L,schedule){
   // Saved coordinates are useful immediately. A finished episode is not proof
   // of a finished season; only verified season metadata may upgrade its label.
   watchFooter(L,node,historyData,series);
-  if(!series || !focused)return;
+  const history=series && inHistory(node);
+  const badge=node.querySelector(':scope > .pt-release-count');
+  if(!history)badge?.remove();
+  if(!series || !focused && !history)return;
   const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(data) || []:[];
   const available=facts || releaseStatus(data,table);
+  if(history){
+   const count=alerts(historyData,available,window.LampaView?.online);
+   if(count){
+    const indicator=badge || document.createElement('span');
+    if(!badge){indicator.className='pt-release-count';node.appendChild(indicator);}
+    if(indicator.textContent!==String(count)){
+     indicator.textContent=String(count);
+     indicator.setAttribute('aria-label',lampaViewText('Новые серии: {0}',[count]));
+    }
+   }else badge?.remove();
+  }
   let box=view.querySelector('.pt-series-status');
-  if(available && flag(L,'card_episodes',true)){
+  if(focused && available && flag(L,'card_episodes',true)){
    if(!box){box=document.createElement('div');box.className='pt-series-status';view.appendChild(box);}
    const group=namedSeason(historyData,available.season),published=group?Number((group.match(/\d+/)||[])[0]):0;
    const text=releaseCaption(available,published || available.season);
@@ -292,14 +308,14 @@ export default function seriesStatus(L,schedule){
    if(box.title!==text)box.title=text;
   }else if(box)box.remove();
   // Release metadata stays independent of the native watch timeline below the cover.
-  if(!fresh && !pending.has(key) && fetchable && queue.length<8){const task={key,data,nodes:new Set([node])};pending.set(key,task);queue.push(task);pump();}
+  if(!fresh && !pending.has(key) && fetchable && queue.length<(history?48:8)){const task={key,data,nodes:new Set([node])};pending.set(key,task);if(focused)queue.unshift(task);else queue.push(task);pump();}
   else if(pending.has(key))pending.get(key).nodes.add(node);
  }
  function pump(){
   while(running<(document.body.classList.contains('pt-tv')?1:2) && queue.length){const task=queue.shift();
    if(![...task.nodes].some(activeCard)){pending.delete(task.key);continue;}
    running++;let done=false;
-   const finish=(json,display)=>{if(done)return;done=true;running--;pending.delete(task.key);const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(task.data) || []:[];cache.set(task.key,{at:Date.now(),details:json && Number(json.id)===Number(task.data.id)?detailsOnly(json):null,value:display || releaseStatus(json && Number(json.id)===Number(task.data.id)?{...task.data,...json}:task.data,table)});if(cache.size>80)cache.delete(cache.keys().next().value);save();for(const node of task.nodes)if(activeCard(node) && node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch'))schedule(node);pump();};
+   const finish=(json,display)=>{if(done)return;done=true;running--;pending.delete(task.key);const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(task.data) || []:[];cache.set(task.key,{at:Date.now(),details:json && Number(json.id)===Number(task.data.id)?detailsOnly(json):null,value:display || releaseStatus(json && Number(json.id)===Number(task.data.id)?{...task.data,...json}:task.data,table)});if(cache.size>80)cache.delete(cache.keys().next().value);save();for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);pump();};
    if(task.data.source==='minimal_shiki'){requestShikiRelease(L,task.data,(json,status)=>finish(json && {...json,source:'minimal_shiki'},status));continue;}
    tmdbGet(L,'tv/'+task.data.id,{},json=>{
     const card={...task.data,...json};
@@ -312,16 +328,38 @@ export default function seriesStatus(L,schedule){
  // Reconcile existing captions after sync/removal without fetching metadata
  // for every card. A newly changed native favorite also gets its first caption.
  if(L.Listener && L.Listener.follow){
+  let scheduled=false,all=false;
+  const changed=new Set();
   const refreshWatchCards=event=>{
-   const nodes=new Set([...document.querySelectorAll('.card.focus,.card.hover,.card.pt-card-pointer,.card.pt-card-touch'),...Array.from(document.querySelectorAll('.card__view>.pt-card-watch__meter'),meter=>meter.closest('.card'))]);
-   for(const slot of document.querySelectorAll('.pt-card-watch')){const node=slot.closest('.card'),data=cards.get(node);if(slot.classList.contains('pt-card-watch--has-progress') || event.card && data && String(data.id)===String(event.card.id))nodes.add(node);}
-   for(const node of nodes)if(cards.has(node) && activeCard(node))schedule(node);
+   if(event.card?.id)changed.add(String(event.card.id));else all=true;
+   if(scheduled)return;
+   scheduled=true;
+   (typeof requestAnimationFrame==='function'?requestAnimationFrame:fn=>fn())(()=>{
+    scheduled=false;
+    const current=L.Activity?.active?.()?.movie;
+    if(current?.id && (current.name || current.media_type==='tv') && (all || changed.has(String(current.id)))){
+     const snapshot=cache.get(cacheKey(current));
+     const known=snapshot?.details && Date.now()-snapshot.at<lifetime?snapshot.details:null;
+     const card=known?{...current,...known}:current;
+     const aired=releaseStatus(card,L.TimeTable?.get?.(card) || []);
+     if(aired)alerts(card,aired,window.LampaView?.online);
+    }
+    const nodes=new Set();
+    for(const element of document.querySelectorAll('.card.focus,.card.hover,.card.pt-card-pointer,.card.pt-card-touch,.card__view>.pt-card-watch__meter,.pt-card-watch')){
+     const node=element.closest('.card'),data=cards.get(node);
+     if(!data || !activeCard(node))continue;
+     if(!element.classList.contains('pt-card-watch') || element.classList.contains('pt-card-watch--has-progress') ||
+        changed.has(String(data.id)) || all && inHistory(node))nodes.add(node);
+    }
+    changed.clear();all=false;
+    for(const node of nodes)schedule(node);
+   });
   };
   L.Listener.follow('state:changed',event=>{
    if(event.target==='timeline' || event.target==='favorite')refreshWatchCards(event);
   });
   L.Listener.follow('activity',event=>{
-   if(event.type==='start')requestAnimationFrame(()=>refreshWatchCards(event));
+   if(event.type==='start')refreshWatchCards(event);
   });
  }
  return {track(node,data){

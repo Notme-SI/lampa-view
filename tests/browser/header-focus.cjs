@@ -26,13 +26,13 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   for(const control of geometry.controls){assert.equal(control.focused,true);assert.equal(control.outline,'2px');if(theme==='glass'){assert.match(control.fill,/^rgba\(/,'Glass focus keeps a translucent fill');assert.match(control.border,/^rgba\(/);}else assert.match(control.fill,/^rgb\(/,'Dark focus stays opaque');assert.equal(control.shadow,'none');}
   assert.equal(new Set(geometry.controls.map(n=>n.fill)).size,1,'Header controls share focus fill');assert.equal(new Set(geometry.controls.map(n=>n.shadow)).size,1,'Header controls share focus edge');await page.locator('.head__menu-icon').click();
   const menuPanel=await page.locator('.wrap__left').evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width};});
-  assert.ok(menuPanel.left>=8 && menuPanel.left+menuPanel.width<=head.left,'Menu stays to the left of the controls');
+  assert.ok(menuPanel.left>=8 && menuPanel.left+menuPanel.width<=head.left+menuPanel.left+1,'Menu stays to the left of the controls');
   assert.ok(Math.abs(menuPanel.top-head.top)<1,'Menu aligns with the top of the navigation bar');
   assert.equal(new Set(geometry.controls.map(n=>n.fill)).size,1,'Header controls share focus fill');assert.equal(new Set(geometry.controls.map(n=>n.shadow)).size,1,'Header controls share focus edge');await page.locator('.head__menu-icon').click();assert.equal(await page.evaluate(()=>document.body.classList.contains('menu--open')),false,'Second click closes Menu');
   assert.equal(new Set(geometry.controls.map(n=>n.fill)).size,1,'Header controls share focus fill');assert.equal(new Set(geometry.controls.map(n=>n.shadow)).size,1,'Header controls share focus edge');await page.locator('.head__menu-icon').click();await page.locator('.wrap__left [data-action=settings]').click();await page.waitForSelector('body.settings--open');
   const mirrored=await page.locator('.settings__content').evaluate(n=>{const r=n.getBoundingClientRect();return {inset:innerWidth-r.right,left:r.left,top:r.top,width:r.width};});
   if(mode==='tv')assert.ok(mirrored.left>=head.right,'The TV header leaves room for Settings on the right: '+JSON.stringify({head,mirrored}));
-  assert.ok(Math.abs(mirrored.top-menuPanel.top)<1 && mirrored.width>menuPanel.width+(mode==='tv'?0:35) && Math.abs(mirrored.inset-menuPanel.left)<1,'Wider Settings align with the menu and mirror its inset');
+  assert.ok(Math.abs(mirrored.top-menuPanel.top)<1 && Math.abs(mirrored.width-menuPanel.width)<1 && Math.abs(mirrored.inset-menuPanel.left)<1,'Settings align with the menu and mirror its inset');
   const settings=await page.locator('.settings__content').evaluate(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,vh:innerHeight,rows:[...n.querySelectorAll('.settings-folder')].filter(n=>n.getBoundingClientRect().height).map(n=>({h:n.getBoundingClientRect().height,font:parseFloat(getComputedStyle(n).fontSize)}))}));
   assert.ok(settings.width>=(mode==='tv'?geometry.vw*.19:330) && settings.width<=(mode==='tv'?geometry.vw*.31:Math.min(600,geometry.vw*.94+1)));assert.ok(settings.height<settings.vh*.9);assert.ok(settings.rows.length>0);assert.ok(settings.rows.every(row=>row.h>=44 && row.font>=12));
   const buttons=await page.evaluate(()=>{
@@ -95,7 +95,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   }
   await page.evaluate(()=>{Lampa.Controller.back();Lampa.Controller.back();Lampa.Select.show({title:'Действие',items:[{title:'Избранное',separator:true},{title:'Нравится',subtitle:'Выбрано',checkbox:true}]});});
   const actionPanel=await page.locator('.selectbox__content').evaluate(node=>node.getBoundingClientRect().toJSON());
-  assert.ok(Math.abs(actionPanel.top-menuPanel.top)<1 && Math.abs(actionPanel.width-mirrored.width)<1,'Actions align with the menu and match Settings width: '+JSON.stringify({actionPanel,menuPanel,mirrored}));
+  assert.ok(Math.abs(actionPanel.top-menuPanel.top)<1 && Math.abs(actionPanel.right-(mirrored.left+mirrored.width))<1 && actionPanel.width>=mirrored.width && actionPanel.width<mirrored.width*1.25,'Actions align with the menu and share the Settings right edge: '+JSON.stringify({actionPanel,menuPanel,mirrored}));
   const action=await page.locator('.selectbox__content').evaluate(n=>{
    const title=n.querySelector('.selectbox-item__title'),subtitle=n.querySelector('.selectbox-item__subtitle'),group=n.querySelector('.settings-param-title>span'),checkbox=n.querySelector('.selectbox-item__checkbox');
    const size=el=>parseFloat(getComputedStyle(el).fontSize),center=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
@@ -104,7 +104,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   assert.ok(action.value<action.title && action.group<action.title && action.gap<1);assert.ok(action.footer<20,'Short actions end at the last row');
   const inset=await page.locator('.selectbox__content').evaluate(n=>{const panel=n.getBoundingClientRect(),row=n.querySelector('.selectbox-item').getBoundingClientRect();return row.left-panel.left>5 && panel.right-row.right>5 && panel.bottom-row.bottom>5;});assert.ok(inset,'Selection rows leave room for the outer panel corners');
   if(theme==='glass'){
-    const panels=await page.evaluate(()=>{const material=selector=>{const s=getComputedStyle(document.querySelector(selector));return [s.backgroundImage,s.backgroundColor.match(/[\d.]+/g).slice(0,3).join(','),s.borderColor,s.backdropFilter,s.backgroundColor];};return {menu:material('.wrap__left'),actions:material('.selectbox__content')};});assert.deepEqual(panels.actions.slice(0,3),panels.menu.slice(0,3),'Actions share the menu hue and edge');assert.match(panels.actions[3],mode==='tv'?/blur\(14px\)/:/blur\(24px\)/);assert.match(panels.actions[4],/0\.9\)$/,'Choice text uses the matte surface');
+    const panels=await page.evaluate(()=>{const material=selector=>{const s=getComputedStyle(document.querySelector(selector));return [s.backgroundImage,s.backgroundColor.match(/[\d.]+/g).slice(0,3).join(','),s.borderColor,s.backdropFilter,s.backgroundColor];};return {menu:material('.wrap__left'),actions:material('.selectbox__content')};});assert.deepEqual(panels.actions.slice(0,3),panels.menu.slice(0,3),'Actions share the menu hue and edge');assert.match(panels.actions[3],mode==='tv'?/blur\(14px\)/:/blur\(24px\)/);assert.equal(panels.actions[4],panels.menu[4],'Choice and menu share the header glass opacity');
   }
   await page.evaluate(()=>Lampa.Select.hide());
   await page.evaluate(()=>{

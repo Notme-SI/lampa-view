@@ -6,7 +6,7 @@ export function playerActions(L,items=[]){
  return items.filter(row=>{
   if(row.noenter || row.separator)return false;
   const title=String(row.title || '').trim();
-  return row.player || row.copylink || row.link===true || copy.includes(title) || launch && (title===launch || title.startsWith(launch+' - '));
+  return row.mpvplus_action || row.player || row.copylink || row.link===true || copy.includes(title) || launch && (title===launch || title.startsWith(launch+' - '));
  });
 }
 

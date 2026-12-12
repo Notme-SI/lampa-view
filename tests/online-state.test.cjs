@@ -287,8 +287,8 @@ test('online redraw inserts a complete card batch at once and retains the origin
  w.jQuery('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__title">Серия 4</div><div class="online-prestige__episode-number">4</div></div>').on('hover:enter',()=>played++).appendTo(s.body);await until(()=>s.root.find('.nova-card').length===4,'appended provider episode');observer.disconnect();assert.deepEqual(added,[4]);s.root.find('.nova-card').last().trigger('hover:enter');assert.equal(played,1);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
-function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,component={},card={},provider='test'}={}){
- const {w,L}=n,$=w.jQuery,root=$('<div class="explorer"><div class="explorer__files"><div class="explorer__files-head"></div><div class="explorer__files-body"><div class="scroll"><div class="scroll__body"></div></div></div></div></div>').appendTo(w.document.body),body=root.find('.scroll__body'),filter=new L.Filter({search:false,sort:true,filter:true});root.find('.explorer__files-head').append(filter.render());filter.set('sort',[{title:provider==='test'?'Test':provider,source:provider,selected:true},{title:'Other',source:'other',ghost:false}]);filter.set('filter',serial?[{stype:'season',title:'Сезон',items:[{title:'Сезон '+season,selected:true}]},...(voices?[{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]:[])]:[]);
+function screen(n,{id=900,season=1,episodes=[1,2,3],serial=true,voices=true,component={},card={},provider='test',sources}={}){
+ const {w,L}=n,$=w.jQuery,root=$('<div class="explorer"><div class="explorer__files"><div class="explorer__files-head"></div><div class="explorer__files-body"><div class="scroll"><div class="scroll__body"></div></div></div></div></div>').appendTo(w.document.body),body=root.find('.scroll__body'),filter=new L.Filter({search:false,sort:true,filter:true});root.find('.explorer__files-head').append(filter.render());filter.set('sort',sources || [{title:provider==='test'?'Test':provider,source:provider,selected:true},{title:'Other',source:'other',ghost:false}]);filter.set('filter',serial?[{stype:'season',title:'Сезон',items:[{title:'Сезон '+season,selected:true}]},...(voices?[{stype:'voice',title:'Озвучка',items:[{title:'TVShows',selected:true}]}]:[])]:[]);
  const movie={id,title:'Русское название',original_title:'Original',...(serial?{name:'Сериал',original_name:'Original',number_of_seasons:2,seasons:[{season_number:1,episode_count:3},{season_number:2,episode_count:3}]}:{}),source:'tmdb',...card};let played=0;
  for(const num of episodes)$('<div class="online-prestige online-prestige--full selector"><div class="online-prestige__img"><img src="https://image.example.test/frame.jpg"></div><div class="online-prestige__title">Серия '+num+'</div>'+(serial?'<div class="online-prestige__episode-number">'+num+'</div>':'')+'<div class="online-prestige__quality">1080p</div><div class="online-prestige__info"><span>TVShows</span></div><div class="time-line"><div style="width:0%"></div></div></div>').on('hover:enter',()=>played=num).appendTo(body);
  Object.assign(component,{render:()=>root});L.Activity.active=()=>({component:'online_test',movie,activity:{render:()=>root,component}});L.Listener.send('activity',{type:'start'});return {root,body,movie,filter,component,played:()=>played,close(){L.Listener.send('activity',{type:'destroy'});root.remove();}};
@@ -583,7 +583,7 @@ test('an additional episode is playable, resumes after progress, and starts only
   assert.equal(s.played(),0);
   s.close();s=screen(n,{id:449,episodes:[0],provider:'aladin',card:{original_name:'Only extra',original_title:'Only extra'}});
   await until(()=>label().includes('Дополнительный выпуск'),'a source offering only an additional file retains its start button');
-  assert.match(label(),/^Смотреть/);
+  assert.match(label(),/^Продолжить просмотр · Сезон 1 · Дополнительный выпуск/);
   s.root.find('[data-nova-focus=hero]').trigger('hover:enter');
   assert.equal(s.played(),0);
   assert.deepEqual(n.errors,[]);
@@ -627,11 +627,12 @@ test('Online labels exact film and series history without changing the native pl
  try{
   for(const serial of [false,true]){
    s=screen(n,{id:5480+Number(serial),serial,episodes:[1,2],card:{media_type:serial?'tv':'movie'}});
+   if(!serial)s.body.find('.time-line').attr('data-hash',L.Utils.hash('Original'));
    const label=()=>s.root.find('.nova-btn__label').first().text();
-   await until(()=>label().startsWith('Смотреть'),'new title starts with Watch');
+   await until(()=>label().startsWith(serial?'Продолжить просмотр · Сезон 1 · Серия 1':'Смотреть'),'initial playback target');
    L.Favorite.add('look',s.movie);
    L.Favorite.add('history',{...s.movie,id:s.movie.id+100});
-   await wait(160);assert.match(label(),/^Смотреть/);
+   await wait(160);assert.match(label(),serial?/^Продолжить просмотр · Сезон 1 · Серия 1/:/^Смотреть/);
    L.Favorite.add('history',s.movie);
    await until(()=>label().startsWith('Продолжить'),'zero-position history changes the label');
    assert.doesNotMatch(label(),/0:00/);
@@ -716,7 +717,7 @@ test('online context actions mark files and clear current or all timecodes witho
    component.contextMenu({html:origin,element:{mark(){origin.append('<div class="online-prestige__viewed"></div>');},unmark(){origin.find('.online-prestige__viewed').remove();},timeclear(){L.Timeline.update({hash,percent:0,time:0,duration:0});}},onClearAllMark(){allmarks++;s.body.find('.online-prestige__viewed').remove();},onClearAllTime(){alltimes++;}});
   });await wait(120);
   async function action(name,bulk=false){
-   s.root.find('.nova-card').first().trigger('contextmenu');assert.equal(L.Select.opened(),true);
+   s.root.find('.nova-card').first()[0].dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true}));await until(()=>L.Select.opened(),'context menu opens');assert.equal(L.Select.opened(),true);
    const pick=title=>{const button=L.Select.render().find('.selectbox-item').filter(function(){return w.jQuery(this).find('.selectbox-item__title').text().trim()===title;}).first();assert.equal(button.length,1,title+': '+L.Select.render().text());button.trigger('hover:enter');};
    if(bulk)pick('Сезон и сериал');pick(name);if(name.startsWith('Сбросить прогресс'))pick('Да, сбросить');
    await wait(100);assert.equal(L.Controller.enabled().name,'content');
@@ -806,7 +807,7 @@ test('next episode starts at zero when completed episodes are absent from the cu
  const n=await native({built:true}),{L}=n;let s;try{
  for(let episode=1;episode<=4;episode++)L.Timeline.update({hash:L.Utils.hash('1'+episode+'Original'),percent:100,time:1800,duration:1800});
  s=screen(n,{id:991,episodes:[5,6]});s.movie.number_of_seasons=1;s.movie.seasons=[{season_number:1,episode_count:6}];await wait(250);
- assert.equal(s.root.find('.nova-hero__season').length,0);assert.equal(s.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 66.67%');assert.equal(s.root.find('.pt-watch-season-readout').text(),'4/6');assert.match(s.root.find('[data-nova-focus=hero]').attr('aria-label'),/Серия 5/);assert.deepEqual(n.errors,[]);
+ assert.equal(s.root.find('.nova-hero__season').length,0);assert.equal(s.root.find('.nova-hero__season-label').text(),'Сезон 1');assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 66.67%');assert.equal(s.root.find('.pt-watch-season-readout').text(),'Просмотрено 4 из 6');assert.match(s.root.find('[data-nova-focus=hero]').attr('aria-label'),/Серия 5/);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
 
@@ -836,7 +837,7 @@ test('episode cards share canonical descriptions while hero facts and voice labe
   const root=s.root;assert.equal(root.find('.nova-card__title').first().text(),'1. Пан или пропал');assert.equal(root.find('.pt-episode-number').first().text(),'Серия 1');assert.equal(root.find('.nova-card__quality').eq(0).text(),'HD');assert.equal(root.find('.nova-card__quality').eq(1).text(),'SD');assert.equal(root.find('.nova-card').eq(2).find('.nova-card__quality').length,0);
   assert.equal(root.find('.nova-card__descr,.nova-card__voice,.nova-card__tags,[data-nova-focus=hero-next],.nova-hero__season').length,0);assert.doesNotMatch(root.find('.nova-card').text(),/TVShows/);assert.equal(root.find('.nova-card__overview').first().text(),'Краткое описание серии');
    assert.equal(root.find('.nova-card').eq(0).find('.nova-card__clock').text(),'03:44 / 03:44');
-   assert.equal(root.find('.nova-card').eq(1).find('.nova-card__clock').text(),'24:00');
+   assert.equal(root.find('.nova-card').eq(1).find('.nova-card__clock').text(),'24:00 / 24:00');
    const partial=root.find('.nova-card').eq(2);
    assert.equal(partial.find('.nova-card__clock').text(),'23:45 / 40:24');
    assert.equal(partial.find('.pt-watch-percent--seen').text(),'59%');
@@ -903,7 +904,7 @@ test('online host follows native bilingual search HTML to the title without an i
   s=screen(n,{component:comp});Object.assign(s.movie,{name:'Киберпанк: Бегущие по краю',original_name:'Cyberpunk: Edgerunners',first_air_date:'2022-09-13'});await wait(180);
   const rows=[{method:'link',url:'/lite/aniliberty?releases=9307',title:'Киберпанк: Бегущие по краю / Cyberpunk: Edgerunners',year:2022,similar:true},{method:'link',url:'/lite/aniliberty?releases=10364',title:'Киберпанк: Бегущие по краю 2 / Cyberpunk: Edgerunners 2',year:2026,similar:true}],body=rows.map(tag).join('');
   comp.request('/lite/aniliberty?title=Cyberpunk');comp.parse(body);assert.equal(requests.at(-1),rows[0].url);assert.equal(parsed.length,1);assert.equal(parsed[0].includes('similar'),false,'Native season page retains the picker URLs');assert.deepEqual(Array.from(w.jQuery('<div>').html(parsed[0]).find('.videos__item'),node=>node.textContent),['Сезон 1','Сезон 2']);assert.equal(s.played(),0);
-  comp.parse(body);assert.equal(parsed.length,2,'Repeated target must not recurse');
+  const before=requests.length;comp.parse(body);assert.equal(requests.length,before,'Repeated target must not recurse');assert.equal(parsed.length,2);
   const seasonBody=tag({method:'link',url:'/lite/provider?season=1',title:'Киберпанк: Бегущие по краю / Cyberpunk: Edgerunners',season:1}).replace('videos__item','videos__item videos__season');
   comp.request('/lite/provider/search');comp.parse(seasonBody);assert.equal(requests.at(-1),'/lite/provider?season=1','Native season folders do not require the similar flag');
   comp.request('/lite/provider/search');comp.parse(tag({method:'link',similar:true,title:'Посторонний фильм',url:'/wrong'}));assert.equal(parsed.at(-1),'<div class="videos__line"></div>');assert.notEqual(requests.at(-1),'/wrong');
@@ -972,13 +973,13 @@ test('tile and list progress fill from timeline and watched markers while empty 
   s=screen(n);s.body.find('.online-prestige').slice(0,2).append('<div class="online-prestige__viewed"></div>');await wait(250);
   const widths=()=>Array.from(s.root.find('.nova-card__line .time-line>div'),n=>n.style.width);
   const first=()=>s.root.find('.nova-card').first();
-  assert.deepEqual(widths(),['13%','100%','0%']);assert.equal(s.root.find('.nova-card__line .time-line.hide').length,0);
+  assert.deepEqual(widths(),[4/34*100+'%','100%','0%']);assert.equal(s.root.find('.nova-card__line .time-line.hide').length,0);
   assert.equal(first().find('.nova-card__pct').text(),'12%');
-  assert.equal(s.root.find('.nova-card').eq(1).find('.pt-watch-percent--seen').text(),'');
+  assert.equal(s.root.find('.nova-card').eq(1).find('.pt-watch-percent--seen').text(),'100%');
   L.Timeline.update({hash:L.Utils.hash('11Original'),percent:100,time:34,duration:34});await until(()=>widths()[0]==='100%','completed progress');
   assert.equal(first().find('.nova-card__pct').text(),'100%');
-  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:13,time:4,duration:34});await until(()=>widths()[0]==='13%','restored partial progress');
-  s.root.find('[data-nova-focus=view]').trigger('hover:enter');await wait(150);assert.deepEqual(widths(),['13%','100%','0%']);assert.equal(s.root.find('.nova-card__line--body').length,3);
+  L.Timeline.update({hash:L.Utils.hash('11Original'),percent:13,time:4,duration:34});await until(()=>widths()[0]===4/34*100+'%','restored partial progress');
+  s.root.find('[data-nova-focus=view]').trigger('hover:enter');await wait(150);assert.deepEqual(widths(),[4/34*100+'%','100%','0%']);assert.equal(s.root.find('.nova-card__line--body').length,3);
   L.Timeline.update({hash:L.Utils.hash('11Original'),percent:65,time:1170,duration:1800});await wait(180);assert.deepEqual(widths(),['65%','100%','0%']);
   L.Timeline.update({hash:L.Utils.hash('21Original'),percent:80,time:1440,duration:1800});await wait(150);assert.equal(widths()[0],'65%','Another season never overwrites this episode');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
@@ -1039,9 +1040,9 @@ test('previous-episodes action is inclusive, explicit about its season, preserve
   s=screen(n,{episodes:[4,3,2,1],component:{changeBalanser(){},contextMenu(){}}});await wait(180);let providerMarks=0;
   s.body.find('.online-prestige').each(function(){const origin=w.jQuery(this),num=Number(origin.find('.online-prestige__episode-number').text()),hash=L.Utils.hash('1'+num+'Original');origin.find('.time-line').attr('data-hash',hash);s.component.contextMenu({html:origin,element:{mark(){providerMarks++;L.Timeline.update({hash,percent:100,time:9999,duration:9999});}}});});
   L.Timeline.update({hash:L.Utils.hash('13Original'),percent:35,time:300,duration:900});L.Timeline.update({hash:L.Utils.hash('21Original'),percent:40,time:500,duration:1200});await wait(160);
-  s.root.find('.nova-card').eq(1).trigger('contextmenu');const select=L.Select.render(),option=select.find('.selectbox-item').filter(function(){return w.jQuery(this).find('.selectbox-item__title').text()==='Отметить серии 1–3 просмотренными';});
+  s.root.find('.nova-card').eq(1)[0].dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true}));await until(()=>L.Select.opened(),'context menu opens');L.Select.render().find('.selectbox-item').filter((_,n)=>w.jQuery(n).find('.selectbox-item__title').text()==='Сезон и сериал').trigger('hover:enter');const select=L.Select.render(),option=select.find('.selectbox-item').filter(function(){return w.jQuery(this).find('.selectbox-item__title').text()==='Отметить серии 1–3';});
   assert.equal(option.length,1);assert.match(option.find('.selectbox-item__subtitle').text(),/Только сезон 1/);option.trigger('hover:enter');await wait(180);
-  for(let e=1;e<=3;e++)assert.equal(L.Timeline.view(L.Utils.hash('1'+e+'Original')).percent,100);
+  for(let e=1;e<=3;e++)assert.equal(w.LampaView.online.reader(s.movie)(1,e).percent,100);assert.equal(L.Timeline.view(L.Utils.hash('13Original')).percent,35);
   assert.equal(L.Timeline.view(L.Utils.hash('11Original')).time,0);assert.equal(L.Timeline.view(L.Utils.hash('13Original')).time,300);assert.equal(L.Timeline.view(L.Utils.hash('14Original')).percent,0);assert.equal(L.Timeline.view(L.Utils.hash('21Original')).time,500);
   assert.equal(providerMarks,0);assert.equal(s.played(),0);assert.equal(L.Controller.enabled().name,'content');assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
@@ -1132,8 +1133,9 @@ test('source setting updates the open title, survives reopening and reload, and 
    request(){},parse(){},changeBalanser(source){switches.push(source);},
    startSource(value){view.filter.set('sort',value.map(row=>rows.find(item=>item.source===row.balanser)));}
   };
-  view=screen(n,{id:220542,card:{name:'Монолог фармацевта'},component:comp});
+  view=screen(n,{id:220542,sources:rows,card:{name:'Монолог фармацевта'},component:comp});
   view.filter.set('sort',rows);
+  w.LampaView.onlineSources.rememberVisible(rows);
   view.filter.onSelect=(type,item)=>selected.push(item.source);
   const menu=L.Select.render();
   const open=async(current=view)=>{current.root.find('[data-nova-focus=source]').trigger('hover:enter');await until(()=>L.Select.opened() && menu.find('.nova-source-option').length,'source menu');};
@@ -1168,7 +1170,7 @@ test('source setting updates the open title, survives reopening and reload, and 
   assert.ok(providers().includes('animeon_snack'),'a provider omitted from the native snapshot is restored from this title discovery');
   assert.ok(!providers().includes('mikai'));
   L.Select.hide();view.close();view=null;
-  reopened=screen(n,{id:220542,card:{name:'Монолог фармацевта'}});
+  reopened=screen(n,{id:220542,sources:rows,card:{name:'Монолог фармацевта'}});
   reopened.filter.set('sort',rows);
   await until(()=>reopened.root.find('[data-nova-focus=source]').length,'reopened title');
   await wait(100);
@@ -1177,7 +1179,7 @@ test('source setting updates the open title, survives reopening and reload, and 
   const saved=JSON.parse(w.localStorage.getItem('alc_auto_src_off'));
   assert.deepEqual(saved,['mikai']);
   reloaded=await native({built:true,initialStorage:{alc_auto_src_off:saved}});
-  const afterReload=screen(reloaded,{id:220542,card:{name:'Монолог фармацевта'}});
+  const afterReload=screen(reloaded,{id:220542,sources:rows,card:{name:'Монолог фармацевта'}});
   afterReload.filter.set('sort',rows);
   await until(()=>afterReload.root.find('[data-nova-focus=source]').length,'reloaded title');
   await wait(100);
@@ -1197,7 +1199,7 @@ test('Filmix omits unknown quality and prefers explicit provider quality',async(
   view=screen(n,{id:73223,card:{name:'Чёрный клевер'},component:comp});
   view.filter.set('sort',[{title:'Kodik',source:'kodik',selected:true},{title:'Filmix',source:'filmix',ghost:true},{title:'Filmix',source:'filmix_snack',ghost:true}]);
   await until(()=>view.root.find('[data-nova-focus=source]').length,'source control');
-  view.root.find('[data-nova-focus=source]').trigger('hover:enter');
+  await wait(240);view.root.find('[data-nova-focus=source]').trigger('hover:enter');
   const menu=L.Select.render(),filmix=()=>menu.find('[data-nova-provider^=filmix]');
   assert.equal(filmix().length,1);
   assert.equal(filmix().find('.nova-source-option__quality').length,0);

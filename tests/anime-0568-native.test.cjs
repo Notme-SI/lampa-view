@@ -24,6 +24,6 @@ test('episode zero stays visible but the season caption counts ordinary episodes
  n.w.LampaView.episodeMetadata.groups=(c,f,done)=>done(null);
  const movie={id:94664,name:'Реинкарнация безработного',source:'tmdb',minimal_anime:true,number_of_seasons:2,seasons:[{season_number:2,episode_count:24}]};
  const view=await scene(n,movie,[2],[0,1,2]);assert.equal(view.root.find('.nova-card').length,3);assert.match(view.root.find('.nova-card__title').first().text(),/^(?:Серия 0|Дополнительный выпуск)$/);
- assert.ok(view.root.text().includes('2 эпизода + Серия 0'),view.root.text().slice(0,500));
+ assert.equal(view.root.find('.pt-watch-season-readout').text(),'Просмотрено 0 из 24');assert.equal(view.root.find('.nova-card').slice(1).length,2);
  }finally{n.close();}
 });

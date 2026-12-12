@@ -128,9 +128,8 @@ function galleryButton(className,label,path,action){
 const previousPath='m14 6-6 6 6 6',nextPath='m10 6 6 6-6 6';
 function showFrames(L,line,frames,start){
  const $=window.jQuery,viewer=document.createElement('div'),image=document.createElement('img');
- const tv=document.body.classList.contains('pt-tv');
- const mobile=document.body.classList.contains('pt-mobile'),bare=tv || mobile;
- viewer.className='minimal-frame-viewer'+(bare?' selector':'');if(bare)viewer.tabIndex=0;image.className='minimal-screenshot-preview';image.draggable=false;image.referrerPolicy='no-referrer';
+ const mobile=document.body.classList.contains('pt-mobile');
+ viewer.className='minimal-frame-viewer';image.className='minimal-screenshot-preview';image.draggable=false;image.referrerPolicy='no-referrer';
  const controls=document.createElement('div');controls.className='minimal-frame-controls';
  const counter=document.createElement('span');counter.className='minimal-frame-position';counter.setAttribute('aria-live','polite');
  const cache=new Map();let index=start,touch=null,serial=0,disposed=false,focused,controller,original,modal;
@@ -152,9 +151,9 @@ function showFrames(L,line,frames,start){
  const move=step=>{if(!disposed && frames.length>1){index=wrap(index+step);draw();}};
  const previous=galleryButton('minimal-frame-control minimal-frame-prev selector',t('Предыдущий кадр'),previousPath,()=>{focus(previous);move(-1);});
  const next=galleryButton('minimal-frame-control minimal-frame-next selector',t('Следующий кадр'),nextPath,()=>{focus(next);move(1);});
- const dismiss=galleryButton('minimal-frame-control minimal-frame-close selector',t('Закрыть'),'m6 6 12 12m0-12L6 18',close);
- previous.hidden=next.hidden=bare || frames.length<2;
- if(bare){dismiss.hidden=true;for(const button of [previous,next,dismiss])button.classList.remove('selector');}
+ const dismiss=galleryButton('minimal-frame-control minimal-frame-close selector',t('Назад'),'m14.5 5-7 7 7 7',close);
+ previous.hidden=next.hidden=mobile || frames.length<2;
+ if(previous.hidden)for(const button of [previous,next])button.classList.remove('selector');
  for(const control of [previous,next,dismiss,counter])controls.appendChild(control);
  viewer.appendChild(image);viewer.appendChild(controls);
  function resource(number){
@@ -194,7 +193,7 @@ function showFrames(L,line,frames,start){
  },{passive:false});
  draw();
  document.body.classList.add('pt-frame-open');
- L.Modal.open({title:image.alt,size:'large',html:$(viewer),select:bare?viewer:frames.length>1?next:dismiss,onBack:close});
+ L.Modal.open({title:image.alt,size:'large',html:$(viewer),select:next.hidden?dismiss:next,onBack:close});
  modal=viewer.closest('.modal');modal?.classList.add('minimal-frame-modal');modal?.addEventListener('click',outside);
  L.Modal.listener?.follow?.('close',dispose);
  const active=L.Controller?.enabled?.();
@@ -202,13 +201,13 @@ function showFrames(L,line,frames,start){
   controller=active.controller;original={};
   for(const key of ['left','right','up','down','enter'])original[key]=controller[key];
   $(controls).find('.selector').off('hover:focus').on('hover:focus',event=>{focused=event.currentTarget;});
-  controller.left=()=>{if(frames.length>1){if(!bare)focus(previous);move(-1);}};
-  controller.right=()=>{if(frames.length>1){if(!bare)focus(next);move(1);}};
-  controller.up=()=>{if(!bare)focus(dismiss);};
-  controller.down=()=>{if(!bare)focus(frames.length>1?next:dismiss);};
-  controller.enter=()=>bare || focused===dismiss?close():move(focused===previous?-1:1);
+  controller.left=()=>{if(frames.length>1){if(!mobile)focus(previous);move(-1);}};
+  controller.right=()=>{if(frames.length>1){if(!mobile)focus(next);move(1);}};
+  controller.up=()=>{focus(dismiss);};
+  controller.down=()=>{focus(next.hidden?dismiss:next);};
+  controller.enter=()=>focused===dismiss?close():move(focused===previous?-1:1);
  }
- focused=bare?viewer:frames.length>1?next:dismiss;
+ focused=next.hidden?dismiss:next;
  // DOM focus must leave the thumbnail too: after reopening, its Enter handler
  // otherwise consumes the remote OK before it reaches the modal controller.
  focused.focus?.({preventScroll:true});

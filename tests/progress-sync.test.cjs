@@ -90,7 +90,7 @@ test('range marks batch native reads, retain actual time/profile and ignore know
   const records={'13Original':{percent:40,time:915,duration:2800,profile:7},'23Original':{percent:50,time:100}},saved={file_view_7:records};let reads=0,count;
   const L={Utils:{hash:x=>x},Storage:{get:(k,v)=>saved[k] || v,set:(k,v)=>saved[k]=v},Timeline:{filename:()=> 'file_view_7',view:hash=>records[hash] || {profile:7},update:value=>records[value.hash]=value,read:()=>reads++}},api=load(w,'online-state','RangeState').default(L);
   api.setPreviousWatched({name:'Сериал',original_name:'Original'},1,3,n=>count=n,[{episode:2,soon:true},{episode:3,hash:'provider-3'}]);
-  assert.equal(count,2);assert.equal(reads,1);assert.equal(records['13Original'].time,915);assert.equal(records['13Original'].profile,7);assert.equal(records['11Original'].time,0);assert.equal(records['12Original'],undefined);assert.equal(records['14Original'],undefined);assert.equal(records['23Original'].time,100);assert.equal(records['provider-3'].percent,100);
+  assert.equal(count,2);assert.equal(reads,1);assert.equal(records['13Original'].time,915);assert.equal(records['13Original'].profile,7);assert.equal(records['11Original'].time,0);assert.equal(records['12Original'],undefined);assert.equal(records['14Original'],undefined);assert.equal(records['23Original'].time,100);assert.equal(records['provider-3'],undefined,'Do not fabricate playback for a new alias');assert.equal(api.reader({name:'Сериал',original_name:'Original'})(1,3,'provider-3').percent,100);assert.equal(records['13Original'].percent,40);
  }finally{w.close();}
 });
 

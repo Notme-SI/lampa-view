@@ -55,7 +55,16 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   assert.ok(geometry.hero.left>geometry.root.left+8,'Online content has a real left gutter');
   if(mode==='mobile'){
    assert.ok(geometry.cards[0].width>=geometry.hero.width-2,'Glass has full-width episode frames');assert.ok(geometry.cards[1].top>=geometry.cards[0].bottom,'Episodes form one vertical column');
-   assert.ok(geometry.season.height>=43.5,'The season control is in the toolbar and keeps its touch target');assert.ok(geometry.touch.every(b=>b.height>=43.5),'All controls retain touch targets');
+
+   if(await page.locator('.pt-head-watch-controls').isVisible()){
+    await page.locator('.pt-head-watch-controls').evaluate(n=>jQuery(n).trigger('hover:enter'));
+    const sheet=page.locator('.pt-watch-filter-sheet');await sheet.waitFor();
+    assert.ok((await sheet.locator('[data-pt-watch-command=season]').boundingBox()).height>=43.5);
+    assert.ok(await sheet.locator('button').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=43.5)));
+    await page.evaluate(()=>Lampa.Controller.back());
+   }else{
+    assert.ok(geometry.season.height>=43.5,'The season control is in the toolbar and keeps its touch target '+JSON.stringify(geometry));assert.ok(geometry.touch.every(b=>b.height>=43.5),'All controls retain touch targets');
+   }
   }
   for(const theme of ['minimal','glass']){
    await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
@@ -87,9 +96,9 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
    await page.evaluate(theme=>Lampa.Storage.set('lampa_view_theme',theme),theme);
    const style=await page.locator('#qa-anime-tabs [aria-selected="true"]').evaluate(node=>{
     const button=getComputedStyle(node),mark=getComputedStyle(node,'::after');
-    return {mark:mark.content,height:parseFloat(mark.height),shadow:button.boxShadow,other:getComputedStyle(node.nextElementSibling).boxShadow,outline:button.outlineStyle};
+    return {mark:mark.content,height:parseFloat(mark.height),shadow:button.boxShadow,other:getComputedStyle(node.nextElementSibling).boxShadow,active:node.matches('.focus,:focus-visible,:hover,.hover'),outline:button.outlineStyle};
    });
-   assert.equal(style.mark,'""');assert.ok(Math.abs(style.height-2)<.05);assert.equal(style.shadow,style.other);assert.equal(style.outline,'none');
+   assert.equal(style.mark,'""');assert.ok(Math.abs(style.height-2)<.05);assert.equal(style.shadow,style.other);assert.equal(style.outline,style.active?'solid':'none',JSON.stringify(style));
   }
   await page.evaluate(()=>{document.querySelector('#qa-anime-tabs').remove();document.body.classList.remove('pt-anime-home');});
   for(const language of ['ru','en','uk','be','zh','pt','bg','he','cs','ro','fr','pl']){
@@ -98,7 +107,7 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
   }
   await page.evaluate(()=>{Lampa.Storage.set('language','fr');Lampa.Storage.set('lampa_view_theme','glass');});
   await page.evaluate(()=>jQuery('[data-nova-focus=voice]').last().trigger('hover:enter'));await page.waitForSelector('.selectbox--open');await page.waitForTimeout(260);
-  const menu=await page.locator('.selectbox__content').evaluate(n=>({inside:n.scrollWidth<=n.clientWidth+1,bg:getComputedStyle(n).backgroundColor,filter:getComputedStyle(n).backdropFilter}));assert.ok(menu.inside);assert.match(menu.filter,mode==='tv'?/blur\(14px\)/:/blur\(/);const rgba=menu.bg.match(/[\d.]+/g).map(Number);assert.deepEqual(rgba.slice(0,3),[30,30,30],'Glass uses the neutral charcoal material');assert.ok(rgba[3]>0 && rgba[3]<1,'Glass opacity follows the saved preference: '+menu.bg);assert.equal(await page.evaluate(()=>document.body.classList.contains('pt-theme-glass')),true,'Use the selected glass mechanism');
+  const menu=await page.locator('.selectbox__content').evaluate(n=>({inside:n.scrollWidth<=n.clientWidth+1,bg:getComputedStyle(n).backgroundColor,filter:getComputedStyle(n).backdropFilter}));assert.ok(menu.inside);assert.match(menu.filter,mode==='tv'?/blur\(14px\)/:/blur\(/);const rgba=menu.bg.match(/[\d.]+/g).map(Number);assert.deepEqual(rgba.slice(0,3),mode==='tv'?[30,30,30]:[24,24,24],'Glass uses the neutral charcoal material');assert.ok(rgba[3]>0 && rgba[3]<1,'Glass opacity follows the saved preference: '+menu.bg);assert.equal(await page.evaluate(()=>document.body.classList.contains('pt-theme-glass')),true,'Use the selected glass mechanism');
   if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'glass-'+engine.name()+'-'+mode+'.png')});}
   await page.evaluate(()=>{Lampa.Select.hide();Lampa.Storage.set('language','ru');qaRoot.remove();});await stage(page,true,3,true);await page.getByText('Русское описание 1 из общего каталога серий.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>qaEpisodeRequests),1,'Descriptions and titles are reused after provider UI remount');
   await page.evaluate(()=>qaRoot.remove());await stage(page,false,2,true);

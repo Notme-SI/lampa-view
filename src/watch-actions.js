@@ -42,7 +42,7 @@ export function showWatchState(L,card){
   const values={
    entry:summary.resume?summary.number || lampaViewText('Есть в истории'):summary.label || lampaViewText('Нет данных о просмотре'),
    position:summary.resume && summary.time && summary.duration>0?
-    lampaViewText('{0} из {1}',[summary.time,watchClock(summary.duration)]):summary.time || lampaViewText('Не сохранено'),
+    lampaViewText('{0} из {1}',[summary.time.split(' / ')[0],watchClock(summary.duration)]):summary.time || lampaViewText('Не сохранено'),
    updated:status.busy?lampaViewText('Обновляем историю…'):status.failed?
     [lampaViewText('Не удалось обновить историю'),updated].filter(Boolean).join(' · '):
     status.cloud?['CUB',updated].filter(Boolean).join(' · '):lampaViewText('На этом устройстве')

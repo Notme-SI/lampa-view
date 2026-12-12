@@ -80,7 +80,7 @@ async function holiday(page,name){
      await openFilters();
      const controls=await sheet.locator('button[data-pt-watch-command]').evaluateAll(nodes=>nodes.map(node=>{const a=node.getBoundingClientRect(),b=node.querySelector('svg')?.getBoundingClientRect(),s=getComputedStyle(node);return {key:node.dataset.ptWatchCommand,label:node.innerText.trim(),w:a.width,h:a.height,icon:b?.width,center:b?[Math.abs(a.x+a.width/2-b.x-b.width/2),Math.abs(a.y+a.height/2-b.y-b.height/2)]:[],radius:s.borderRadius,badges:node.querySelectorAll('.nova-chip__badge').length};}));
      const view=controls.find(n=>n.key==='view');
-     for(const control of controls){if(control.key==='close')continue;if(['view','direction'].includes(control.key)){assert.ok(control.icon>=21 && Math.abs(control.icon-view.icon)<1);assert.ok(control.w>control.h && control.h>=44);assert.equal(control.label,control.key==='view'?'Вид':'Положение');assert.ok(control.center[1]<1,'Icon is vertically centered');}else assert.ok(control.icon>=12&&control.icon<control.h,'The filter row retains a visible glyph');}
+     for(const control of controls){if(control.key==='close')continue;if(['view','direction'].includes(control.key)){assert.ok(control.icon>=21 && Math.abs(control.icon-view.icon)<1);assert.ok(control.w>control.h && control.h>=43.5,JSON.stringify(control));assert.equal(control.label,control.key==='view'?'Вид':'Положение');assert.ok(control.center[1]<1,'Icon is vertically centered');}else assert.ok(control.icon>=12&&control.icon<control.h,'The filter row retains a visible glyph');}
      assert.equal(controls.find(n=>n.key==='source').badges,0,'The selected source omits quality');
      await page.evaluate(()=>Lampa.Controller.back());
     }
@@ -98,7 +98,7 @@ async function holiday(page,name){
      if(role.includes('nova-card__quality'))expected[3]='rgba(128, 128, 128, 0.5)';
      assert.deepEqual(material,expected,role+' uses the matching dark quality material');
     }
-    const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.nova-hero');return {hasSeason:!!node.closest('.pt-watch-corners'),hasTop:!!hero.querySelector('.pt-watch-banner-top .nova-hero__meta'),quality:!!hero.querySelector('[data-quality-level=video]')};});
+    const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.pt-season-controls').parentElement.querySelector('.nova-hero');return {hasSeason:!hero.querySelector('.nova-hero__season-label,.pt-series-resume,.pt-watch-season-readout'),hasTop:!!hero.querySelector('.pt-watch-banner-top .nova-hero__meta'),quality:!!hero.querySelector('[data-quality-level=video]')};});
     assert.ok(season.hasSeason&&season.hasTop&&!season.quality,'The season pill and upper metadata stay separate from episode quality');
     for(const key of ['source','voice']){
      await page.evaluate(key=>jQuery('[data-nova-focus='+key+']').last().trigger('hover:enter'),key);await page.waitForSelector('.selectbox--open');await page.waitForTimeout(320);

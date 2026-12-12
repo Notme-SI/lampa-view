@@ -181,7 +181,7 @@ async function open(page,movie){
       return episode.fontSize===status.fontSize && episode.fontWeight===status.fontWeight && episode.color===status.color;
      });
      assert.equal(await chip.locator('.minimal-detail-watch-episode').textContent(),mobile?'Просмотр':'Сезон 2 · Серия 1');
-     assert.equal(await watchLabel.textContent(),mobile?'50% · 30:30':'30:30 · 50%');
+     assert.equal(await watchLabel.textContent(),mobile?'50% · 30:30 / 1:01:00':'30:30 / 1:01:00 · 50%');
      if(mobile)assert.equal(await chip.locator(':scope > .pt-card-watch__icon').isVisible(),false,'A partially watched film has no completion check');
      assert.ok(await matchesEpisodeStyle(),'Progress uses the same typography as the episode');
      if(mobile)assert.ok(await chip.evaluate(node=>{
@@ -236,8 +236,8 @@ async function open(page,movie){
        await chip.evaluate(node=>node.blur());
       }
      }
-     assert.equal(await watchLabel.isVisible(),!mobile);
-     assert.equal(await chip.getAttribute('aria-label'),'История просмотра · '+completed+(mobile?'':' · 1:01:00 · 100%'));
+     assert.equal(await watchLabel.isVisible(),true);
+     assert.equal(await chip.getAttribute('aria-label'),'История просмотра · '+completed+(mobile?' · 1:01:00 / 1:01:00':' · 1:01:00 / 1:01:00 · 100%'));
      assert.deepEqual(await actionRows(),layout,'Completing the episode must leave every action in its original row');
      if(mobile && process.env.LAMPA_QA_OUTPUT)await buttons.locator('..').screenshot({path:path.join(process.env.LAMPA_QA_OUTPUT,engine.name()+'-film-watched-under-actions.png')});
      if(tv){
@@ -322,7 +322,7 @@ async function open(page,movie){
       const bounds=await viewer.evaluate(node=>{const r=node.getBoundingClientRect(),close=node.querySelector('.minimal-frame-close').getBoundingClientRect(),next=node.querySelector('.minimal-frame-next').getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,inside:r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1,separated:close.bottom+8<next.top};});
       assert.ok(bounds.inside && (tv || mobile || bounds.separated),'Viewer and separate controls fit '+theme+' '+mode+': '+JSON.stringify(bounds));
       const close=await viewer.locator('.minimal-frame-close').boundingBox(),canvas=await viewer.boundingBox();
-      if(tv || mobile)assert.equal(close,null,'TV and phone have no on-screen close button');else assert.ok(close.x<canvas.x+canvas.width/2,'Close stays on the left');
+      assert.ok(close.x<canvas.x+canvas.width/2,'Close stays on the left');
       const space=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
       const width=Math.min(space.width*(mobile?.95:.5),space.height*8/9);
       assert.ok(canvas.width<=width+3 && canvas.width>width*.82 && canvas.height<=space.height*.5+3,'The centered viewer stays within the compact size: '+JSON.stringify({canvas,space,viewport}));
@@ -330,8 +330,8 @@ async function open(page,movie){
       assert.equal(await viewer.locator('.minimal-frame-control[title]').count(),0);
      }
      if(tv){
-      assert.equal(await viewer.locator('.minimal-frame-next').isVisible(),false);
-      assert.equal(await viewer.locator('.minimal-frame-prev').isVisible(),false);
+      assert.equal(await viewer.locator('.minimal-frame-next').isVisible(),true);
+      assert.equal(await viewer.locator('.minimal-frame-prev').isVisible(),true);
       await page.keyboard.press('ArrowRight');
      }
      else if(mobile)await viewer.evaluate(node=>{
@@ -348,7 +348,7 @@ async function open(page,movie){
      if(tv || mobile)await page.keyboard.press('ArrowLeft');else await activate(viewer.getByRole('button',{name:'Предыдущий кадр'}));
      assert.equal(await position(),'1 / '+total);
      if(tv){
-      await page.keyboard.press('ArrowUp');assert.equal(await viewer.locator('.minimal-frame-close.focus').count(),0);
+      await page.keyboard.press('ArrowUp');assert.equal(await viewer.locator('.minimal-frame-close.focus').count(),1);
       await page.keyboard.press('ArrowDown');assert.equal(await viewer.locator('.minimal-frame-close.focus').count(),0);
       await page.keyboard.press('ArrowRight');assert.equal(await position(),'2 / '+total);
       await page.keyboard.press('ArrowRight');assert.equal(await position(),'3 / '+total);
@@ -362,7 +362,7 @@ async function open(page,movie){
       assert.deepEqual(await viewer.boundingBox(),canvas,'Image aspect ratio cannot resize the viewer');
       await page.keyboard.press('ArrowLeft');assert.equal(await position(),'1 / '+total);
      }
-     if(tv)await page.keyboard.press('Escape');else if(mobile){assert.equal(await viewer.locator('button:visible').count(),0);assert.equal(await page.locator('.navigation-bar').isVisible(),false);await page.locator('.modal').click({position:{x:5,y:5}});}else await activate(viewer.getByRole('button',{name:'Закрыть'}));
+     if(tv)await page.keyboard.press('Escape');else if(mobile){assert.equal(await viewer.locator('button:visible').count(),1);assert.equal(await page.locator('.navigation-bar').isVisible(),false);await page.locator('.modal').click({position:{x:5,y:5}});}else await activate(viewer.getByRole('button',{name:'Назад'}));
      await viewer.waitFor({state:'hidden'});
      assert.equal(await page.locator('body.pt-frame-open').count(),0,'Closing restores the normal mobile navigation state');
      assert.ok(await first.evaluate(node=>node.classList.contains('focus') || document.activeElement===node));
@@ -383,12 +383,12 @@ async function open(page,movie){
       assert.equal(await position(),'1 / 1');
       assert.equal(await viewer.locator('.minimal-frame-next').isVisible(),false);
       await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowLeft');
-      assert.equal(await viewer.locator('.minimal-frame-close.focus').count(),0,'TV never focuses a hidden close button');
-      assert.equal(await viewer.locator('.minimal-frame-control:visible').count(),0,'Single-frame TV viewer has no on-screen controls');
+      assert.ok(await viewer.locator('.minimal-frame-close').evaluate(n=>n.matches('.focus,:focus')));
+      assert.equal(await viewer.locator('.minimal-frame-control:visible').count(),1,'Single-frame TV viewer only has Back');
       await page.keyboard.press('Enter');await viewer.waitFor({state:'hidden'});
       await stills.evaluateAll(nodes=>nodes.forEach(node=>{node.hidden=false;}));
       await page.keyboard.press('Enter');await viewer.waitFor();
-      await page.keyboard.press('ArrowRight');assert.equal(await position(),'2 / '+total,'The remote still advances after closing and reopening');
+      await page.keyboard.press('ArrowRight');assert.equal(await position(),'2 / '+total,'The remote still advances after closing and reopening');await page.keyboard.press('ArrowUp');
       await page.keyboard.press('Enter');await viewer.waitFor({state:'hidden'});
      }
      if(mobile){

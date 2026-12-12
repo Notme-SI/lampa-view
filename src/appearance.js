@@ -1,3 +1,4 @@
+import {ARROW} from './back.js';
 import GLASS from './glass.css';
 import MATERIAL from './material.css';
 import iosChrome from './ios-chrome.js';
@@ -27,16 +28,31 @@ export function glassToneSetting(L){
  function editTone(){
   if(L.Modal.opened())return;
   const box=document.createElement('div'),input=slider();
-  box.className='pt-glass-tone-editor';box.append(input);
+  box.className='pt-glass-tone-editor';
+  const step=amount=>{
+   const next=Math.max(0,Math.min(150,Math.round(Number(input.value))+amount));
+   if(next!==Number(input.value)){input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));}
+  };
+  const button=amount=>{
+   const node=document.createElement('button');node.type='button';node.className='pt-tone-step selector';
+   node.innerHTML=ARROW;node.setAttribute('aria-label',t(amount<0?'Уменьшить яркость':'Увеличить яркость'));
+   window.jQuery(node).on('hover:enter',()=>step(amount)).on('click',event=>{event.stopImmediatePropagation();step(amount);});
+   return node;
+  };
+  const left=button(-1),right=button(1);
+  box.appendChild(left);box.appendChild(input);box.appendChild(right);
+  input.addEventListener('keydown',event=>{
+   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();step(event.key==='ArrowLeft'?-1:1);}
+  });
   const close=()=>{L.Modal.close();L.Controller.toggle('settings_component');};
-  L.Modal.open({title:t('Свой оттенок'),html:window.jQuery(box),scroll:{nopadding:true},onBack:close});
-  input.focus({preventScroll:true});
+  L.Modal.open({title:t('Свой оттенок'),html:window.jQuery(box),select:left,scroll:{nopadding:true},onBack:close});
+  if(!document.body.matches('.pt-tv,.pt-arrow-navigation'))input.focus({preventScroll:true});
  }
  L.SettingsApi.addParam({component:'lampa_view',param:{name:glassToneKey,type:'select',values:{dark:t('Тёмное'),light:t('Светлое'),custom:t('Свой оттенок')},default:'dark'},
-  field:{name:t('Цвет стекла')},
+  field:{name:t('Цвет стекла'),description:t('Тёмный, светлый или свой оттенок.')},
   onChange(value){if(value==='custom')setTimeout(editTone,0);},
  });
- L.SettingsApi.addParam({component:'lampa_view',param:{name:glassCustomToneKey,type:'button'},field:{name:t('Яркость оттенка стекла')},
+ L.SettingsApi.addParam({component:'lampa_view',param:{name:glassCustomToneKey,type:'button'},field:{name:t('Яркость оттенка стекла'),description:t('Меняйте яркость стрелками влево и вправо.')},
   onChange:editTone,
  });
 }

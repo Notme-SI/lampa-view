@@ -13,7 +13,7 @@ export function yearWheel(L,label,initial,min,max,onChange){
   button.type='button';
   button.className='minimal-year-wheel-step selector';
   const arrow=document.createElement('span');arrow.className='minimal-year-wheel-chevron';
-  arrow.textContent=amount>0?'⌃':'⌄';arrow.setAttribute('aria-hidden','true');button.appendChild(arrow);
+  arrow.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(amount>0?'m5 15 7-6 7 6':'m5 9 7 6 7-6')+'"/></svg>';arrow.setAttribute('aria-hidden','true');button.appendChild(arrow);
   button.title=label+' · '+t(amount>0?'Следующий год':'Предыдущий год');
   button.setAttribute('aria-label',button.title);
   const step=()=>{if(button.getAttribute('aria-disabled')!=='true')change(year+amount);};
@@ -36,8 +36,9 @@ export function yearWheel(L,label,initial,min,max,onChange){
   event.stopPropagation();
   change(choices[event.key]);
  });
- dial.addEventListener('wheel',event=>{
-  if(!event.deltaY)return;
+ root.addEventListener('wheel',event=>{
+  if(!event.deltaY || event.ctrlKey)return;
+  event.stopPropagation();
   event.preventDefault();
   change(year+Math.sign(event.deltaY));
  },{passive:false});

@@ -7,13 +7,14 @@ test('exact history membership survives zero progress, duplicate cloud rows and 
  const requests=[],profile={id:1},L={Storage:{get:(k,d)=>d},Favorite:{get:({type})=>type==='history'?[film]:[look]},
   Account:{Permit:{sync:true,account:{profile}},Api:{watchHistory:(params,ok)=>requests.push([params.page,ok])}}};
  const history=mod('watch-history').default(L);
- assert.equal(history.contains({...film,source:'cub'}),true);
+ assert.equal(history.contains({...film,source:'cub'}),false,'Ignore local membership until the active cloud profile responds');
  assert.equal(history.contains(series),false);
  assert.equal(history.contains(look),false);
  assert.equal(history.contains({...film,id:4}),false);
  history.refresh();
  const [,first]=requests.shift();
- first({results:[series,{...series,watch_history:{last:{season:1,episode:3,time:0}}}],total_pages:2});
+ first({results:[film,series,{...series,watch_history:{last:{season:1,episode:3,time:0}}}],total_pages:2});
+ assert.equal(history.contains({...film,source:'cub'}),true);
  assert.equal(history.contains(series),true);
  assert.equal(history.entry(series).last.episode,3);
  assert.equal(history.contains(later),false);
@@ -149,4 +150,37 @@ test('native history grid keeps loading when the filtered CUB page count grows b
   }
   assert.equal(grid.items.length,45);assert.equal(grid.items.at(-1).data.id,records.at(-1).id);assert.deepEqual(n.errors,[]);
  }finally{n.close();}
+});
+
+test('new episodes appear only beyond a verified completion, survive a restart and never return after viewing',()=>{
+ const alerts=mod('episode-alerts').default,profile={id:1},saved={},card={id:36,name:'Series',seasons:[{season_number:1,episode_count:11}]};
+ const host=()=>({Storage:{get:(k,d)=>saved[k]??d,set:(k,v)=>saved[k]=JSON.parse(JSON.stringify(v))},Utils:{hash:x=>x},Account:{Permit:{sync:true,account:{profile}}}});
+ let read=alerts(host()),watched=2,next=0;
+ const online={reader:()=>((s,e)=>({percent:e<=(s===1?watched:next)?90:0}))};
+ const count=(n,s=1)=>read(card,n?{count:n,season:s}:null,online);
+ assert.equal(count(8),0);assert.equal(count(9),0);assert.deepEqual(saved,{});
+ watched=8;assert.equal(count(8),0);read=alerts(host());assert.equal(count(9),1);
+ assert.equal(count(null),1);assert.equal(count(8),1);
+ watched=9;assert.equal(count(9),0);assert.equal(count(11),2);
+ watched=10;assert.equal(count(11),1);read=alerts(host());assert.equal(count(11),1);
+ watched=11;assert.equal(count(null),0);watched=9;assert.equal(count(11),0);
+ assert.equal(count(1,2),1);profile.id=2;assert.equal(count(1,2),0);
+ profile.id=1;assert.equal(count(1,2),1);next=1;assert.equal(count(1,2),0);
+});
+test('unreleased episodes, incomplete seasons and short-lived provider failures never create badges',()=>{
+ const {updateAlerts}=mod('episode-alerts'),{releaseStatus}=mod('series-status');
+ const today='2026-12-12',data={last_episode_to_air:{season_number:1,episode_number:9,air_date:'2026-12-13'}};
+ assert.equal(releaseStatus(data,[],today),null);
+ const read=(s,e)=>({percent:s===1 && e===5?89:100});
+ assert.equal(updateAlerts(null,{season:2,count:1},[{season_number:1,episode_count:8}],read,10),undefined);
+ assert.equal(updateAlerts(null,{season:2,count:1},[],read,10),undefined);
+ const prev={season:1,count:8,caughtUp:9,pending:[]};
+ for(const value of [null,{season:1,count:0},{season:1,count:7},{season:3,count:1}])assert.equal(updateAlerts(prev,value,[],read,10),prev);
+});
+test('anime releases with local and published season numbers preserve the same notification state',()=>{
+ const read=mod('episode-alerts').default({Storage:{get:(k,d)=>d}}),show={source:'minimal_shiki',id:55};
+ let watched=2;
+ const online={reader:()=>((s,e)=>({percent:s===3 && e<=watched?100:0}))};
+ assert.equal(read(show,{season:3,count:2},online),0);assert.equal(read(show,{season:3,count:3},online),1);
+ watched=3;assert.equal(read(show,{season:3,count:3},online),0);
 });

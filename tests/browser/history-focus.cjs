@@ -114,13 +114,13 @@ const {setup}=require('../fixtures/native-browser.cjs'),{stage}=require('../fixt
 
   await stage(page,false);
   const facts=page.locator('.nova-hero .pt-watch-corners .pt-watch-duration');
-  assert.match(await facts.textContent(),/02:25/,'The film banner contains the available runtime');
+  assert.match(await facts.textContent(),/55:00 \/ 1:40:00/,'The film banner contains the available runtime');
   assert.equal(await page.locator('.pt-movie-watch__facts,.pt-movie-watch__overview').count(),0,'The action has no extra metadata area');
   await page.evaluate(()=>{qaRoot.remove();document.querySelector('.nova-plus-root')?.remove();});
   await stage(page,true,2,false,12);await page.evaluate(()=>jQuery('[data-nova-focus=direction]').last().trigger('hover:enter'));
   assert.equal(await page.locator('.nova-episode-nav').count(),0);
   if(mode==='desktop'){
-   const strip=page.locator('.nova-plus__strip--clip');const box=await strip.boundingBox();
+   const strip=page.locator('.nova-plus__strip--clip');await strip.evaluate(n=>n.scrollIntoView({block:'center'}));await page.waitForTimeout(300);const box=await strip.boundingBox();
    await page.mouse.move(box.x+box.width*.5,Math.min(box.y+40,720));
    await page.mouse.wheel(400,0);
    await page.waitForFunction(()=>Number(document.querySelector('.nova-plus__strip--clip .nova__list').dataset.novaX)<0);

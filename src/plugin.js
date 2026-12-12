@@ -752,7 +752,7 @@ if (!ROOT.LampaView) {
     } catch(error) {console.warn('Lampa View: metadata transport failed');}
   }
   function bridge() {
-    const cub=L.Api.sources?.cub,nativeFull=cub?.full;
+    const cub=L.Api?.sources?.cub,nativeFull=cub?.full;
     if(typeof nativeFull==='function')cub.full=function(params,done,...rest){
       const id=C.integer(params?.id);
       if(!id || !['movie','tv'].includes(params.method) || typeof done!=='function')return nativeFull.apply(this,arguments);
