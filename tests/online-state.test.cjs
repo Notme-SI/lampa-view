@@ -257,6 +257,8 @@ test('resume never offers an unaired season or an episode beyond the last releas
   const card={name:'Кэрри',original_name:'Original',number_of_seasons:2,seasons:[{season_number:1,episode_count:8,air_date:'2020-01-01'},{season_number:2,episode_count:10,air_date:'2099-01-01'}],last_episode_to_air:{season_number:1,episode_number:8,air_date:'2020-02-01'}};
   assert.equal(api.resume(card).complete,true,'announced season is not playable');
   assert.equal(api.resume({...card,last_episode_to_air:undefined}).complete,true,'future season date is not playable either');
+  const fresh={...card,next_episode_to_air:{season_number:2,episode_number:1,air_date:'2021-01-01'}};
+  assert.equal(api.resume(fresh).season,2);assert.equal(api.resume(fresh).episode,1);
   const released={...card,last_episode_to_air:{season_number:2,episode_number:6,air_date:'2021-02-01'}};
   assert.equal(api.resume(released).season,2);assert.equal(api.resume(released).episode,1);assert.equal(api.resume(released).percent,0);assert.equal(api.resume(released).time,0);
   const current={...released,id:99};delete records['18Original'];records['26Original']={percent:100,time:0,updated:2};assert.equal(api.resume(current).complete,true,'all currently released episodes completed');

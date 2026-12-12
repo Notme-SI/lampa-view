@@ -117,7 +117,9 @@ export function watchActions(L,root,card,link,episodeSummary){
  function updateStatus(){
   const online=window.LampaView?.online,summary=watchSummary(L,card,online,history.entry(card));
   const viewed=window.LampaView?.hasViewingHistory?.(card);
-  const title=lampaViewText(summary.manual?'Смотреть заново':viewed?'Продолжить':'Смотреть'),label=play.querySelector('span');
+  const resume=episodeSummary && online?.resume?.(card);
+  const replay=summary.manual || episodeSummary && (resume?resume.complete:summary.complete==='season');
+  const title=lampaViewText(replay?'Смотреть заново':viewed || resume?'Продолжить':'Смотреть'),label=play.querySelector('span');
   play.title=title;play.setAttribute('aria-label',title);
   if(label && label.textContent!==title)label.textContent=title;
   const percent=summary.resume && summary.percent>0?Math.round(summary.percent):0;

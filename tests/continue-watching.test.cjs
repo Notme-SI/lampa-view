@@ -218,3 +218,35 @@ test('Apothecary Diaries TMDB 220542 keeps a single timeline and three broadcast
  assert.deepEqual(parts.map(group=>[group.number,group.episodes[0],group.count]),[[1,1,24],[2,25,24],[3,49,12]]);
  assert.deepEqual(parts.flatMap(group=>group.episodes),Array.from({length:60},(_,i)=>i+1));
 });
+
+test('a whole season premieres once and starts its own release tracking after catching up',()=>{
+ const {updateAlerts}=mod('episode-alerts'),seasons=[8,12].map((episode_count,i)=>({season_number:i+1,episode_count}));
+ let n=0,partial=false;
+ const read=(s,e)=>({percent:s===1 || e<=n?93:partial && e===1?3:0});
+ const tick=(old,count)=>updateAlerts(old,{season:2,count},seasons,read,1000);
+ const first=tick(null,1);assert.deepEqual(first.pending,[[2,1]]);
+ let batch=tick(JSON.parse(JSON.stringify(first)),8);
+ assert.deepEqual(batch.pending,[[2,1]]);
+ partial=true;batch=tick(batch,8);assert.deepEqual(batch.pending,[]);
+ assert.deepEqual(tick(batch,9).pending,[]);
+ n=9;const caught=tick(batch,9);assert.deepEqual(caught.pending,[]);
+ assert.deepEqual(tick(caught,11).pending,[[2,10],[2,11]]);
+});
+
+test('protocol-less parser addresses inherit TLS and releases require the selected TV season',()=>{
+ const {parserBase,matchesSeason}=mod('quality');
+ assert.equal(parserBase('example.org/','https:'),'https://example.org');
+ assert.equal(parserBase('//example.org/a','https:'),'https://example.org/a');
+ assert.equal(parserBase('http://localhost:9000','http:'),'http://localhost:9000');
+ assert.equal(parserBase('ftp://example.org','https:'),'');
+ const card={id:146339,last_episode_to_air:{season_number:3}};
+ for(const title of ['Сезон 1 WEB-DL','S02E13 4K','1080p'])assert.equal(matchesSeason(card,title),false);
+ for(const title of ['Сезон 3 WEB-DL','S03E13 4K','S01-S03 1080p','3 сезон'])assert.equal(matchesSeason(card,title),true);
+});
+test('sparse previews fill in source order across pages with duplicate IDs, including movie and TV namesakes',async()=>{
+ const {fillPreview}=mod('preview-fill'),row={source:'minimal_discovery',url:'test',page:1,total_pages:2,results:[{id:1,media_type:'tv'}]};
+ const pages=[[],[],[{id:1,media_type:'tv'},{id:1,media_type:'movie'}],Array.from({length:24},(_,i)=>({id:i+2,media_type:'tv'}))],requests=[];
+ const L={Api:{sources:{minimal_discovery:{list:({page},ok)=>{requests.push(page);ok({page,total_pages:page+1,results:pages[page]});}}}}};
+ await new Promise(resolve=>fillPreview(L,row,()=>true,add=>{row.results.push(...add);if(row.results.length===20)resolve();}));
+ assert.deepEqual(requests,[2,3]);assert.equal(row.results[1].media_type,'movie');assert.equal(row.results[19].id,19);
+});

@@ -95,7 +95,8 @@ async function exercise(browser,name,theme,device){
   assert.match(order.mic || '',/pt-head-mic/,JSON.stringify({order,errors:r.errors}));
   assert.match(order.search,/open--search/);
   assert.match(order.settings,/open--settings/);
-  assert.equal(order.micOffset<0,mobile,JSON.stringify(order));
+  // The microphone is inside the search control on desktop, TV and mobile.
+  assert.ok(order.micOffset<0 && Math.abs(order.micOffset+order.children.find(item=>item[0].includes('pt-head-mic'))[2])<2,JSON.stringify(order));
   if(tv){
    await control.evaluate(node=>{Lampa.Controller.toggle('head');Lampa.Controller.collectionFocus(node,node.closest('.head__body'));});
    await page.keyboard.press('Enter');
@@ -107,8 +108,9 @@ async function exercise(browser,name,theme,device){
   await sheet.waitFor();
   assert.equal(await sheet.locator('.minimal-catalogue-filter-field').count(),5);
   if(mobile){
-   const bounds=await sheet.evaluate(node=>({y:node.getBoundingClientRect().top,height:visualViewport.height}));
-   assert.ok(bounds.y>bounds.height*0.25);
+   const bounds=await sheet.evaluate(node=>({y:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom,limit:node.closest('.modal').getBoundingClientRect().bottom,height:visualViewport.height}));
+   // iOS reserves the dock below the modal. Check the actual lower edge too.
+   assert.ok(bounds.y>bounds.limit*0.25 && bounds.limit<=bounds.height+1 && bounds.bottom<=bounds.limit+1 && bounds.limit-bounds.bottom<24,JSON.stringify(bounds));
   }
   const years=sheet.locator('.minimal-catalogue-filter-field').filter({hasText:'1990–2005'});
   await years.click();
@@ -166,9 +168,11 @@ async function exercise(browser,name,theme,device){
   const row=label=>page.locator('.activity--active .items-line').filter({has:page.getByText(label,{exact:true})}).first();
   const short=row('Короткая'),paged=row('С продолжением'),long=row('Длинная');
   await short.locator('.minimal-row-tail').waitFor({state:'hidden'});
-  await paged.locator('.minimal-row-more--compact').waitFor();
+  await paged.locator('.minimal-row-tail>.minimal-row-more').waitFor();
   await long.locator('.minimal-row-tail').waitFor();
   const compact=paged.getByRole('button',{name:'Открыть подборку'});
+  assert.equal(await compact.textContent(),'');
+  assert.equal(await paged.locator('.items-line__head .minimal-row-more').count(),0);
   if(tv){
    await compact.evaluate(node=>{
     const root=node.closest('.items-line');
@@ -178,15 +182,19 @@ async function exercise(browser,name,theme,device){
     if(row.last!==node)throw Error('TV row could not focus the compact control');
    });
    await page.keyboard.press('Enter');
-  }else if(mobile)await tap(page,compact,name);
+  }else if(mobile){
+   await compact.evaluate(node=>node.closest('.scroll--horizontal').Scroll.immediate(node.parentElement,false));
+   await compact.scrollIntoViewIfNeeded();
+   await compact.tap();
+  }
   else await compact.click();
   await page.waitForFunction(()=>Lampa.Activity.active()?.component==='category_full');
   assert.equal(await page.evaluate(()=>Lampa.Activity.active()?.url),'test/paged');
   await page.evaluate(()=>Lampa.Activity.backward());
-  await paged.locator('.minimal-row-more--compact').waitFor();
+  await paged.locator('.minimal-row-tail>.minimal-row-more').waitFor();
   if(!mobile){
    await page.setViewportSize({width:620,height:680});
-   await paged.locator('.minimal-row-more--compact').waitFor();
+   await paged.locator('.minimal-row-tail>.minimal-row-more').waitFor();
   }
   if(mobile){
    await tap(page,page.locator('.pt-head-mic'),name);

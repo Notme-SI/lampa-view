@@ -283,7 +283,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
   // of a finished season; only verified season metadata may upgrade its label.
   watchFooter(L,node,historyData,series);
   const history=series && inHistory(node);
-  const badge=node.querySelector(':scope > .pt-release-count');
+  const badge=node.querySelector('.pt-release-count');
   if(!history)badge?.remove();
   if(!series || !focused && !history)return;
   const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(data) || []:[];
@@ -295,7 +295,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false){
    const count=alerts(historyData,available,window.LampaView?.online,dates);
    if(count){
     const indicator=badge || document.createElement('span');
-    if(!badge){indicator.className='pt-release-count';node.appendChild(indicator);}
+    if(!badge){indicator.className='pt-release-count';(node.querySelector('.card__view') || node).appendChild(indicator);}
     if(indicator.textContent!==String(count)){
      indicator.textContent=String(count);
      indicator.setAttribute('aria-label',lampaViewText('Новые серии: {0}',[count]));

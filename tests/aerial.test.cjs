@@ -5,8 +5,9 @@ test('only the lampac.rest Aerial renderer retries a bounded set of allowed vide
  const n=await native({url:'https://lampac.rest/',built:true,prepare(w,L){original={...L.Screensaver.class_list};}}),{w,L}=n;
  try{
   const s=L.Screensaver,types=s.class_list;
-  assert.equal(types.aerial.lampacAerial,'1.0.0');
+  assert.equal(types.aerial.lampacAerial,'1.1.0');
   for(const name of ['chrome','nature','cub'])assert.equal(types[name],original[name]);
+  w.fetch=async()=>({ok:false});
   const attempts=[],urls=['https://sylvan.apple.com.evil.example/Videos/x.mov','https://sylvan.apple.com/Videos/x.mov?url=1','https://sylvan.apple.com/Videos/../x.mov',...[1,2,3,4].map(i=>'https://sylvan.apple.com/Videos/'+i+'.mov')];
   L.Storage.set('screensaver_aerial_items',urls.map(H2641080p=>({name:'Title',type:'Test',src:{H2641080p}})));
   const video=w.HTMLVideoElement.prototype;
@@ -24,4 +25,17 @@ test('only the lampac.rest Aerial renderer retries a bounded set of allowed vide
 });
 test('leave the original Aerial renderer in place on other hosts',async()=>{
  const n=await native({built:true});try{assert.equal(n.L.Screensaver.class_list.aerial.lampacAerial,undefined);}finally{n.close();}
+});
+
+test('UHD playback falls back to the same scene in HD, ignoring duplicates and external URLs',async()=>{
+ const n=await native({url:'https://lampac.rest/',built:true}),{w,L}=n;
+ try{
+  const s=L.Screensaver,row={id:'a',name:'Apple',type:'Nature',hd:'/aerial/itunes-assets/abc/movie.mov',uhd:'/aerial/Videos/4k.mov'};
+  w.fetch=async()=>({ok:true,json:async()=>[row,{...row,hd:'/aerial/Videos/b.mov'},{...row,id:'x',hd:'https://example.com/abc.mov'}]});
+  const video=w.HTMLVideoElement.prototype,attempts=[];
+  video.canPlayType=()=> 'probably';video.pause=video.load=()=>{};
+  video.play=function(){attempts.push(this.getAttribute('src'));return attempts.length===1?Promise.reject(Error('codec')):Promise.resolve();};
+  s.enable();s.show('aerial');await wait(100);
+  assert.deepEqual(attempts,[row.uhd,row.hd]);assert.equal(s.screensaver.items.length,1);s.stop();
+ }finally{n.close();}
 });

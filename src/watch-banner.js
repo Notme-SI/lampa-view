@@ -17,7 +17,6 @@ function seriesCard(card){return watchKind(card)==='tv';}
 
 export function bannerType(card){
  const serial=seriesCard(card);
- if(serial && /^(?:mini[ -]?series|limited series|мини[ -]?сериал)$/i.test(String(card.type || '').trim()))return t('Мини-сериал');
  if(isAnime(card))return t('Аниме');
  const animated=[...(card.genre_ids || []),...(card.genres || [])].some(genre=>Number(genre?.id || genre)===16);
  return t(animated?(serial?'Мультсериал':'Мультфильм'):(serial?'Сериал':'Фильм'));

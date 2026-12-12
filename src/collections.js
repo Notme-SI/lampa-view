@@ -3,7 +3,7 @@ import {catalogueCards,presentableCards} from './tmdb.js';
 import cataloguePages from './catalogue-pages.js';
 import traktMetadata from './trakt-metadata.js';
 import {locale} from './i18n.js';
-import catalogue,{animeMode,cataloguePlan,catalogueRow,SHIKI_WATCH} from './catalogue.js';
+import catalogue,{uniquePreviews,animeMode,cataloguePlan,catalogueRow,SHIKI_WATCH} from './catalogue.js';
 import {traktPlan} from './trakt.js';
 import animeStatus from './anime-tabs.js';
 import continueWatching,{CONTINUE,ANIME_HISTORY,isWatching} from './continue-watching.js';
@@ -127,6 +127,13 @@ export default function collections(L,shiki,kino,kinoFeeds){
   const ctx=context(object),compact=(!object.component || object.component==='main');
   function process(rows){if(compact)return homeRows.preview(CONTINUE,preview=>render(rows,preview));render(rows);}
   function render(rows,preview){if(compact){mainSource=object.source || L.Storage.get('source','cub');rows=rows.filter(row=>!/недавние.*(?:эпизод|сери)|recent.*episode/i.test(String(row.title || '')));}rows=rows.map(row=>({...row,results:isMyShowsUnwatched(row)?(row.results || []):presentableCards(row.results || [])}));const selected=(compact?homeOrder(homeRows(homeOrder(rows),preview)):rows).map(row=>({...row,results:isMyShowsUnwatched(row)?(row.results || []):presentableCards(row.results || [],locale()==='ru')}));remember(ctx,selected);const visible=arrange(selected,prefs(ctx)).filter(row=>!row.minimal_empty);
+   if(compact)for(const row of visible){
+    if(row.url && ['cub','tmdb','trakt'].includes(row.source) && !isMyShowsUnwatched(row)){
+     const clean=uniquePreviews([row])[0]?.results || [];
+     row.results=clean.slice(0,20);row.minimal_has_more=clean.length>20 || row.minimal_has_more;
+     row.minimal_home_preview=true;
+    }
+   }
    if(locale()==='ru')return ok(visible);
    const cards=visible.flatMap(row=>isMyShowsUnwatched(row)?[]:(row.results || []).filter(card=>!card.source || ['cub','tmdb','trakt','minimal_continue'].includes(card.source)).map(card=>({...card,media_type:card.media_type || (card.name || card.first_air_date?'tv':'movie')})));
    localized.enrich(cards,translated=>{const byId=new Map(translated.map(card=>[card.media_type+':'+card.id,card]));ok(visible.map(row=>isMyShowsUnwatched(row)?row:{...row,results:(row.results || []).map(card=>{const value=byId.get((card.media_type || (card.name || card.first_air_date?'tv':'movie'))+':'+card.id);return value?{...card,...value}:card;})}));});}
@@ -202,19 +209,8 @@ export default function collections(L,shiki,kino,kinoFeeds){
      remember(ctx,rows,remembered);remembered=true;
      let visible=arrange(rows.filter(row=>!row.minimal_hidden),prefs(ctx));
      const status=object.minimal_catalogue_status;
-     if(shikiHome){
-      const seen=new Set();
-      visible=visible.map(row=>{
-       const results=[];
-       for(const card of row.results){
-        const id=card.shikimori_id || card.id;
-        if(seen.has(id))continue;
-        seen.add(id);results.push(card);
-        if(results.length===20)break;
-       }
-       return {...row,results,minimal_has_more:results.length<row.results.length};
-      }).filter(row=>row.results.length);
-     }
+     visible=visible.map(row=>({...row,results:row.results.slice(0,20),
+      minimal_has_more:row.results.length>20 || row.minimal_has_more}));
      if(!visible.length && !finished && status.state!=='error')return batch();
      function emit(initial){
       const history=initial.find(row=>row.url===ANIME_HISTORY);

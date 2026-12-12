@@ -1,6 +1,5 @@
 import {text as lampaViewText} from './i18n.js';
 import {isAnime} from './metadata.js';
-import {isAnimeHome} from './catalogue.js';
 import {canFocusOrdered,focusOrdered} from './ordered-focus.js';
 // Remote navigation keeps one-card steps and can reach the collection button.
 export default function rowNavigation(L,line,enabled){
@@ -31,7 +30,6 @@ export default function rowNavigation(L,line,enabled){
  let more,moreSlot,moreFrame=0,moreDisposed=false;
  const viewport=()=>line.scroll.render(true);
  const visibleMore=()=>more && !more.hidden;
- const compactRows=()=>{const activity=L.Activity.active?.();return activity?.component==='main' || isAnimeHome(activity);};
  const hasNext=()=>Number(line.data.total_pages)>Number(line.data.page || 1) || line.data.minimal_has_more===true;
  function canFocusKnown(target){
   // Row movement already chose a concrete item. Hand it to the host's focus
@@ -68,7 +66,7 @@ export default function rowNavigation(L,line,enabled){
  if(canMore){
   more=document.createElement('button');
   more.type='button';more.className='minimal-row-more selector';
-  more.title=lampaViewText('Показать ещё');more.setAttribute('aria-label',more.title);
+  more.title=lampaViewText('Открыть подборку');more.setAttribute('aria-label',more.title);
   more.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>';
   const activate=event=>{
    event.preventDefault();event.stopImmediatePropagation();
@@ -77,7 +75,6 @@ export default function rowNavigation(L,line,enabled){
   more.addEventListener('click',activate);
   more.addEventListener('hover:enter',activate);
   more.addEventListener('keydown',event=>{if(event.key==='Enter' || event.key===' ')activate(event);});
-  const label=document.createElement('span');label.textContent=lampaViewText('Ещё');more.appendChild(label);
   moreSlot=document.createElement('div');moreSlot.className='minimal-row-tail';moreSlot.appendChild(more);
   root.classList.add('pt-overlay-row');
   moreSlot.hidden=more.hidden=!hasNext();more.classList.toggle('selector',!more.hidden);
@@ -87,7 +84,7 @@ export default function rowNavigation(L,line,enabled){
   if(!more || moreDisposed || !root.isConnected)return;
   const view=viewport(),fit=line.scroll.minimalPosterFit,paged=hasNext();
   let overflow=false;
-  if(!paged || compactRows()){
+  if(!paged){
    if(fit && root.classList.contains('minimal-posters-sized'))overflow=total()>fit.count;
    else{
     const body=moreSlot.parentElement,card=body?.querySelector('.card');
@@ -99,13 +96,7 @@ export default function rowNavigation(L,line,enabled){
     overflow=width+Math.max(0,total()-1)*(width+gap)>room+1;
    }
   }
-  const compact=paged && compactRows() && !overflow;
-  if(compact!==more.classList.contains('minimal-row-more--compact')){
-   more.classList.toggle('minimal-row-more--compact',compact);
-   more.title=lampaViewText(compact?'Открыть подборку':'Показать ещё');more.setAttribute('aria-label',more.title);
-   (compact?head:moreSlot).appendChild(more);
-  }
-  moreSlot.hidden=compact || !paged && !overflow;
+  moreSlot.hidden=!paged && !overflow;
   const hide=!paged && !overflow;
   if(more.hidden===hide)return;
   const restore=hide && line.last===more;

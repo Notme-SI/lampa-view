@@ -4669,7 +4669,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var badge=ui.hero_box.find('.pt-watch-season'),api=view.episodeMetadata,alternate=!arc && alternateSeasons();
       var name=arc?.name || (!alternate && api?.seasonName?.(movie,displaySeason(season)));
       function showSeasonName(value){
-        if(value && value!==badge.text())$('<span class="card__vote nova-hero__season-name pt-collection-pill"></span>').text(value).insertAfter(badge);
+        if(value && !/^(?:mini[ -]?series|limited series|мини[ -]?сериал)$/i.test(value.trim()) && value!==badge.text())$('<span class="card__vote nova-hero__season-name pt-collection-pill"></span>').text(value).insertAfter(badge);
       }
       showSeasonName(name);
       if(alternate){
@@ -4811,14 +4811,14 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     const seriesPanel=button.closest('.pt-season-controls');
     button.toggleClass('pt-series-resume',!!seriesPanel.length);
     if(seriesPanel.length){
-      var seasonText=seriesPanel.find('.pt-season-heading').text();
-      var detail=seasonText+suffix;
-      var main=replay || lampaViewText('Продолжить просмотр');
       button.children('.pt-series-play-label').remove();
+      button.parent().children('.pt-series-play-status').remove();
+      var callToAction=replay || (started || window.LampaView?.online?.resume?.(movie) || window.LampaView?.hasViewingHistory?.(movie)?lampaViewText('Продолжить'):lampaViewText('Смотреть'));
+      var seasonText=seriesPanel.find('.pt-watch-season').first().text();
+      label=(replay || lampaViewText('Продолжить просмотр'))+' · '+seasonText+suffix+(started && !replay && position>0?' · '+label.split(' · ').pop():'');
       var display=button.children('.pt-resume-copy');
-      if(!display.length)display=$('<span class="pt-resume-copy"><strong></strong><small></small></span>').appendTo(button);
-      display.children('strong').text(main);display.children('small').text(detail);
-      label=main+' · '+detail+(started && !replay && position>0?' · '+label.split(' · ').pop():'');
+      if(!display.length)display=$('<span class="pt-resume-copy"></span>').appendTo(button);
+      display.text(callToAction);
     }else button.children('.pt-resume-copy').remove();
     if (button.attr('aria-label') !== label) {
       button.find('.nova-btn__label').text(label);

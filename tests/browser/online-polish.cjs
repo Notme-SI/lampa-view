@@ -98,6 +98,13 @@ async function holiday(page,name){
      if(role.includes('nova-card__quality'))expected[3]='rgba(128, 128, 128, 0.5)';
      assert.deepEqual(material,expected,role+' uses the matching dark quality material');
     }
+    const panel=await page.locator('.pt-season-controls').evaluate(root=>{
+     const node=s=>root.querySelector(s),box=s=>node(s)?.getBoundingClientRect();
+     const button=box('.pt-series-resume'),heading=box('.pt-season-heading'),readout=box('.pt-watch-season-readout'),bar=box('.nova-hero__progress');
+     return {action:node('.pt-resume-copy')?.textContent,weight:getComputedStyle(node('.pt-resume-copy')).fontWeight,
+      order:button && heading && readout && bar && button.bottom<=heading.top+1 && heading.bottom<=bar.top+1 && readout.right<=bar.right+1 && readout.left>=heading.right-1};
+    });
+    assert.match(panel.action,/^(Смотреть|Продолжить|Смотреть заново)$/);assert.ok(panel.order && Number(panel.weight)<=500,JSON.stringify(panel));
     const season=await page.locator('.nova-hero__season-label').evaluate(node=>{const hero=node.closest('.pt-season-controls').parentElement.querySelector('.nova-hero');return {hasSeason:!hero.querySelector('.nova-hero__season-label,.pt-series-resume,.pt-watch-season-readout'),hasTop:!!hero.querySelector('.pt-watch-banner-top .nova-hero__meta'),quality:!!hero.querySelector('[data-quality-level=video]')};});
     assert.ok(season.hasSeason&&season.hasTop&&!season.quality,'The season pill and upper metadata stay separate from episode quality');
     for(const key of ['source','voice']){

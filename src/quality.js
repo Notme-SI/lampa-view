@@ -14,6 +14,22 @@ import {activeCard,scrollingCard,preparingCard,observeCard,forgetCard} from './c
 import {CONTINUE,ANIME_HISTORY} from './continue-watching.js';
 import historyQuality,{historyQualityKey} from './history-quality.js';
 import {mobileGridFit} from './poster-size.js';
+export function parserBase(configured,protocol){
+ const value=String(configured || '').trim();
+ if(!value || /^[a-z]+:\/\//i.test(value) && !/^https?:\/\//i.test(value))return '';
+ return (/^https?:\/\//i.test(value)?value:(protocol==='https:'?'https://':'http://')+value.replace(/^\/\//,'')).replace(/\/$/,'');
+}
+export function matchesSeason(card,title){
+  const season=Number(card.last_episode_to_air?.season_number || card.season_number);
+  if(!(season>0) || card.source==='minimal_shiki' || card.minimal_anime_release)return true;
+  const match=String(title).match(/(?:\bs|сезон(?:ы)?[ :№.]*|season[ :.]*)0*(\d{1,2})(?:\s*[-–—]\s*s?0*(\d{1,2}))?(?!\d)|(?:^|\s)(\d{1,2})\s*сезон/i);
+  if(match){
+   const start=Number(match[1] || match[3]),end=Number(match[2]) || start;
+   if(start<=season && season<=end)return true;
+   return false;
+  }
+  return season===1;
+}
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
   const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node),node=>historyNodes.has(node) || L.Activity?.active?.()?.component==='watch_history'),badges=badgeLayout(status);
@@ -158,6 +174,7 @@ export default function quality(L,$,preparePoster){
           const title=release.Title || release.title || '',compact=norm(title);
           if((job.history || isAnime(job.data)) && !animeReleaseMatches(job.data,title,variants,job.tv,job.history))return;
           if(!names.some(name=>compact.indexOf(name)>=0))return;
+          if(job.tv && !matchesSeason(job.data,title))return;
           const years=title.match(/\b(?:19|20)\d{2}\b/g) || [];
           if(job.year && !job.tv && years.indexOf(job.year)<0)return;
           if(job.tv && years.length && !years.some(y=>Number(y)>=Number(job.year || 1870) && Number(y)<=new Date().getFullYear()))return;
@@ -237,8 +254,8 @@ export default function quality(L,$,preparePoster){
     const configured=String(L.Storage.get('jackett_url','') || '').trim();
     const canReadCub=/^tmdb:(tv|movie):[1-9]\d*$/.test(identity) && L.Api?.sources?.cub?.list;
     if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality) && !canReadCub)return;
-    let base=L.Reguest?configured:'';if(base && !/^https?:\/\//i.test(base))base='http://'+base;
-    const job={key,data,year,base:base.replace(/\/$/,''),apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity};pending.set(key,job);queue.push(job);drain();
+    const base=L.Reguest?parserBase(configured,window.location?.protocol):'';
+    const job={key,data,year,base,apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity};pending.set(key,job);queue.push(job);drain();
   }
   function ROOTHEIGHT(){return window.innerHeight || 1080;}
   // Postpone layout reads and new parser requests until pointer scrolling settles.

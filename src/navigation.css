@@ -207,11 +207,13 @@ body.lampa_view .pt-overlay-row .mapping--line>.minimal-row-tail {
  margin-inline-start:var(--pt-more-gap,.75em);
 }
 body.lampa_view .pt-overlay-row .minimal-row-tail>.minimal-row-more {
- display:inline-flex;flex-direction:row-reverse;gap:.5em;width:auto;max-width:100%;height:auto;
- padding:.42em .7em;min-height:2.6em;box-sizing:border-box;border-radius:999px;
+ display:inline-flex;align-items:center;justify-content:center;width:2.8em;max-width:100%;height:2.8em;
+ padding:0;min-height:2.6em;box-sizing:border-box;border-radius:999px;
  font-size:max(10px,.92em);font-weight:600;white-space:nowrap;
 }
 body.lampa_view .pt-overlay-row .minimal-row-tail>.minimal-row-more svg {width:1em;height:1em;flex:none}
+body.lampa_view.pt-mobile .minimal-row-tail>.minimal-row-more {position:relative;min-width:44px;min-height:44px}
+body.lampa_view.pt-mobile .minimal-row-tail>.minimal-row-more::after {content:"";position:absolute;inset:-.85em}
 body.lampa_view.pt-rtl .minimal-row-tail>.minimal-row-more svg {transform:scaleX(-1)}
 body.lampa_view .nova-plus__strip--clip {position:relative;container-type:inline-size}
 /* Watched uses a 10px transparent track and a 4px rounded visible thumb. */
@@ -810,13 +812,6 @@ body.lampa_view.pt-mobile .head .head__action.open--settings svg {width:var(--pt
  body.lampa_view:not(.pt-mobile) .head .head__body {--pt-header-gap:4px;--pt-header-control:38px;--pt-shell-icon:20px}
  body.lampa_view:not(.pt-mobile) .head .head__actions>.head__action.open--home {display:none!important}
 }
-body.lampa_view .items-line__head>.minimal-row-more--compact {
- margin-inline-start:auto;display:grid;place-items:center;flex:none;width:2em;height:2em;padding:0;
- border:1px solid var(--pt-line);border-radius:50%;background:var(--pt-shell-surface);color:var(--pt-text);
-}
-body.lampa_view .minimal-row-more--compact>span {display:none}
-body.lampa_view .minimal-row-more--compact>svg {width:1em;height:1em}
-body.lampa_view .minimal-row-more--compact:is(.focus,:focus-visible) {outline:2px solid var(--pt-accent);outline-offset:1px}
 body.lampa_view:not(.pt-mobile) .minimal-catalogue-filter-modal .modal__head {display:none}
 body.lampa_view .minimal-year-wheels {display:flex;justify-content:center;gap:1em;margin-block:.6em}
 body.lampa_view .minimal-year-wheel {
@@ -977,7 +972,7 @@ html body.lampa_view[data-lampa-theme][data-lampa-theme] :is(.pt-head-catalogue 
  font-size:clamp(11px,.7rem,15px)!important;font-weight:650;font-variant-numeric:tabular-nums;line-height:1;pointer-events:none;
  box-shadow:0 1px 4px #0004!important;text-shadow:none!important;
 }
-body.lampa_view[data-lampa-theme] .card:has(>.pt-release-count) {position:relative;overflow:visible}
+body.lampa_view[data-lampa-theme] .card .card__view:has(>.pt-release-count) {overflow:visible!important}
 
 
 body.lampa_view.pt-mobile[data-lampa-theme][data-lampa-theme] :is(.minimal-back--overlay,.minimal-catalogue-filter-sheet .minimal-catalogue-filter-close,.minimal-frame-close) {

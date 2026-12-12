@@ -417,7 +417,13 @@ export default function onlineState(L){
   if(value.percent>=WATCHED_PERCENT){
    const aired=card.last_episode_to_air,seasons=Array.isArray(card.seasons)?card.seasons:[];
    const released=date=>!!date && Number.isFinite(Date.parse(date)) && Date.parse(date)<=Date.now();
-   const bound=aired && Number(aired.season_number)>0 && Number(aired.episode_number)>0 && released(aired.air_date)?aired:null;
+   // TMDB may still call today's broadcast "next" until its daily refresh.
+   let bound=null;
+   for(const row of [aired,card.next_episode_to_air,...(L.TimeTable?.get?.(card) || [])]){
+    const s=Number(row?.season_number),e=Number(row?.episode_number);
+    if(!(s>0 && e>0) || !released(row.air_date))continue;
+    if(!bound || s>Number(bound.season_number) || s===Number(bound.season_number) && e>Number(bound.episode_number))bound=row;
+   }
    value.episode++;value.time=0;value.percent=0;
    if(last.total && value.episode>last.total){
     const next=seasons.find(season=>Number(season.season_number)===value.season+1);

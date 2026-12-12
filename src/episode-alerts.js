@@ -12,6 +12,36 @@ export function updateAlerts(previous,release,seasons,read,now,dates=[]){
  if(previous && (season<previous.season || season===previous.season && count<previous.count))return previous;
  const watched=(s,e)=>Number(read(s,e)?.percent)>=WATCHED_PERCENT;
  const totals=new Map((Array.isArray(seasons)?seasons:[]).map(s=>[Number(s.season_number),Number(s.episode_count)]));
+ const started=s=>{
+  const n=s===season?count:totals.get(s);
+  for(let e=1;e<=n;e++){const mark=read(s,e);if(mark?.percent>0 || mark?.time>0)return true;}
+  return false;
+ };
+ const complete=s=>{
+  const n=s===season?count:totals.get(s);
+  if(!positive(n))return false;
+  for(let e=1;e<=n;e++)if(!watched(s,e))return false;
+  return true;
+ };
+ // One season premiere is one event, even for a whole-season drop.
+ if(season>1 && (!previous || season>previous.season || previous.premiere ||
+    previous.pending.length===previous.count && previous.pending.every(([s])=>s===season))){
+  const prior=totals.get(season-1);
+  const known=previous?.premiere && previous.season===season ||
+   previous?.season===season-1 && previous.count===prior && !previous.pending.length ||
+   complete(season-1);
+  if(!known && previous && season>previous.season)return previous;
+  const begun=known && started(season);
+  if(known && !begun){
+   if(previous?.premiere && previous.season===season && previous.count===count)return previous;
+   return {season,count,premiere:true,pending:[[season,1]],caughtUp:previous?.caughtUp || now};
+  }
+  if(previous && begun && !complete(season))return {season,count,trackingPaused:true,pending:[],caughtUp:previous?.caughtUp || now};
+ }
+ if(previous?.trackingPaused && season===previous.season){
+  if(complete(season))return {season,count,pending:[],caughtUp:now};
+  return previous;
+ }
  if(!previous){
   // A pre-upgrade timeline may already have been complete before the
   // next release. Reconstruct that day only from dated, contiguous marks.

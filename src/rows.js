@@ -1,3 +1,4 @@
+import {fillPreview} from './preview-fill.js';
 import rowNavigation from './row-navigation.js';
 import fitRail,{railLayout,settleRail} from './rail-fit.js';
 export default function fillRows(L,enabled){
@@ -65,7 +66,7 @@ export default function fillRows(L,enabled){
       }
       // Saved screens receive global idle/hero events too. Their geometry
       // becomes relevant again on the native visible/IntersectionObserver event.
-      if(root.closest('.activity:not(.activity--active)'))return;
+      if(root.closest('.activity:not(.activity--active)')){state.filling=false;return;}
       // A fitted row has no urgent sizing work during a remote gesture.
       // Check this before reading geometry after the focus styles changed.
       if(state.posterFitKey && document.body.classList.contains('pt-tv-busy')){deferred.add(line);return;}
@@ -78,6 +79,18 @@ export default function fillRows(L,enabled){
       if(!box.width)return;
       const nearby=first || box.bottom>=0 && box.top<=window.innerHeight+ahead;
       if(!nearby)return;
+      const activity=L.Activity?.active?.();
+      if(!state.filling && (activity?.component==='category' || activity?.component==='main') && line.data===state.data){
+        state.filling=true;
+        const active=()=>enabled() && lines.get(line)===state && root.isConnected && !root.closest('.activity:not(.activity--active)');
+        fillPreview(L,state.data,active,added=>{
+          if(line.more && line.items[line.items.length-1]===line.more && !line.more.render(true).classList.contains('card-more--first')){
+            line.items.pop();line.more.destroy();line.more=null;
+          }
+          state.data.results.push(...added);
+          line.emit('scroll');line.minimalMoreRefresh?.();schedule(line,state.data);
+        });
+      }
       const card=root.querySelector('.card,.full-person');if(!card)return;
       if(document.body.classList.contains('pt-tv') && root.classList.contains('minimal-cast-native')){
         const viewport=line.scroll && line.scroll.render(true),content=viewport && viewport.querySelector('.scroll__content');
