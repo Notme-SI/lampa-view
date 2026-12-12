@@ -1,0 +1,26 @@
+name: Check public anime feed IDs
+on:
+  push:
+    branches: [qa/shiki-feeds-05304]
+permissions: {}
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check public API
+        run: |
+          node --input-type=module <<'JS'
+          let n=0
+          for (let query of ['order=popularity&status=ongoing&kind=tv,ona','order=popularity&season=fall_2026&status=ongoing,released','order=popularity&season=summer_2026&status=released','order=aired_on&status=released&kind=tv','order=popularity&status=anons','order=popularity&status=released&kind=tv,ona','order=ranked&status=released&kind=tv,ona','order=popularity&kind=movie&status=released','ids=54492,58514,61987,1535,21']) {
+            try {
+              let r=await fetch('https://shikimori.io/api/animes?limit=48&page=1&'+query,{headers:{'User-Agent':'LampaView/0.5.304 (https://github.com/Notme-SI/lampa-view)'},signal:AbortSignal.timeout(14000)})
+              console.log(query,r.status)
+              const list=await r.json()
+              const ids=list.map(a=>[Number(a.id),a.kind==='movie'?1:0])
+              if (ids.length){n++;console.log('PUBLIC_IDS '+JSON.stringify([query,ids]))}
+            }catch(e){console.log(e.message.slice(0,40))}
+            await new Promise(resolve=>setTimeout(resolve,750))
+          }
+          if(!n)process.exitCode=1
+          JS
