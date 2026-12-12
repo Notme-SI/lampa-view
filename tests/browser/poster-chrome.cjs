@@ -32,7 +32,18 @@ const assert=require('node:assert/strict'),{chromium,webkit}=require(process.env
   }));
   assert.deepEqual(badges.map(b=>b.type),['Фильм','Сериал','Мультфильм','Аниме']);
   if(mode==='desktop'){
-   const material=await page.evaluate(()=>{const button=document.createElement('button');button.className='minimal-frame-control';document.body.appendChild(button);const read=n=>{const s=getComputedStyle(n);return [s.backgroundImage,s.backgroundColor,s.borderColor,s.boxShadow];};const result=[read(button),read(document.querySelector('#qa-posters .card__vote'))];button.remove();return result;});assert.ok(material.every(values=>values[1]!=='rgba(0, 0, 0, 0)'),'Gallery controls and poster tags have readable surfaces');
+   const material=await page.evaluate(()=>{
+    const read=n=>getComputedStyle(n).backgroundColor;
+    const controls=['minimal-frame-control minimal-frame-prev','minimal-frame-control minimal-frame-next','minimal-frame-position'].map(className=>{
+     const node=document.createElement('button');node.className=className;document.body.appendChild(node);
+     const fill=read(node);node.classList.add('focus');const outline=getComputedStyle(node).outlineStyle;
+     node.remove();return {fill,outline};
+    });
+    return {controls,tag:read(document.querySelector('#qa-posters .card__vote'))};
+   });
+   assert.ok(material.controls.every(n=>n.fill==='rgba(0, 0, 0, 0)'),'Gallery arrows and counter have no backdrop');
+   assert.ok(material.controls.slice(0,2).every(n=>n.outline==='solid'),'Remote focus on gallery arrows remains visible');
+   assert.notEqual(material.tag,'rgba(0, 0, 0, 0)','Poster tags keep a readable surface');
   }
   for(const b of badges){
    assert.ok(b.kind && b.quality && b.vote);assert.equal(b.source,'TMDB');assert.equal(b.label,'"TMDB"');assert.ok(b.kind.left>b.view.left && b.kind.left-b.view.left<9,'Kind badge sits next to the left edge');assert.ok(b.kindStyle.every(radius=>radius>0),'All four corners are rounded');assert.equal(b.kindFill,b.voteFill);assert.equal(b.qualityFill,b.voteFill);
