@@ -61,7 +61,7 @@ async function holiday(page,name){
     // Native Activity refreshes 1 s + 400 ms after interface_size changes.
     // Let it settle before mounting the isolated online screen.
     await page.waitForTimeout(1600);
-    await page.evaluate(()=>{Lampa.Api.sources.tmdb.get=(url,p,ok)=>setTimeout(()=>ok(url.includes('/season/')?{episodes:[{episode_number:1,name:'Название серии',vote_average:8.4,air_date:'2025-01-01'}]}:{logos:[]}),5);});
+    await page.evaluate(()=>{Lampa.Api.sources.tmdb.get=(url,p,ok)=>setTimeout(()=>ok(url.includes('/season/')?{episodes:[{episode_number:1,name:'Название серии',overview:'Описание серии',vote_average:8.4,air_date:'2025-01-01'}]}:{logos:[]}),5);});
     await stage(page,true,2);
     const sheet=page.locator('.pt-watch-filter-sheet');
     const openFilters=async()=>{
@@ -128,6 +128,30 @@ async function holiday(page,name){
      assert.ok(thumbnail.width<=136,'larger mobile preview still leaves room for title');
      const body=await page.locator('.nova-card__body').first().evaluate(node=>{const r=node.getBoundingClientRect();return {width:r.width,meta:getComputedStyle(node.querySelector('.nova-card__meta')).display};});
      assert.ok(body.width>=180,'List title retains readable width: '+JSON.stringify({body,thumbnail}));assert.equal(body.meta,'flex');
+    }
+    const marker=await page.locator('.nova-card--rowlist .pt-watch-percent--seen').first().evaluate(n=>[parseFloat(getComputedStyle(n).fontSize),n.querySelector('svg').getBoundingClientRect().width]);
+    if(mode!=='mobile')assert.ok(marker[0]>=15&&marker[1]>=18,JSON.stringify(marker));
+    const hero=await page.locator('.pt-watch-hero').first().evaluate(n=>({width:n.getBoundingClientRect().width,viewport:innerWidth,layout:document.body.getBoundingClientRect().width,left:n.getBoundingClientRect().left}));
+    assert.ok(Math.abs(hero.width-hero.layout)<2&&Math.abs(hero.left)<2,JSON.stringify(hero));
+    if(mode==='mobile'){
+     const observed=await page.locator('.pt-episode-overview').first().evaluate(n=>{
+      const history=[],calls=[];let played=0;
+      const old=LampaView.openReadableModal;LampaView.openReadableModal=o=>calls.push(o.value);
+      n.closest('.nova-card').addEventListener('click',()=>played++);
+      function check(words,width){
+       n.style.width=width+'px';n.textContent=Array(words).fill('Сюжет').join(' ');n.click();
+       history.push([Math.round(n.clientHeight/parseFloat(getComputedStyle(n).lineHeight)),calls.length,played]);
+      }
+      check(1,140);check(2,65);check(8,65);check(2,140);check(8,65);
+      n.style.removeProperty('width');
+      for(const value of ['Уличные законы - самые суровые. После переезда из Волгограда отличник Гриша сталкивается с незнакомыми порядками.','Полковник Никонов идет по следу воров, но что-то в новых преступлениях не дает ему покоя. Гриша знакомится с пацанами и учится держать удар.']){
+       n.textContent=value;n.click();
+       history.push([Math.round(n.clientHeight/parseFloat(getComputedStyle(n).lineHeight)),calls.length,played,calls.at(-1)===value]);
+      }
+      LampaView.openReadableModal=old;n.textContent='Описание серии';
+      return history;
+     });
+     assert.deepEqual(observed,[[1,0,0],[2,0,0],[2,1,0],[1,1,0],[2,2,0],[2,3,0,true],[2,4,0,true]]);
     }
     if(output){await page.waitForTimeout(200);await page.screenshot({path:path.join(output,name+'-'+mode+'-online-list.png')});}
     assert.deepEqual(r.errors,[]);await r.context.close();console.log(name+' '+mode+': five seasonal layouts, readable bright banner, centered icon, online Back and episode list passed');

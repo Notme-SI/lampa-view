@@ -1403,6 +1403,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function heroArt() {
+    const banner=window.LampaView?.detailBanner;
+    if(banner && banner.id===Number(movie.id) && banner.kind===tmdbKind(movie) && banner.url)return banner.url;
     return officialHeroArt() || pickArt(artSize());
   }
 
@@ -3790,6 +3792,13 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var first=available.find(function(item){return item.num>0;}) || available[0];
     var numbers=available.filter(function(item){return episodeSuffix(item);}).map(function(item){return displayEpisodeNumber(item);});
     var complete=!scope.group && !scope.named && window.LampaView?.bannerSeriesCompletion?.(movie,scope.season,numbers);
+    if(!scope.group && !scope.named && complete==='Доступные серии просмотрены'){
+      const season=(movie.seasons || []).find(row=>Number(row.season_number)===scope.season);
+      const next=movie.next_episode_to_air,latest=movie.last_episode_to_air;
+      const pending=Number(next?.season_number)===scope.season && Date.parse(next.air_date)>Date.now() ||
+        Number(latest?.season_number)===scope.season && Number(latest.episode_number)<Number(season?.episode_count);
+      if(pending)return {target:available[available.length-1],waiting:true};
+    }
     return {target:first,complete:complete || 'Доступные серии просмотрены'};
   }
 
@@ -4245,6 +4254,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     return bind(node, function () {
       if(centeredWatchLayout() && (Date.now()<movieContextUntil || Lampa.Select.opened()))return;
       var target=centeredWatchLayout()?node.data('nova-play-target'):pickResume(items);
+      if(node.data('nova-waiting')){
+        const episode=target?.card?.[0] || ui.list?.find('.nova-card.selector')[0];
+        if(episode)focusNode(episode);
+        return;
+      }
       if(target && centeredWatchLayout())focusNode(node,true);
       var checkpoint=node.data('nova-resume-film');
       if(checkpoint)window.LampaView?.sync?.resumeFilm?.(checkpoint);
@@ -4346,6 +4360,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   }
 
   function logoPick(list) {
+    if(window.LampaView?.pickTitleLogo)return window.LampaView.pickTitleLogo(list);
     if (!list || !list.length) return '';
     var lang = logoLang();
     var i;
@@ -4372,7 +4387,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function logoUrl(path) {
     if (!path) return '';
     try {
-      return Lampa.TMDB.image('t/p/' + logoSize() + String(path).replace('.svg', '.png'));
+      if(/\.svg$/i.test(path))return Lampa.TMDB.image('/t/p/original'+path,{preserveSize:true});
+      return Lampa.TMDB.image('t/p/' + logoSize() + String(path));
     } catch (e) {
       return '';
     }
@@ -4454,7 +4470,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
 
   function logoKey(target) {
     var card = target || movie;
-    return ((card && card.id) || 0) + ':' + logoLang();
+    return 'detail2:'+tmdbKind(card)+':'+((card && card.id) || 0) + ':' + logoLang();
   }
 
   function logoWarm(path) {
@@ -4627,7 +4643,9 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     var name = movie.title || movie.name || '';
     if (!logoOn()) return slot.removeClass('nova-hero__title--logo').text(name);
 
-    var ready = logoPeek(movie);
+    const selected=window.LampaView?.detailLogo;
+    var ready=selected && selected.id===Number(movie.id) && selected.kind===tmdbKind(movie) && selected.language===String(Lampa.Storage.get('language','ru') || 'ru').slice(0,2)?selected.path:
+      window.LampaView?.pickTitleLogo?.(movie.images?.logos) || logoPeek(movie);
     if (ready) return logoDraw(slot, ready, name);
 
     var want = movie.id;
@@ -4813,12 +4831,13 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if(seriesPanel.length){
       button.children('.pt-series-play-label').remove();
       button.parent().children('.pt-series-play-status').remove();
-      var callToAction=replay || (started || window.LampaView?.online?.resume?.(movie) || window.LampaView?.hasViewingHistory?.(movie)?lampaViewText('Продолжить'):lampaViewText('Смотреть'));
+      var callToAction=replay || (button.data('nova-waiting') || window.LampaView?.hasViewingHistory?.(movie)?lampaViewText('Продолжить'):lampaViewText('Смотреть'));
       var seasonText=seriesPanel.find('.pt-watch-season').first().text();
       label=(replay || lampaViewText('Продолжить просмотр'))+' · '+seasonText+suffix+(started && !replay && position>0?' · '+label.split(' · ').pop():'');
       var display=button.children('.pt-resume-copy');
       if(!display.length)display=$('<span class="pt-resume-copy"></span>').appendTo(button);
       display.text(callToAction);
+      if(button.data('nova-waiting'))label=callToAction;
     }else button.children('.pt-resume-copy').remove();
     if (button.attr('aria-label') !== label) {
       button.find('.nova-btn__label').text(label);
@@ -4968,6 +4987,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
         api.fetchBannerCountries(card,function(enriched){if(enriched && alive())heroMetadata(nav?null:pickResume(items));},alive);
       }
     }
+    button.data('nova-waiting',!!action.waiting);
     updateHeroAction(button, target,action.complete);
 
     var hint = [];
@@ -7258,6 +7278,8 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       if(list)box.on('pointerdown touchstart touchend mouseup',function(event){event.stopPropagation();}).on('click hover:enter',function(event){
         event.preventDefault();event.stopImmediatePropagation();
         var control=this,rail=control.closest('.scroll'),position=rail?.scrollTop;
+        // Measure the current layout on activation, including after a rotation or font change.
+        if(document.body.classList.contains('pt-mobile') && control.scrollHeight<=control.clientHeight+1)return;
         window.LampaView?.openReadableModal?.({value:control.textContent,title:lampaViewText('Описание'),onClose:function(){
           if(!control.isConnected)return;
           ui_focus=card.attr('data-nova-focus');

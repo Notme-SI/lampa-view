@@ -30,7 +30,7 @@ import C from './identity.cjs';
 import quality from './quality.js';
 import installWheel from './wheel.js';
 import catalogueScroll from './catalogue-scroll.js';
-import logoLoader,{matchCatalogue} from './logos.js';
+import logoLoader,{matchCatalogue,pickLogo} from './logos.js';
 import fillRows from './rows.js';
 import {canFocusOrdered,focusOrdered} from './ordered-focus.js';
 import unifiedSettings from './settings.js';
@@ -155,6 +155,7 @@ if (!ROOT.LampaView) {
     document.body.classList.toggle('pt-tablet',selected==='tablet' || selected==='auto' && !tv && tablet);
     P.layout=selected==='tablet' ? 'mobile' : selected==='auto' ? (tv ? 'tv' : portable || mobile || ROOT.innerWidth<=650 ? 'mobile' : 'desktop') : selected;
     ['mobile','tv','desktop'].forEach(mode=>document.body.classList.toggle('pt-'+mode,P.layout===mode));
+    document.body.classList.toggle('pt-detail-poster',P.layout!=='mobile' && L.Storage.get('lampa_view_detail_art','logo')==='poster');
     document.body.classList.toggle('pt-touch-captions',P.layout==='mobile' && touch);
     if(previous!==P.layout && appearanceTheme)appearanceTheme.update();
     if(previous!==P.layout && pinnedMenu)pinnedMenu.update();
@@ -180,7 +181,6 @@ if (!ROOT.LampaView) {
   function setTheme() {
     layout();
     document.body.classList.add('lampa_view');
-    document.body.classList.toggle('pt-detail-poster',L.Storage.get('lampa_view_detail_art','logo')==='poster');
     document.body.classList.toggle('card--no-cover',!yes('card_interfice_cover'));
     document.dispatchEvent(new Event('minimal:detail-layout'));
     if(pinnedMenu)pinnedMenu.update();
@@ -840,6 +840,7 @@ if (!ROOT.LampaView) {
     P.watchHistory=history;
     P.watchMenu={capture:captureProviderMenu,confirm:confirmWatchReset,playerActions,providerActions,show:showWatchMenu};
     P.hasViewingHistory=card=>!!card && (history.contains(card) || P.online.hasExactProgress(card));
+    P.pickTitleLogo=images=>pickLogo(images,String(L.Storage.get('language','ru') || 'ru').slice(0,2));
     P.bannerSeriesCompletion=(card,season,seen)=>bannerSeriesCompletion(L,card,P.online,season,seen);
     layout();interfaceLayout=interfaceSize(L);installTmdb(L);installFullGuard(L);installListGuard(L);torrentEpisodes(L,ROOT);inputs(L);
     artwork=installArtwork(L,()=>yes('lampa_view_enabled'));

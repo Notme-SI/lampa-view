@@ -1455,3 +1455,21 @@ test('long vertical seasons mount in order without replacing the first playable 
   cards().last().trigger('hover:enter');assert.equal(s.played(),60);assert.deepEqual(n.errors,[]);
  }finally{if(s)s.close();n.close();}
 });
+
+test('318560 waits on S1E7 without replay, opens E8 when released and replays after the finale',async()=>{
+ const n=await native({built:true}),{L}=n;let s;
+ const card={media_type:'tv',number_of_seasons:1,seasons:[{season_number:1,episode_count:8}],last_episode_to_air:{season_number:1,episode_number:7,air_date:'2020-12-11'},next_episode_to_air:{season_number:1,episode_number:8,air_date:'2099-12-18'}};
+ const update=e=>L.Timeline.update({hash:L.Utils.hash('1'+e+'Original'),card:'tv_318560',season:1,episode:e,percent:e===7?94:100,time:3157,duration:3342});
+ const render=async episodes=>{s=screen(n,{id:318560,episodes,card});L.Favorite.add('history',s.movie);await until(()=>s.root.find('.pt-resume-copy').length,'season control');await wait(300);};
+ const click=()=>s.root.find('[data-nova-focus=hero]').trigger('hover:enter');
+ try{
+  for(let i=1;i<=7;i++)update(i);await render([1,2,3,4,5,6,7,8]);
+  assert.equal(s.root.find('.pt-resume-copy').text(),'Продолжить');
+  assert.equal(s.root.find('.pt-watch-season-readout').text(),'Просмотрено 7 из 8');
+  assert.equal(s.root.find('.nova-hero__progress').attr('aria-label'),'Сезон 1: 87.5%');
+  click();assert.equal(s.played(),0);s.close();
+  card.last_episode_to_air={...card.next_episode_to_air,air_date:'2020-12-18'};card.next_episode_to_air=null;
+  await render([1,2,3,4,5,6,7,8]);assert.equal(s.root.find('.pt-resume-copy').text(),'Продолжить');click();assert.equal(s.played(),8);s.close();
+  update(8);await render([1,2,3,4,5,6,7,8]);assert.equal(s.root.find('.pt-resume-copy').text(),'Смотреть заново');click();assert.equal(s.played(),1);assert.deepEqual(n.errors,[]);
+ }finally{s?.close();n.close();}
+});

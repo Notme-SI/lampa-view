@@ -516,6 +516,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   const image=document.createElement('img');image.className='minimal-detail-logo';image.alt=card.title || card.name || '';image.decoding='async';image.fetchPriority='high';
   image.onload=()=>{if(title.isConnected){const translated=language!==String(L.Storage.get('language','ru') || 'ru').slice(0,2);title.classList.toggle('pt-hidden',!!(left || !translated) && document.body.classList.contains('lampa_view'));title.classList.toggle('minimal-detail-translation',translated && !left);image.classList.toggle('minimal-detail-logo--translated',translated && !left);image.classList.add('loaded');}};
   image.onerror=()=>{image.remove();title.classList.remove('pt-hidden','minimal-detail-translation');};
+  if(window.LampaView && card.id)window.LampaView.detailLogo={id:Number(card.id),kind:movie.media_type || (card.name?'tv':'movie'),language:String(L.Storage.get('language','ru') || 'ru').slice(0,2),path};
   title.before(image);image.src=L.TMDB.image('/t/p/'+(/\.svg$/i.test(path)?'original':logoSize())+path,{preserveSize:true});
  }
  const supplied=chooseLogo((event.data.images || card.images || {}).logos,L.Storage.get('language','ru'));
@@ -528,6 +529,13 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
  }
  if(background && start){
   start.classList.add('minimal-detail-backdrop');
+  const saveBanner=()=>{
+   if(background.isConnected && background.naturalWidth && card.id && window.LampaView){
+    window.LampaView.detailBanner={id:Number(card.id),kind:movie.media_type || (card.name?'tv':'movie'),url:background.currentSrc || background.src};
+   }
+  };
+  background.addEventListener('load',saveBanner);
+  saveBanner();
   let shade=body.querySelector('.minimal-detail-shade');
   if(!shade){shade=document.createElement('div');shade.className='minimal-detail-shade';shade.setAttribute('aria-hidden','true');background.after(shade);}
   // Keep the restored full-screen artwork even when the gallery uses part of
@@ -545,7 +553,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
    const rect=background.getBoundingClientRect(),scale=rect.height/(background.offsetHeight || rect.height) || 1;
    const minimum=getComputedStyle(start).getPropertyValue('--pt-detail-art-floor').trim();
    const measured=(start.getBoundingClientRect().bottom-rect.top)/scale;
-   const height=minimum?'max('+measured+'px, '+minimum+')':measured+'px';
+   const height=minimum && document.body.classList.contains('pt-desktop')?minimum:minimum?'max('+measured+'px, '+minimum+')':measured+'px';
    if(measured>0){if(background.style.getPropertyValue('--pt-detail-backdrop-height')!==height)background.style.setProperty('--pt-detail-backdrop-height',height);if(shade.style.height!==height)shade.style.height=height;}
   };
   fit();

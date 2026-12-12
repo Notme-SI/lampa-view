@@ -112,6 +112,7 @@ export default function unifiedSettings(api,L,version=''){
   const online=flag(L,'nova_plus_enabled'),seen=new Set();
   return source.filter(d=>{
    const n=d.param && d.param.name || '',text=String(d.field && d.field.name || '');
+   if(n==='lampa_view_detail_art' && typeof document!=='undefined' && document.body?.classList.contains('pt-mobile'))return false;
    if(seen.has(n))return false;seen.add(n);
    if(['lampa_view_mpv_plus','lampa_view_enabled','lampa_view_metadata','nova_plus_view','nova_plus_layout','nova_plus_order','minimal_search_filters','mpv_plus_recent_rows'].includes(n))return false;
    if(d.param && d.param.type==='button' && typeof d.onChange!=='function')return false;
