@@ -1,0 +1,14 @@
+Sources / Источники lampa.js:
+Закусь TV / Автопилот: https://hub.alcopa.cc/hub/u/YXblJI9HT
+AGNative (основа Автопилота): https://github.com/Llowmikee
+https://llowmikee.github.io/AppleTVAGNativeNG/appletv_agnative.js
+Nova Plus: https://github.com/amikdn/amikdn.github.io
+https://amikdn.github.io/nova_plus.js
+https://amikdn.github.io/card_overlay.js
+
+
+Lampa runtime fixture and adapted lens icon: https://github.com/yumata/lampa
+GNU GPL v2; see Lampa-GPL-2.0.txt.
+
+Selected online progress and compatibility fixes adapted from Nova Plus Community 1.0.0,
+nova-plus-community.js supplied by the user on 2026-10-21; see THIRD-PARTY.md.

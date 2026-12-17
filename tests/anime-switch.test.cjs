@@ -1,0 +1,27 @@
+const test=require('node:test'),assert=require('node:assert/strict'),native=require('./fixtures/native-lampa.cjs');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+test('anime catalogue menu replaces one activity, isolate both catalogues and preferences, and support mouse and remote navigation',async()=>{
+ const n=await native({built:true,requestPipeline:true,prepare(w,L){L.Search.init();}}),{w,L}=n;
+ try{
+  const screen=L.Platform.screen;L.Platform.screen=type=>type==='tv'?true:screen(type);
+  Object.defineProperty(w.HTMLElement.prototype,'offsetParent',{get(){return this.isConnected?w.document.body:null;},configurable:true});
+  const calls=[],shikiTimes=[];L.Listener.follow('request_before',event=>{if(/shikimori\.(io|one)\/api\/animes/.test(event.params.url))shikiTimes.push(Date.now());});L.Storage.set('minimal_anime_shikimori',true);
+  L.Api.sources.cub.list=(p,ok)=>{calls.push('cub:'+p.url);w.setTimeout(()=>ok({results:[{id:1,name:'Аниме',source:'cub',first_air_date:'2026-01-01'}]}),0);};
+  L.Api.sources.tmdb.get=(url,p,ok)=>{if(url==='tv/220542')return ok({id:220542,name:'Монолог фармацевта',poster_path:'/poster.jpg'});calls.push('tmdb:'+url);w.setTimeout(()=>ok({results:[{id:2,name:'Новое аниме',poster_path:'/poster.jpg',genre_ids:[16],original_language:'ja'}]}),0);};
+  const network=w.testNetwork;w.testNetwork=(url,ok,fail)=>{if(/shikimori\.(io|one)\/api\/animes/.test(url)){calls.push('shiki:'+url);w.setTimeout(()=>ok([{id:54492,kind:'tv',name:'Anime',russian:'Аниме',score:'8',aired_on:'2025-01-01',image:{original:'/poster.jpg'}}]),0);}else network(url,ok,fail);};
+  L.Activity.push({component:'category',url:'anime',source:'cub',title:'Аниме'});await wait(180);
+  let activity=L.Activity.active(),link=activity.activity.component,root=link.render(true);assert.equal(root.querySelectorAll('.minimal-anime-tabs,[role=tab]').length,0);assert.equal(root.querySelector('.minimal-anime-status').hidden,true);assert.equal(calls.length,3);assert.ok(calls.slice(0,2).every(s=>s.startsWith('cub:')));assert.ok(calls[2].startsWith('tmdb:'));
+  const standard=L.Storage.get('minimal_collection_rows_v2',{})['category:anime:standard'];assert.equal(standard.length,3);L.Storage.set('minimal_collections',{'category:anime:standard':{hidden:[standard[0].id]}});
+  const button=()=>w.document.querySelector('.pt-head-catalogue[data-mode=anime]');
+  const checkSelected=title=>assert.equal(L.Select.render().find('.selectbox-item.selected .selectbox-item__title').text(),title);
+  const choose=title=>L.Select.render().find('.selectbox-item').filter((_,item)=>item.querySelector('.selectbox-item__title').textContent===title).trigger('hover:enter');
+  const oldRoot=root;button().click();checkSelected('Основной каталог');choose('Shikimori');await wait(3500);
+  assert.ok(!oldRoot.isConnected);activity=L.Activity.active();link=activity.activity.component;root=link.render(true);assert.equal(activity.component,'category');assert.equal(activity.url,'anime');assert.equal(L.Storage.value('minimal_anime_catalogue'),'shikimori');assert.equal(calls.slice(3).filter(s=>s.startsWith('shiki:')).length,8);assert.equal(calls.slice(3).filter(s=>s.startsWith('tmdb:discover/tv?') && s.includes('with_original_language=ja')).length,0,'The carousel never requests an unrelated feed');button().click();checkSelected('Shikimori');L.Select.close();assert.equal(L.Storage.get('minimal_collection_rows_v2',{})['category:anime:shikimori'].length,8);assert.equal(link.items[0].data.url,'order=popularity&status=ongoing&kind=tv,ona');
+  L.Controller.toggle('head');
+  const beforeStandard=calls.length;w.jQuery(button()).trigger('hover:enter');choose('Основной каталог');await wait(180);link=L.Activity.active().activity.component;root=link.render(true);assert.equal(calls.length,beforeStandard+1);assert.ok(calls.slice(beforeStandard).every(s=>s.startsWith('cub:')));button().click();checkSelected('Основной каталог');L.Select.close();assert.ok(!link.items.some(row=>row.data.url===standard[0].id));assert.equal(L.Storage.get('minimal_collection_rows_v2',{})['category:anime:standard'].length,3);assert.ok(L.Storage.get('minimal_collections',{})['category:anime:shikimori']===undefined);
+  L.Activity.push({component:'category',url:'anime',source:'cub',title:'Аниме'});await wait(180);button().click();checkSelected('Основной каталог');L.Select.close();L.Activity.backward();assert.equal(L.Activity.active().url,'anime');assert.equal(L.Activity.active().minimal_anime_catalogue,'standard');assert.deepEqual(n.errors,[]);
+  for(let i=1;i<shikiTimes.length;i++)assert.ok(shikiTimes[i]-shikiTimes[i-1]>=340);
+  L.Storage.set('minimal_collections',{'category:anime:standard':{hidden:[...standard.map(row=>row.id),'?cat=anime&sort=top&airdate='+new Date().getFullYear(),'?cat=anime&sort=top','minimal:tmdb:anime:completed','minimal:tmdb:anime:features','minimal:tmdb:anime:upcoming']}});const count=calls.length;L.Activity.replace({minimal_anime_catalogue:'standard',minimal_anime_focus_tabs:true});await wait(100);assert.equal(calls.length,count);assert.ok(button());assert.equal(L.Activity.active().activity.component.items.length,0);
+  button().click();choose('Shikimori');await wait(100);assert.equal(calls.length,count,'returning to Shikimori should use its cache');assert.equal(L.Storage.value('minimal_anime_catalogue'),'shikimori');assert.equal(L.Activity.active().activity.component.items.length>0,true);assert.deepEqual(n.errors,[]);
+ }finally{n.close();}
+});
