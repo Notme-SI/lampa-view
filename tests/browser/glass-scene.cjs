@@ -400,7 +400,7 @@ async function run(engine, browser, mode) {
     if(staticFocus)assert.equal(after.transform,'none');
     assert.equal(after.indicator,'none');assert.match(after.halo,insetRing?/2px inset/:/1px inset/,'The inset contour follows the poster radius');
     assert.equal(await card.locator('.icon--history').count(),0);
-    if(!insetRing)assert.match(after.halo,/rgba\(255, 255, 255, 0.18\)/);
+    if(!insetRing)assert.match(after.halo,/rgba\(255, 255, 255, 0\.24\)/);
     assert.equal(after.opacity,'1');
 
     await card.evaluate(n=>n.classList.remove('focus'));
@@ -426,7 +426,7 @@ async function run(engine, browser, mode) {
     if(motion==='on'){assert.notEqual(style.duration,'0s');}
     else{assert.equal(style.transform,'none');assert.equal(style.duration,'0s');}
     assert.equal(style.edge,'none');assert.match(style.halo,insetRing?/2px inset/:/1px inset/);
-    if(!insetRing)assert.match(style.halo,/rgba\(255, 255, 255, 0.18\)/);
+    if(!insetRing)assert.match(style.halo,/rgba\(255, 255, 255, 0\.24\)/);
     assert.equal(await page.evaluate(()=>Lampa.Storage.get('animation')),stoppedNativeAnimation,'The plugin mode does not change the host preference');
    }
    await page.evaluate(value=>Lampa.Storage.set('animation',value),nativeAnimation);

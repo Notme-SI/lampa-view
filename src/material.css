@@ -221,7 +221,7 @@ body.lampa_view[data-lampa-theme] :is(.card .card__view,.nova-plus-root .nova__l
  content:'';position:absolute;inset:0!important;z-index:5;pointer-events:none;
  border:0!important;border-radius:inherit!important;
  background:none!important;outline:none!important;
- box-shadow:inset 0 0 0 1px #ffffffb3,0 0 22px rgba(255,255,255,.18)!important;
+ box-shadow:inset 0 0 0 1px #ffffffb3,0 0 22px rgba(255,255,255,var(--pt-poster-glow,.18))!important;
  opacity:var(--pt-card-halo-opacity,0)!important;
  transition:opacity .22s ease!important;-webkit-transition:opacity .22s ease!important;
 }
@@ -231,6 +231,14 @@ body.lampa_view[data-lampa-theme]:not(.pt-tv):not(.pt-touch-captions):not(.pt-ar
  --pt-card-halo-opacity:1;
 }
 body.lampa_view[data-lampa-theme]:not(.pt-tv):not(.pt-touch-captions):not(.pt-arrow-navigation) .card:is(.hover,:hover,.pt-card-pointer) {--pt-pointer-lift:translateY(-4.5px)}
+/* Keep the touch halo unchanged and brighten only the selected caption. */
+body.lampa_view:is(.pt-desktop,.pt-tv):not(.pt-tablet,.pt-touch-captions) {--pt-poster-glow:.24}
+body.lampa_view[data-lampa-theme]:is(.pt-desktop,.pt-tv):not(.pt-tablet,.pt-touch-captions) :is(.card,.nova-plus-root .nova__list--grid .nova-card):is(.focus,:focus-visible) :is(.card__title,.nova-card__title),
+body.lampa_view[data-lampa-theme].pt-desktop:not(.pt-tablet,.pt-touch-captions,.pt-arrow-navigation) :is(.card,.nova-plus-root .nova__list--grid .nova-card):is(.hover,:hover,.pt-card-pointer) :is(.card__title,.nova-card__title) {
+ color:var(--pt-accent-focus,#fff);
+ color:color-mix(in srgb,var(--pt-accent) 70%,white);
+ text-shadow:0 0 .45em rgba(255,255,255,.28);
+}
 /* Extend the clipping surface, not the rail/hit boxes: the first and last
    posters need the same halo room as cards in the middle of a row. */
 body.lampa_view[data-lampa-theme]:not(.pt-touch-captions,.pt-tv) .minimal-fit-posters>.items-line__body.pt-poster-edge-start {

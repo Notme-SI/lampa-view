@@ -1,6 +1,40 @@
+async function verifyInputSwitch(browser,mode,theme){
+ const {page,context,errors}=await setup(browser,{viewport:{width:1440,height:900},mode},{beforePlugin:p=>p.evaluate(theme=>{
+  Lampa.Params.init();Lampa.Menu.ready();Lampa.Search.init();Lampa.Storage.set('lampa_view_theme',theme);Lampa.Storage.set('menu_always',true);
+ },theme)});
+ try{
+  await page.evaluate(()=>{Lampa.DeviceInput.init();Lampa.Controller.observe();Navigator.follow('focus',e=>Lampa.Controller.focus(e.elem));});
+  const main=page.locator('.wrap__left .menu__item[data-action=main]').first();
+  const widths=()=>main.evaluate(item=>[item.offsetWidth,item.parentElement.clientWidth,item.querySelector('.menu__ico').getBoundingClientRect().left]);
+  const surface=()=>page.locator('.head .open--search').evaluate(n=>{const s=getComputedStyle(n);return [s.backgroundColor,s.borderColor,s.boxShadow,n.offsetWidth]});
+  await page.mouse.move(900,600);await page.waitForTimeout(300);
+  const closed=await widths(),normal=await surface();
+  await main.hover();await page.waitForTimeout(300);
+  const hover=await widths();
+  await page.mouse.move(900,600);
+  await page.evaluate(()=>Lampa.Controller.toggle('menu'));
+  await page.keyboard.press('ArrowDown');await page.waitForSelector('body.pt-arrow-navigation.menu--open');
+  await page.waitForTimeout(300);
+  const keys=await widths();
+  assert.deepEqual(await surface(),normal,theme+' '+mode+' inactive search keeps its surface under arrow navigation');
+  for(const [row,list,icon] of [hover,keys]){
+   assert.ok(row>closed[0]*2 && Math.abs(row-list)<=1,'Expanded focus covers the full row '+JSON.stringify({closed,hover,keys}));
+   assert.ok(Math.abs(icon-closed[2])<1,'Pinned icons stay anchored');
+  }
+  await page.evaluate(()=>{const root=document.querySelector('.wrap__left');Lampa.Controller.collectionSet(root);Lampa.Controller.collectionFocus(root.querySelector('[data-action=main]'),root)});
+  await page.waitForSelector('.wrap__left [data-action=main].focus');
+  if(process.env.LAMPA_NAV_CAPTURE)await page.screenshot({path:require('node:path').join(process.env.LAMPA_NAV_CAPTURE,mode+'-'+theme+'.png')});
+  await page.mouse.move(800,500);await page.waitForSelector('body:not(.pt-arrow-navigation)');
+  await page.waitForTimeout(300);assert.deepEqual(await surface(),normal);
+  await page.evaluate(()=>Lampa.Controller.toggle('content'));await page.waitForTimeout(300);
+  assert.deepEqual(await widths(),closed,'Collapse restores compact rail');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+}
 const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE),{setup}=require('../fixtures/native-browser.cjs');
-(async()=>{const browser=await chromium.launch({headless:true});try{
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});try{
  for(const theme of ['minimal','glass'])for(const mode of ['desktop','tv']){
+  await verifyInputSwitch(browser,mode,theme);
   const r=await setup(browser,{viewport:mode==='mobile'?{width:393,height:852}:{width:1280,height:720},mode},{beforePlugin:page=>page.evaluate(()=>{Lampa.Params.init();Lampa.Search.init();Lampa.Listener.send('app',{type:'ready'});})}),{page}=r;
   await page.evaluate(theme=>{Lampa.Storage.set('lampa_view_theme',theme);Lampa.DeviceInput.init();Lampa.Controller.observe();Navigator.follow('focus',e=>Lampa.Controller.focus(e.elem));},theme);
   const material=await page.evaluate(()=>{const controls=[...document.querySelectorAll('.head__menu-icon,.head__backward,.head__action.open--search,.head__action.open--settings')];controls.forEach(n=>n.classList.remove('focus','hover'));return controls.map(n=>({bg:getComputedStyle(n).backgroundColor,image:getComputedStyle(n).backgroundImage}));});assert.equal(new Set(material.map(v=>JSON.stringify(v))).size,1,'Separate header controls use the Search background style');assert.equal(await page.locator('.head .open--search').getAttribute('data-pt-placeholder'),'Поиск');

@@ -40,10 +40,22 @@ async function run(browser,mode,theme){
   assert.equal(await page.locator('#qa-input .pt-poster-selection').count(),0,'No added Play layer on any poster');
   assert.equal(await film.locator('.icon--history').evaluate(n=>getComputedStyle(n).display),'none','Central Play is hidden on every device');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const caption=card=>card.evaluate(n=>{
+   const style=selector=>{const el=n.querySelector(selector),s=getComputedStyle(el);return [s.color,s.textShadow,el.offsetWidth,el.offsetHeight]};
+   return {title:style('.card__title'),year:style('.card__age')};
+  });
+  const first=await caption(film),next=await caption(series);
+  const selected=async(card,idle)=>{
+   const current=await caption(card);
+   assert.match(current.title[1],/rgba\(255, 255, 255, 0.28\)/);
+   assert.deepEqual(current.title.slice(2),idle.title.slice(2));
+   assert.deepEqual(current.year,idle.year);
+  };
   if(mode==='desktop'){
    await film.hover();
    await page.waitForFunction(()=>{const label=document.querySelector('#qa-input .pt-card-watch__badge');return label && getComputedStyle(label).visibility==='visible';});
    await settledTransform(page,'#qa-input .card .card__view',-4.5);
+   await selected(film,first);assert.deepEqual(await caption(series),next);
    await page.mouse.move(2,2);
    await settledTransform(page,'#qa-input .card .card__view',0);
    assert.equal(await film.locator('.card__view').evaluate(n=>getComputedStyle(n).transform),'none');
@@ -65,7 +77,7 @@ async function run(browser,mode,theme){
    await page.evaluate(motion=>Lampa.Storage.set('lampa_view_card_motion',motion),motion);
    await page.waitForFunction(motion=>document.body.dataset.ptCardMotion===motion,motion);
    const stopped=await film.locator('.card__view').evaluate(n=>{const s=getComputedStyle(n),halo=getComputedStyle(n,'::after');return {transform:s.transform,transition:s.transitionDuration,shadow:halo.boxShadow};});
-   assert.equal(stopped.transform,'none',motion+' stops movement with OS reduction');assert.equal(stopped.transition,'0s');assert.match(stopped.shadow,insetFocus?/2px inset$/:/rgba\(255, 255, 255, 0.18\)/);
+   assert.equal(stopped.transform,'none',motion+' stops movement with OS reduction');assert.equal(stopped.transition,'0s');assert.match(stopped.shadow,insetFocus?/2px inset$/:/rgba\(255, 255, 255, 0\.24\)/);
   }
   await page.evaluate(()=>Lampa.Storage.set('lampa_view_card_motion','on'));
   await settledTransform(page,'#qa-input .card .card__view',focusedOffset);
@@ -78,13 +90,14 @@ async function run(browser,mode,theme){
   assert.equal(await film.locator('.card__age').textContent(),'2020');
   assert.equal(await film.locator('.card__vote').evaluate(n=>getComputedStyle(n).opacity),'1','Our own rating remains visible');
   const paint=await film.locator('.card__view').evaluate(n=>({shadow:getComputedStyle(n,'::after').boxShadow,edge:getComputedStyle(n,'::after').backgroundImage}));
-  if(!insetFocus)assert.match(paint.shadow,/rgba\(255, 255, 255, 0.18\).*22px/);
+  if(!insetFocus)assert.match(paint.shadow,/rgba\(255, 255, 255, 0\.24\).*22px/);
   assert.equal(paint.edge,'none');assert.match(paint.shadow,insetFocus?/2px inset$/:/1px inset/,'The selection edge follows the rounded poster');
   assert.equal(await film.locator('.icon--history').evaluate(n=>getComputedStyle(n).display),'none','Selection never restores central Play');
   await page.waitForFunction(()=>{const label=document.querySelector('#qa-input .pt-card-watch__badge');return label && getComputedStyle(label).visibility==='visible';},null,{timeout:4000}).catch(async e=>{throw Error(e.message+' '+JSON.stringify(await page.evaluate(()=>({body:document.body.className,node:document.querySelector('#qa-input .card').outerHTML}))));});
   assert.equal(await film.locator('.pt-card-watch__time').textContent(),'15:15');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(330);
+  await selected(series,next);assert.deepEqual(await caption(film),first);
   assert.equal(await film.locator('.card__view').evaluate(n=>getComputedStyle(n).boxShadow),'none','The previous halo disappears after moving focus');
   assert.equal(await film.locator('.card__view').evaluate(n=>getComputedStyle(n,'::after').opacity),'0','The previous halo fades out completely');
   await settledTransform(page,'#qa-input .card:nth-child(2) .card__view',focusedOffset);
@@ -119,9 +132,9 @@ async function run(browser,mode,theme){
    assert.equal(controls.filter(c=>c.focus).length,1);
    const inactive=controls.filter(c=>!c.focus),focused=controls.find(c=>c.focus);
    for(const control of inactive)assert.deepEqual(control.material,inactive[0].material);
-   if(mode==='tv' && theme==='glass')for(const control of inactive){
-    assert.equal(control.material[0],'rgba(0, 0, 0, 0)','Inactive TV controls share the capsule background');
-    assert.equal(control.material[1],'rgba(0, 0, 0, 0)','Inactive TV controls have no individual border');
+   if(theme==='glass')for(const control of inactive){
+    assert.equal(control.material[0],'rgba(0, 0, 0, 0)','Inactive Glass controls share the capsule background');
+    assert.equal(control.material[1],'rgba(0, 0, 0, 0)','Inactive Glass controls have no individual border');
    }
    assert.notDeepEqual(focused.material,inactive[0].material);
   }
@@ -139,7 +152,7 @@ async function run(browser,mode,theme){
 }
 (async()=>{
  for(const engine of [chromium,webkit]){
-  const browser=await engine.launch();
+  const browser=await engine.launch({executablePath:engine===chromium?process.env.CHROMIUM_EXECUTABLE:process.env.WEBKIT_EXECUTABLE});
   try{for(const mode of ['desktop','tv'])for(const theme of ['minimal','glass']){
    await run(browser,mode,theme);
    console.log(engine.name(),mode,theme,'mouse and arrow metadata, normal caption actions and single header selection passed');
