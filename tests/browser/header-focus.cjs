@@ -6,20 +6,29 @@ async function verifyInputSwitch(browser,mode,theme){
   await page.evaluate(()=>{Lampa.DeviceInput.init();Lampa.Controller.observe();Navigator.follow('focus',e=>Lampa.Controller.focus(e.elem));});
   const main=page.locator('.wrap__left .menu__item[data-action=main]').first();
   const widths=()=>main.evaluate(item=>[item.offsetWidth,item.parentElement.clientWidth,item.querySelector('.menu__ico').getBoundingClientRect().left]);
+  const geometry=()=>main.evaluate(item=>{
+   const panel=item.closest('.wrap__left'),box=panel.getBoundingClientRect();
+   const rect=node=>{
+    const r=node.getBoundingClientRect(),s=getComputedStyle(node);
+    return [r.left-box.left,r.top-box.top,r.width,r.height].map(Math.round).concat(s.borderRadius);
+   };
+   const badge=panel.querySelector('.pt-menu-notices');
+   badge.hidden=false;badge.textContent='12';
+   return [panel,item.parentNode,item,item.querySelector('.menu__ico'),item.querySelector('.menu__text'),badge.parentNode,badge,...panel.querySelectorAll('.menu__case')].map(rect);
+  });
   const surface=()=>page.locator('.head .open--search').evaluate(n=>{const s=getComputedStyle(n);return [s.backgroundColor,s.borderColor,s.boxShadow,n.offsetWidth]});
   await page.mouse.move(900,600);await page.waitForTimeout(300);
   const closed=await widths(),normal=await surface();
   await main.hover();await page.waitForTimeout(300);
-  const hover=await widths();
+  const hover=await widths(),hoverLayout=await geometry();
   await page.mouse.move(900,600);
   await page.evaluate(()=>Lampa.Controller.toggle('menu'));
   await page.keyboard.press('ArrowDown');await page.waitForSelector('body.pt-arrow-navigation.menu--open');
   await page.waitForTimeout(300);
-  const keys=await widths();
+  const keys=await widths(),keyLayout=await geometry();
   assert.deepEqual(await surface(),normal,theme+' '+mode+' inactive search keeps its surface under arrow navigation');
-  for(const [row,list,icon] of [hover,keys]){
+  for(const [row,list] of [hover,keys]){
    assert.ok(row>closed[0]*2 && Math.abs(row-list)<=1,'Expanded focus covers the full row '+JSON.stringify({closed,hover,keys}));
-   assert.ok(Math.abs(icon-closed[2])<1,'Pinned icons stay anchored');
   }
   await page.evaluate(()=>{const root=document.querySelector('.wrap__left');Lampa.Controller.collectionSet(root);Lampa.Controller.collectionFocus(root.querySelector('[data-action=main]'),root)});
   await page.waitForSelector('.wrap__left [data-action=main].focus');
@@ -28,6 +37,13 @@ async function verifyInputSwitch(browser,mode,theme){
   await page.waitForTimeout(300);assert.deepEqual(await surface(),normal);
   await page.evaluate(()=>Lampa.Controller.toggle('content'));await page.waitForTimeout(300);
   assert.deepEqual(await widths(),closed,'Collapse restores compact rail');
+  await page.evaluate(()=>Lampa.Storage.set('menu_always',false));
+  await page.waitForSelector('body:not(.pt-menu-pinned)');
+  await page.evaluate(()=>Lampa.Controller.toggle('menu'));
+  await page.waitForSelector('body.menu--open');await page.waitForTimeout(300);
+  const ordinary=await geometry();
+  assert.deepEqual(hoverLayout,ordinary,mode+' '+theme+' mouse expansion matches ordinary menu');
+  assert.deepEqual(keyLayout,ordinary,mode+' '+theme+' arrow expansion matches ordinary menu');
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 }
