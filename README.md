@@ -1,4 +1,4 @@
-# Lampa View 1.0.0
+# Lampa View
 
 ![Lampa View на телевизоре, компьютере и телефоне](docs/assets/lampa-view.png)
 
