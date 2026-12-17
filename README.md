@@ -14,7 +14,7 @@ https://notme-si.github.io/lampa-view/lampa.js
 
 ## Загрузочный экран
 
-Для стандартной установки на сервере выполните команду от имени root. [Системные требования](server/README.md)
+Для стандартной установки на сервере выполните команду. [Системные требования](server/README.md)
 
 ```sh
 curl -fsSL https://notme-si.github.io/lampa-view/install.sh | sh
