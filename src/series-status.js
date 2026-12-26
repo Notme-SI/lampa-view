@@ -266,10 +266,37 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
  const alerts=episodeAlerts(L);
  const cards=new WeakMap(),cache=new Map(),pending=new Map(),queue=[];let running=0,saveTimer;
  const storage='minimal_series_release_v5',lifetime=900000,retention=86400000;
- const saved=L.Storage && L.Storage.get?readCache(L,storage,[]):[];
- if(Array.isArray(saved))for(const pair of saved.slice(-80))if(Array.isArray(pair) && typeof pair[0]==='string' && pair[1] && pair[1].details && Date.now()-pair[1].at<retention)cache.set(pair[0],pair[1]);
+ const snapshots='minimal_release_snapshot_v1';
+ let disk=[];
+ try{disk=JSON.parse(window.localStorage.getItem(snapshots) || '[]');}catch(e){}
+ const session=L.Storage && L.Storage.get?readCache(L,storage,[]):[];
+ const saved=[...(Array.isArray(disk)?disk:[]),...(Array.isArray(session)?session:[])].filter(pair=>
+  Array.isArray(pair) && Number.isFinite(pair[1]?.at) && pair[1].at<=Date.now() && pair[1].details &&
+  (!pair[1].dates || Array.isArray(pair[1].dates))).sort((a,b)=>a[1].at-b[1].at);
+ // A previous session can paint immediately but must revalidate in the background.
+ for(const [key,entry] of saved){
+  if(typeof key!=='string' || Date.now()-entry.at>=retention)continue;
+  cache.delete(key);cache.set(key,entry);
+  if(cache.size>80)cache.delete(cache.keys().next().value);
+ }
+ const cold=new Set(cache.keys());
  const cacheKey=data=>(data.source==='minimal_shiki'?'shiki-seasoned':'tmdb')+':'+data.id+':'+(L.Storage && L.Storage.get?L.Storage.get('language','ru'):'ru');
- function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(L.Storage && L.Storage.set)writeCache(L,storage,Array.from(cache).filter(([,entry])=>entry.details).slice(-80));},150);}
+ function persist(){
+  clearTimeout(saveTimer);saveTimer=null;
+  const rows=Array.from(cache).filter(([,entry])=>entry.details).slice(-80);
+  writeCache(L,storage,rows);
+  // Only release metadata, never viewer progress. Bound the persistent copy.
+  let size=0;
+  const compact=[];
+  for(const [key,entry] of rows.reverse()){
+   const row=[key,{at:entry.at,value:entry.value,details:entry.details,dates:(entry.dates || []).slice(-64)}];
+   const length=JSON.stringify(row).length;
+   if(size+length<=320000){compact.unshift(row);size+=length;}
+  }
+  try{window.localStorage.setItem(snapshots,JSON.stringify(compact));}catch(e){}
+ }
+ function save(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,150);}
+ if(typeof window!=='undefined')window.addEventListener?.('pagehide',()=>{if(saveTimer)persist();});
  function detailsOnly(json){if(json.source==='minimal_shiki')return {id:json.id,source:json.source,episodes:json.episodes,episodes_aired:json.episodes_aired,status:json.status,minimal_release_season:json.minimal_release_season};return {id:json.id,number_of_seasons:json.number_of_seasons,seasons:(Array.isArray(json.seasons)?json.seasons:[]).map(s=>({season_number:s.season_number,name:s.name,episode_count:s.episode_count,air_date:s.air_date})),last_episode_to_air:json.last_episode_to_air,next_episode_to_air:json.next_episode_to_air,episode_run_time:json.episode_run_time};}
  function paint(node){
   const data=cards.get(node),focused=node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch');
@@ -278,7 +305,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
   const series=data.media_type!=='movie' && !!(data.name || data.original_name || data.first_air_date || data.media_type==='tv');
   const history=series && inHistory(node);
   const key=cacheKey(data),entry=cache.get(key),age=entry?Date.now()-entry.at:Infinity;
-  const fresh=entry && (age<(entry.details?(history?120000:lifetime):60000) || entry.retryAt>Date.now());
+  const fresh=entry && !cold.has(key) && (age<(entry.details?(history?120000:lifetime):60000) || entry.retryAt>Date.now());
   const known=age<retention && entry,facts=known?.value;
   const details=known?.details,historyData=details?{...data,last_episode_to_air:details.last_episode_to_air || data.last_episode_to_air,next_episode_to_air:details.next_episode_to_air,episode_run_time:details.episode_run_time || data.episode_run_time,number_of_seasons:details.number_of_seasons || data.number_of_seasons,seasons:Array.from(new Map([...(Array.isArray(data.seasons)?data.seasons:[]),...(Array.isArray(details.seasons)?details.seasons:[])].map(season=>[Number(season.season_number),season])).values())}:data;
   const fetchable=series && (!data.source || ['cub','tmdb','trakt','minimal_shiki'].includes(data.source)) && Number(data.id)>0;
@@ -305,7 +332,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
    }else badge?.remove();
   }
   let box=view.querySelector('.pt-series-status');
-  if(focused && available && flag(L,'card_episodes',true)){
+  if((focused || history) && available && flag(L,'card_episodes',true)){
    if(!box){box=document.createElement('div');box.className='pt-series-status';view.appendChild(box);}
    const group=namedSeason(historyData,available.season),published=group?Number((group.match(/\d+/)||[])[0]):0;
    const text=releaseCaption(available,published || available.season);
@@ -328,7 +355,7 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
    running++;let done=false;
    const finish=(json,display,dates=[])=>{
     if(done)return;
-    done=true;running--;pending.delete(task.key);
+    done=true;running--;pending.delete(task.key);cold.delete(task.key);
     const table=L.TimeTable?.get?.(task.data) || [],old=cache.get(task.key);
     const valid=json && Number(json.id)===Number(task.data.id);
     const details=valid?detailsOnly(json):null;
@@ -349,6 +376,18 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
    if(task.data.source==='minimal_shiki'){requestShikiRelease(L,task.data,(json,status)=>finish(json && {...json,source:'minimal_shiki'},status));continue;}
    const receive=json=>{
     const card={...task.data,...json};
+    // A season book may be much slower than the title. Paint dated facts
+    // immediately when the broadcast mapping is known, then refine the result.
+    if(json && Number(json.id)===Number(task.data.id) && json.last_episode_to_air &&
+       (!isAnime(card) || Number(json.number_of_seasons)!==1 || animeBroadcastRanges(card).length>1)){
+     const value=releaseStatus(card),previous=cache.get(task.key);
+     if(value?.count && (!previous?.value || value.season>previous.value.season ||
+       value.season===previous.value.season && value.count>previous.value.count)){
+      cache.set(task.key,{at:Date.now(),details:detailsOnly(json),dates:previous?.dates || [],value});
+      save();
+      for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);
+     }
+    }
     const airDates=(rows,season)=>Number(rows?.season_number)===season && Array.isArray(rows.episodes_original || rows.episodes)?
      (rows.episodes_original || rows.episodes).filter(e=>Number(e.season_number)===season && e.air_date).map(({season_number,episode_number,air_date})=>({season_number,episode_number,air_date})):[];
     if(json && Number(json.id)===Number(task.data.id) && isAnime(card) && Number(json.number_of_seasons)===1 && L.Utils && L.Utils.splitEpisodesIntoSeasons){

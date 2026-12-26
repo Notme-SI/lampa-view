@@ -347,3 +347,22 @@ test('a dated current anime season can start tracking without prior seasons on t
  assert.deepEqual(updateAlerts(first,{season:4,count:13},[],read,now).pending,[[4,12],[4,13]]);
  assert.equal(updateAlerts(null,{season:4,count:11},[],(s,e)=>e===2?{}:read(s,e),now,[date]),undefined);
 });
+test('Tokyo 61→63 counts E13 independently of dismissed E12, E13 and completed E12',()=>{
+ const card={id:105009,source:'tmdb',media_type:'tv',name:'Токийские мстители',number_of_seasons:1,seasons:[{season_number:1,episode_count:63}]};
+ const date=[{season_number:1,episode_number:63,air_date:'2026-01-03'}];
+ for(const dismissed of [0,12,13]){
+  const storage={},api=mod('episode-alerts').default({Storage:{get:(k,d)=>storage[k]??d,set:(k,v)=>storage[k]=v}});
+  let watched=11;
+  const online={reader:()=>((s,e)=>({percent:s===4 && e<=watched || s<4?100:0,updated:Date.parse('2026-01-01')}))};
+  assert.equal(api(card,{season:4,count:11},online),0);
+  assert.equal(api(card,{season:4,count:13},online,date),2);
+  if(dismissed)api.dismiss(card,[[4,dismissed]]);
+  watched=12;
+  assert.equal(api(card,{season:4,count:13},online,date),dismissed===13?0:1);
+  assert.deepEqual(api.pending(card),dismissed===13?[]:[[4,13]]);
+ }
+ const api=mod('episode-alerts').default({Storage:{get:(k,d)=>d}});
+ const online={reader:()=>((s,e)=>({percent:s===4 && e===12?100:0,updated:Date.parse('2026-01-01')}))};
+ assert.equal(api(card,{season:4,count:13},online,date),1);
+ assert.deepEqual(api.pending(card),[[4,13]]);
+});

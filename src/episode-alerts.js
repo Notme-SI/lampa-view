@@ -138,6 +138,19 @@ export default function episodeAlerts(L){
   });
   let next=updateAlerts(old,shiki?{...release,season:1}:release,seasons,
    shiki?(s,e)=>raw(Number(release.season)||s,e)?.percent>=WATCHED_PERCENT?{percent:100}:raw(s,e):raw,Date.now(),shiki?[]:dates);
+  // A device may only have the last completed timecode (e.g. S4E12).
+  // Never synthesize watched marks for the rest of the season. Only the
+  // immediately following dated broadcast qualifies, not a future total.
+  if(!shiki && (!old || old.trackingPaused || old.premiere) && !next?.pending.length &&
+     positive(release.season) && positive(release.count) && release.count>1 &&
+     (!old || old.season===release.season && old.count<=release.count)){
+   const s=release.season,e=release.count,prior=raw(s,e-1),current=raw(s,e);
+   const date=dates.find(row=>Number(row.season_number)===s && Number(row.episode_number)===e)?.air_date;
+   const now=Date.now(),stamp=Number(prior?.updated),time=stamp<1e11?stamp*1000:stamp;
+   if(prior?.percent>=WATCHED_PERCENT && time>0 && Date.parse(date)>time && Date.parse(date)<=now &&
+      !(current?.percent>=WATCHED_PERCENT) && !history.dismissed(card,s,e))
+    next={season:s,count:e,pending:[[s,e]],caughtUp:time};
+  }
   if(next?.pending.length){
    const pending=next.pending.filter(([s,e])=>!history.dismissed(card,s,e));
    if(pending.length!==next.pending.length)next={...next,pending,premiere:false};

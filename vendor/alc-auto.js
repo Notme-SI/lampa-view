@@ -1664,8 +1664,18 @@
     var a = keyName(v.key), b = keyName(k);
     return a !== null && a === b && (keyLang(k) === v.lang || keyLang(k) === 'und' || v.lang === 'und');
   }
-  function getChoice(id) {
-    var c = choiceStore()[id] || {};
+  function titleVoices() {
+    return window.LampaView && window.LampaView.watchHistory && window.LampaView.watchHistory.voices;
+  }
+  function rememberStudio(movie,voice,automatic) {
+    var prefs=titleVoices(),name=keyName(voice.key);
+    if(prefs && name && (!automatic || !prefs.get(movie)))prefs.choose(movie,voice.label || name);
+  }
+  function getChoice(movie) {
+    var c = Object.assign({},choiceStore()[movie.id] || {}),prefs=titleVoices(),wanted=prefs && prefs.get(movie);
+    if(wanted && !prefs.matches(keyName(c.voice),wanted)){
+      c.voice='v:und:'+norm(wanted);c.pin='';c.src='';
+    }
     if (c.voice) c.voice = normKey(c.voice);
     return c;
   }
@@ -3193,7 +3203,7 @@
         copyHidden(el, work);
         hidden(work, 'alc_pb', pb);
       }
-      saveChoice(self.session.movie.id, { voice: v.key, src: r.src, pin: '' });   // the source of the voice now playing; a fixed source was for the other voice
+      rememberStudio(self.session.movie,v);saveChoice(self.session.movie.id, { voice: v.key, src: r.src, pin: '' });   // the source of the voice now playing; a fixed source was for the other voice
       registerPlaying(pb, episode);
       pb.verifySoon(episode);
       setMulti(pb, episode);
@@ -4444,7 +4454,7 @@
     this.onChange = onChange || function () {};
     this.onTmdb = function () {};                // TMDB's season s arrived (the view repaints that row)
     this.session = null;
-    this.key = getChoice(movie.id).voice || '';   // the voice of the title ('' = none yet: see autoPick)
+    this.key = getChoice(movie).voice || '';   // the voice of the title ('' = none yet: see autoPick)
     this.pin = ''; this.pinKey = '';             // a source fixed by hand here (see pinFor)
     this.tmdb = {}; this.tmdbIdx = {};           // season -> TMDB episodes (null while asked), by number
     this.tmdbQ = []; this.tmdbRun = 0; this.tmdbTry = {};   // seasons to ask TMDB for (see tmdbOf)
@@ -4509,7 +4519,7 @@
   };
   // the viewer's choice changed elsewhere (the player's voice list, the quick start's menu)
   TitleModel.prototype.syncChoice = function () {
-    var ch = getChoice(this.movie.id);
+    var ch = getChoice(this.movie);
     if (ch.voice && ch.voice !== this.key) { this.key = ch.voice; this.pin = ''; this.pinKey = ''; }
     this.next = null;
     this.touch();
@@ -4601,7 +4611,7 @@
     var k = 'v' + s;
     if (k in this.memo) return this.memo[k];
     var vs = this.key ? this.voicesAt(s) : [];
-    return (this.memo[k] = this.key ? variantFor(vs, findVoice(vs, this.key), getChoice(this.movie.id).src) : null);
+    return (this.memo[k] = this.key ? variantFor(vs, findVoice(vs, this.key), getChoice(this.movie).src) : null);
   };
   // every voice of the title: the season on screen first, then the other seasons loaded
   TitleModel.prototype.allVoices = function () {
@@ -4699,7 +4709,7 @@
   // the title's voice (src: a source fixed by hand, '' = automatic)
   TitleModel.prototype.setPin = function (voice, src) {
     this.key = voice.key; this.pin = src || ''; this.pinKey = voice.key; this.next = null;
-    saveChoice(this.movie.id, { voice: voice.key, pin: src || '' });
+    rememberStudio(this.movie,voice);saveChoice(this.movie.id, { voice: voice.key, pin: src || '' });
     this.touch();
   };
   TitleModel.prototype.setVoice = function (v) { this.setPin(v, ''); };
@@ -4708,7 +4718,7 @@
   TitleModel.prototype.pinFor = function (voice) {
     if (!voice) return '';
     if (this.pinKey === voice.key) return this.pin || '';
-    var ch = getChoice(this.movie.id);
+    var ch = getChoice(this.movie);
     return ch.voice === voice.key && ch.pin && voice.cands.some(function (c) { return c.src === ch.pin; }) ? ch.pin : '';
   };
   // No voice remembered: the best one is picked where the screen opened (once; not saved until
@@ -4854,7 +4864,7 @@
     if (this.next && this.next.k === k) return this.next;
     var p = quickPlan(this.movie), tl = timelineOf(this.movie, p.season, p.episode);
     var n = list.length && list.indexOf(p.season) < 0 ? { s: list[0], e: 1, fresh: true }
-      : { s: p.season, e: p.episode, fresh: !(tl && tl.percent > 0) && p.episode === 1 && !getChoice(this.movie.id).episode };
+      : { s: p.season, e: p.episode, fresh: !(tl && tl.percent > 0) && p.episode === 1 && !getChoice(this.movie).episode };
     n.k = k;
     return (this.next = n);
   };
@@ -5670,12 +5680,12 @@
     }
     // series: keep = the voice becomes the title's voice (a tap on its own card); else a one-off
     function playEpisode(v, s, e, keep) {
-      if (keep) saveChoice(movie.id, { voice: v.key, season: s });
+      if (keep) { rememberStudio(movie,v);saveChoice(movie.id, { voice: v.key, season: s }); }
       startPb(v, s, e, model.playlist(s, v), true);
     }
     function playMovie(v) {
       if (v.key !== model.key) model.setVoice(v);
-      saveChoice(movie.id, { voice: v.key });
+      rememberStudio(movie,v);saveChoice(movie.id, { voice: v.key });
       startPb(v, 0, 0, null);
     }
     // a voice in a menu: its name (or title), its language and how many sources have it
@@ -6009,7 +6019,7 @@
 
   // Next episode from the local history (Lampa timelines), no network: {season, episode} or null.
   function nextEpisode(movie) {
-    var ch = getChoice(movie.id);
+    var ch = getChoice(movie);
     if (!ch.voice || !ch.season) return null;
     var s = ch.season, last = 0, pct = 0;
     if (ch.episode) {   // the episode watched last
@@ -6038,7 +6048,7 @@
   // What one tap plays. keys: voices to look for (remembered, else favourites); none found ->
   // the short voice menu. Series: the next unwatched episode (or the first one).
   function quickPlan(movie) {
-    var ch = getChoice(movie.id), fav = favKeys();
+    var ch = getChoice(movie), fav = favKeys();
     if (isSerial(movie)) {
       var ne = nextEpisode(movie);
       if (ne) return { season: ne.season, episode: ne.episode, keys: [ch.voice], src: ch.pin || ch.src, restart: ne.restart };
@@ -6108,7 +6118,7 @@
       if (!real.length) real = voices;
       var mine = real.filter(function (x) { return x.pref || x.fav; });
       var offer = mine.length ? mine : real;
-      if (offer.length === 1) { saveChoice(movie.id, { voice: offer[0].key, pin: '' }); go(offer[0], null); return; }
+      if (offer.length === 1) { rememberStudio(movie,offer[0],true);saveChoice(movie.id, { voice: offer[0].key, pin: '' }); go(offer[0], null); return; }
       asking = true;
       Lampa.Loading.stop();
       var items = offer.map(function (x) {
@@ -6120,7 +6130,7 @@
         items: items,
         onSelect: function (a) {
           if (a.all) { toScreen(); return; }
-          saveChoice(movie.id, { voice: a.v.key, pin: '' });
+          rememberStudio(movie,a.v);saveChoice(movie.id, { voice: a.v.key, pin: '' });
           go(a.v, null);
         },
         onBack: function () { stop(); try { Lampa.Controller.toggle(backTo); } catch (e) {} }
@@ -6197,7 +6207,7 @@
     menu: function (movie) { openView(movie); },
     // (no voice chosen for the title yet: the short voice list first, then that episode)
     playEpisode: function (movie, season, episode, ctl) {
-        var ch = getChoice(movie.id), tl = timelineOf(movie, season, episode);
+        var ch = getChoice(movie), tl = timelineOf(movie, season, episode);
       quickStart(movie, { season: season, episode: episode, keys: ch.voice ? [ch.voice] : [], src: ch.voice ? ch.pin || ch.src : null,
         restart: watched(tl), ctl: ctl || curCtl() });
     },
@@ -6641,7 +6651,7 @@
   }
   // Button text: "Continue · S2E5" for a series being watched (when enabled), else "Watch".
   function buttonLabel(movie) {
-    var plan = isSerial(movie) && quickOn(movie) && (getChoice(movie.id).voice || hasProgress(movie)) ? quickPlan(movie) : null;
+    var plan = isSerial(movie) && quickOn(movie) && (getChoice(movie).voice || hasProgress(movie)) ? quickPlan(movie) : null;
     var history = viewingHistory(movie);
     var title = plan ? tr(history === false ? 'watch_se' : 'continue_se', plan.season, plan.episode) : tr(history ? 'resume' : 'watch');
     return { text: title, season: plan ? plan.season : 0, episode: plan ? plan.episode : 0 };
@@ -6653,7 +6663,7 @@
   // Watched before but no voice chosen on this device (another device, Lampa's own «Онлайн»): the
   // short voice menu at the episode the timelines point to; the voice picked there is remembered.
   function pressButton(movie, ctl) {
-    var voice = getChoice(movie.id).voice;
+    var voice = getChoice(movie).voice;
     var plan = quickOn(movie) && (voice || hasProgress(movie)) ? quickPlan(movie) : null;
     if (!plan) { openView(movie); return; }
     if (!voice) { plan.keys = []; plan.fav = false; plan.src = null; }   // never a favourite at once: the viewer picks

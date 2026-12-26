@@ -1,3 +1,4 @@
+import voicePreferences from './voice-preferences.js';
 import cardInfo from './card-info.js';
 import {animeBroadcastRanges,broadcastEpisode} from './anime-index.js';
 const instances=new WeakMap();
@@ -292,7 +293,7 @@ export default function watchHistory(L){
  });
  const api={
   cards(){ensure();return cloud?order(cloud.results):favorite?.get?.({type:'history'}) || [];},
-  boost,
+  boost,voices:voicePreferences(L,ensure),
   alertChoice(card){preferences();return choices.get(alertId(card)) || 0;},
   muted(card){return api.alertChoice(card)>0;},
   dismissed(card,s,e){preferences();return choices.has(alertId(card)+':'+s+':'+e);},

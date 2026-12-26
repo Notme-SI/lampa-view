@@ -84,7 +84,7 @@ export default function sharedTimeline(L,enabled,history){
   if(changed)persist(ctx);
  }
  function reset(ctx){
-  choiceRequest=null;choiceCheck=0;
+  choiceRequest=null;choiceCheck=0;voiceRequest=null;voiceCheck=0;
   outbox.clear();
   generation++;for(const xhr of requests)if(xhr && xhr.abort)xhr.abort();requests.clear();
   clearTimeout(timer);timer=null;context=ctx;cursor=0;loaded=false;pulling=false;pushing=false;retryAt=0;failures=0;remote.clear();pending.clear();
@@ -105,9 +105,9 @@ export default function sharedTimeline(L,enabled,history){
  function ensure(){const ctx=resolve();if(!ctx){if(context)reset(null);return null;}if(!context || context.key!==ctx.key)reset(ctx);return context;}
  function url(ctx,method){
   const storage=method.startsWith('storage/');
-  const result=new URL(ctx.base+(storage?'/':'/timecode/')+method);
+  const result=new URL(ctx.base+(storage?'/':'/timecode/')+method.replace(/\?voices$/,''));
   if(storage){
-   result.searchParams.set('path','lampa-view-alerts');
+   result.searchParams.set('path',method.endsWith('?voices')?'lampa-view-voices':'lampa-view-alerts');
    result.searchParams.set('pathfile','profile-'+ctx.id+'-'+journalKey({...ctx,file:''}));
   }
   // CUB's explicit account and profile identify the same area on every device.
@@ -150,6 +150,35 @@ export default function sharedTimeline(L,enabled,history){
    if(choices)request(ctx,'storage/set',{version:1,choices},finish,finish);
    else finish();
   },finish);
+ }
+ let voiceRequest=null,voiceCheck=0;
+ function syncVoices(force=false){
+  if(!history?.voices || !available())return;
+  const ctx=ensure();
+  if(!ctx)return;
+  if(voiceRequest){if(force)voiceRequest.again=true;return;}
+  if(!force && Date.now()-voiceCheck<30000)return;
+  voiceCheck=Date.now();
+  const ticket=voiceRequest={};
+  function finish(){
+   if(ticket!==voiceRequest)return;
+   voiceRequest=null;
+   if(ticket.again)syncVoices(true);
+  }
+  request(ctx,'storage/get?voices',null,result=>{
+   if(!result?.success && result?.msg!=='outFile')return finish();
+   let data;
+   try{data=result.success?JSON.parse(result.data):{version:1,voices:[]};}catch(e){return finish();}
+   if(data?.version!==1 || !Array.isArray(data.voices))return finish();
+   const voices=history.voices.merge(data.voices);
+   if(voices)request(ctx,'storage/set?voices',{version:1,voices},finish,finish);
+   else finish();
+  },finish);
+ }
+ const reconnectVoices=()=>syncVoices(true);
+ if(history?.voices){
+  history.voices.sync=reconnectVoices;
+  window.addEventListener('online',reconnectVoices);
  }
  if(history)history.syncChoices=()=>syncChoices(true);
  function failed(){failures++;retryAt=Date.now()+Math.min(120000,3000*Math.pow(2,Math.min(failures,5)));health.state='offline';later(retryAt-Date.now());}
@@ -197,6 +226,7 @@ export default function sharedTimeline(L,enabled,history){
  }
  function refresh(writing=false){
   const ctx=ensure();if(!ctx || !available(writing) || pulling || Date.now()<retryAt)return;
+  syncVoices();
   pulling=true;health.state='pulling';
   const method=loaded?'changelog?since='+cursor+'&limit=1000':'dump';
   request(ctx,method,null,value=>{
@@ -272,6 +302,10 @@ export default function sharedTimeline(L,enabled,history){
  document.addEventListener('lwsEvent',event=>{if(event.detail && (event.detail.name==='timecode' || event.detail.name==='system' && event.detail.data==='reconnected'))refresh();});
  return {refresh,status:()=>({...health,pending:pending.size}),stop(){
   for(const name of resumeEvents)document.removeEventListener(name,resumeUploads);
+  if(history?.voices){
+   window.removeEventListener('online',reconnectVoices);
+   delete history.voices.sync;
+  }
   if(history)delete history.syncChoices;
   reset(null);
  }};

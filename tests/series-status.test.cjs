@@ -185,3 +185,27 @@ test('open history refreshes after two minutes without focus and retains caption
   assert.equal(requests,3);assert.equal(node.querySelector('.pt-series-status').textContent,'Серия 15/16 · Сезон 3');
  }finally{w.close();}
 });
+test('a new browser session paints saved releases before slow season details and refreshes without focus',async()=>{
+ const make=()=>new JSDOM('<body><div class="card"><div class="card__view"></div></div></body>',{url:'https://test.invalid/',runScripts:'outside-only'});
+ const card={id:105009,source:'tmdb',name:'Токийские мстители',media_type:'tv',minimal_anime:true};
+ const first=make(),second=make();
+ try{
+  for(const [w,n] of [[first.window,62],[second.window,63]]){
+   w.eval(code);
+   const node=w.document.querySelector('.card');let receive,book;
+   const L={Utils:{splitEpisodesIntoSeasons:()=>({})},Storage:{get:(k,d)=>d,set(){}},Api:{sources:{tmdb:{get:(path,p,ok)=>{if(path.endsWith('/season/1'))book=ok;else receive=ok;}}}}};
+   w.LampaView={online:{reader:()=>((s,e)=>({percent:s===4 && e===12?100:0,updated:Date.parse('2026-01-01')}))}};
+   const api=w.SeriesStatus.default(L,e=>api.paint(e),()=>true);
+   api.track(node,card);api.paint(node);
+   if(n===63)assert.match(node.querySelector('.pt-series-status').textContent,/12\/13/);
+   receive({...card,number_of_seasons:1,seasons:[{season_number:1,episode_count:63}],last_episode_to_air:{season_number:1,episode_number:n,air_date:'2026-01-03'}});
+   if(n===63)assert.equal(node.querySelector('.pt-release-count')?.textContent,'1');
+   book?.({season_number:1,episodes:[]});
+   if(n===62){
+    w.dispatchEvent(new w.Event('pagehide'));
+    const snapshot=w.localStorage.getItem('minimal_release_snapshot_v1');
+    assert.ok(snapshot && !snapshot.includes('percent'));second.window.localStorage.setItem('minimal_release_snapshot_v1',snapshot);
+   }
+  }
+ }finally{first.window.close();second.window.close();}
+});

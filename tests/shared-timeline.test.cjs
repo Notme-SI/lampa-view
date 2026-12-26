@@ -183,3 +183,37 @@ test('optional Lampac Storage synchronizes per-profile switches and dismissed ep
   assert.equal(files.size,1);assert.deepEqual(Object.keys(JSON.parse([...files.values()][0])),['version','choices']);
  }finally{a.close();b.close();}
 });
+test('AnimeVost follows the active profile and title across devices, restart, delayed replies and offline changes',()=>{
+ const files=new Map(),server=backend();
+ let offline=false,delay=false,resume;
+ server.ajax=params=>{
+  const u=new URL(params.url);
+  assert.equal(u.searchParams.get('path'),'lampa-view-voices');
+  const key=u.searchParams.get('pathfile');
+  if(offline)return params.error();
+  if(params.type==='POST')files.set(key,params.data);
+  const result=files.has(key)?{success:true,data:files.get(key)}:{success:false,msg:'outFile'};
+  if(delay){resume=()=>params.success(result);return;}
+  params.success(result);
+ };
+ const a=client(server,7,{choices:true}),b=client(server,7,{choices:true}),restart=client(server,7,{choices:true});
+ const card={id:105009,name:'Токийские мстители',source:'tmdb',media_type:'tv'};
+ try{
+  const x=a.history.voices,y=b.history.voices;
+  x.choose(card,'AnimeVost');y.sync();
+  assert.equal(y.get({...card,source:'cub',season:5}),'AnimeVost');
+  assert.equal(y.get({...card,media_type:'movie'}),'');
+  assert.ok(y.matches('Anime Vost','AnimeVost'));
+  assert.equal(y.matches('AnimeVost 2','AnimeVost'),false);
+  b.L.Account.Permit.account.profile.id=8;y.sync();assert.equal(y.get(card),'');
+  b.L.Account.Permit.account.profile.id=7;
+  offline=true;y.choose(card,'Другой перевод');
+  Object.assign(restart.store,structuredClone(b.store));
+  const z=restart.history.voices;
+  assert.equal(z.get(card),'Другой перевод');
+  offline=false;restart.w.dispatchEvent(new restart.w.Event('online'));x.sync();assert.equal(x.get(card),'Другой перевод');
+  delay=true;x.sync();x.choose(card,'AnimeVost');delay=false;resume();z.sync();
+  assert.equal(z.get(card),'AnimeVost');
+  for(const c of [a,b,restart])assert.equal(Object.keys(c.records()).length,0);
+ }finally{a.close();b.close();restart.close();}
+});

@@ -3771,7 +3771,12 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!list.length) return null;
 
     if (!serial) {
-      if (!nav && movie_choice.scope === movieChoiceScope()) {
+      var prefs=voicePrefs(),wanted=prefs?.get(movie);
+      if(!nav && wanted){
+        var named=list.filter(function(row){return prefs.matches(row.title,wanted);});
+        if(named.length===1)return named[0];
+      }
+      if (!nav && !wanted && movie_choice.scope === movieChoiceScope()) {
         for (i = 0; i < list.length; i++) if (list[i].index === movie_choice.index) return list[i];
       }
       var film=list.find(filmCheckpoint);
@@ -3917,6 +3922,11 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
           timeline: element && element.timeline || {hash:row.hash}});
       }
       if(replay)sync?.replayEpisode?.(element,row.hash);
+      var prefs=voicePrefs();
+      if(selected && !row.folder && !row.soon && !row.unassigned && prefs && !prefs.get(movie)){
+        var picked=groups.voice?.items.find(function(entry){return entry.selected;});
+        if(picked)rememberVoice(picked);else if(!serial && !nav && items.length>1)rememberVoice(row);
+      }
       row.origin.trigger('hover:enter');
     }
     if(item.variants && item.variants.length>1){
@@ -4316,6 +4326,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
   function movieChoiceScope() { return qualityScope() + ':' + currentSourceKey(); }
 
   function chooseMovie(item) {
+    rememberVoice(item);
     movie_choice = { scope: movieChoiceScope(), index: item.index };
     ui_open = '';
     lockFocus(modeWide() && items.length<=6 ? 'movievoice:' + item.index : 'movievoice');
@@ -5215,9 +5226,42 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     });
   }
 
+  function voicePrefs(){return window.LampaView?.watchHistory?.voices;}
+  var voiceAttempt=new WeakMap();
+  function rememberVoice(item){
+    if(item?.title && movie?.id)voicePrefs()?.choose(movie,item.title);
+  }
+  function restoreVoice(){
+    var prefs=voicePrefs(),wanted=prefs?.get(movie),group=groups.voice;
+    if(!wanted || !group || !filter || typeof filter.onSelect!=='function'){
+      if(filter)voiceAttempt.delete(filter);
+      return;
+    }
+    var matches=group.items.filter(function(item){return prefs.matches(item.title,wanted);});
+    if(matches.length!==1){voiceAttempt.delete(filter);return;}
+    var item=matches[0];
+    if(item.selected){voiceAttempt.delete(filter);return;}
+    var source=currentSourceKey(),season=seasonNumber();
+    var stamp=[movie.id,source,season,wanted,item.index].join('|');
+    if(voiceAttempt.get(filter)===stamp)return;
+    voiceAttempt.set(filter,stamp);
+    var target=filter,owner=componentNow(),card=movie;
+    setTimeout(function(){
+      if(target!==filter || componentNow()!==owner || movie!==card || prefs.get(card)!==wanted ||
+         voiceAttempt.get(target)!==stamp || !scope() || source!==currentSourceKey() || season!==seasonNumber())return;
+      var current=readGroups(target).voice?.items.find(function(v){return v.index===item.index && prefs.matches(v.title,wanted);});
+      if(!current || current.selected)return;
+      var select=function(){if(componentNow()===owner && prefs.get(card)===wanted)keepAlive(function(){
+       target.onSelect('filter',{stype:'voice'},{index:current.index});
+      });};
+      if(owner?.lampaViewSelect)owner.lampaViewSelect(select);else select();
+    },0);
+  }
+  if(typeof document!=='undefined')document.addEventListener('minimal:voices',schedule);
   function chooseOption(group, index) {
     if (!filter || typeof filter.onSelect !== 'function') return;
     var selectedItem=group.items.filter(function(item,seat){return (typeof item.index==='number'?item.index:seat)===index;})[0],owner=componentNow();if(group.stype==='season' && owner && selectedItem)owner.lampaViewManualSeason=sourceSeason(selectedItem);
+    if(group.stype==='voice')rememberVoice(selectedItem);
     var host_filter = filter;
     ui_open = '';
     buildRows();
@@ -5406,7 +5450,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
       var percent=ranking.percent && ranking.percent.get(item);
       if(percent!=null)box.append(aniNetPopularity(percent));
       bind(box, function () {
-        if (item.selected) return uiToggle(group.stype);
+        if (item.selected){if(group.stype==='voice')rememberVoice(item);return uiToggle(group.stype);}
         chooseOption(group, index);
       });
       row.append(box);
@@ -6327,6 +6371,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     patchHost(componentNow());
     filter = activeFilter(root) || filter;
     groups = readGroups(filter);
+    restoreVoice();
     var aniNet=aniNetApi(),aniNetOwner=componentNow(),aniNetCard=movie;
     aniNetView=aniNet?aniNet.view(movie,displaySeason(seasonNumber()),Boolean(groups.voice && aniNetOwner && aniNetOwner.lampaViewAniNetVoices && /^kodik(?:_snack)?$/i.test(currentSourceKey())),function(){
       if(!aniNet.enabled() || componentNow()!==aniNetOwner)return;
@@ -7529,6 +7574,7 @@ function lampaViewText(source,values){return window.LampaView && window.LampaVie
     if (!group || !filter || typeof filter.onSelect !== 'function') return;
 
     var current = group.items.filter(function(item,seat){return (typeof item.index==='number'?item.index:seat)===index;})[0];
+    if(stype==='voice')rememberVoice(current);
     if (current && current.selected) return;
     var owner=componentNow();if(stype==='season' && owner && current)owner.lampaViewManualSeason=sourceSeason(current);
 
