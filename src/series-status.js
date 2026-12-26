@@ -280,6 +280,9 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
   if(cache.size>80)cache.delete(cache.keys().next().value);
  }
  const cold=new Set(cache.keys());
+ if(Array.isArray(session))for(const pair of session){
+  if(Array.isArray(pair) && pair[1]?.at===cache.get(pair[0])?.at)cold.delete(pair[0]);
+ }
  const cacheKey=data=>(data.source==='minimal_shiki'?'shiki-seasoned':'tmdb')+':'+data.id+':'+(L.Storage && L.Storage.get?L.Storage.get('language','ru'):'ru');
  function persist(){
   clearTimeout(saveTimer);saveTimer=null;
