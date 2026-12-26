@@ -11,12 +11,29 @@ const {setup}=require('../fixtures/native-browser.cjs');
    await page.waitForTimeout(180);
    await page.evaluate(()=>{
     const L=Lampa;L.DeviceInput.init();L.Controller.observe();L.Storage.set('keyboard_type','system');L.Storage.set('menu_always',true);document.body.style.fontSize='24px';
-    L.Parser.get=(p,ok)=>setTimeout(()=>ok({Results:[{Title:'Киберпанк / Cyberpunk: Edgerunners (1 сезон, 1-10 из 10) 1080p',Tracker:'kinozal',Seeders:10,Size:1e9}]}),0);
+    Navigator.follow('focus',event=>L.Controller.focus(event.elem));
+    L.Parser.get=(p,ok)=>setTimeout(()=>ok({Results:Array.from({length:6},(_,i)=>({Title:'Киберпанк / Cyberpunk: Edgerunners (1 сезон, 1-10 из 10) 1080p '+i,Tracker:'kinozal',Seeders:10-i,Size:1e9+i,MagnetUri:'magnet:?xt=urn:btih:'+String(i+1).padStart(40,'0')}))}),50);
     const movie={id:105248,name:'Киберпанк: Бегущие по краю',title:'Cyberpunk: Edgerunners',original_name:'サイバーパンク エッジランナーズ',original_title:'Cyberpunk: Edgerunners',backdrop_path:'/backdrop.jpg',first_air_date:'2022-09-13',number_of_seasons:1,genres:[],source:'tmdb'};
     L.Timeline.update({hash:'torrent-fixture',card:'tv_105248',season:1,episode:1,percent:50,time:900,duration:1800});
     L.Activity.push({component:'torrents',movie,search:'Cyberpunk: Edgerunners',search_one:'Cyberpunk: Edgerunners',search_two:'Cyberpunk: Edgerunners',url:''});
    });
    await page.waitForSelector('.minimal-toolbar-label');
+   await page.waitForSelector('.torrent-list .tc-item');
+   const navigation=await page.evaluate(()=>{
+    document.body.classList.add('advanced--animation');
+    const L=Lampa,rows=Array.from(document.querySelectorAll('.torrent-list .torrent-item'));
+    const controller=L.Controller.enabled().controller;
+    const index=()=>rows.indexOf(Navigator.getFocusedElement());
+    const path=[index()];
+    for(let i=0;i<rows.length && index()<rows.length-1;i++){controller.down();path.push(index());}
+    for(let i=0;i<rows.length && index()>0;i++){controller.up();path.push(index());}
+    return {path,count:rows.length,animation:getComputedStyle(rows[0]).animationName,transform:getComputedStyle(rows[0]).transform};
+   });
+   console.log(name,navigation);
+   assert.ok(navigation.count>=3);
+   const sequence=Array.from({length:navigation.count},(_,i)=>i);
+   assert.deepEqual(navigation.path.filter(i=>i>=0),sequence.concat(sequence.slice(0,-1).reverse()));
+   assert.equal(navigation.animation,'none');assert.equal(navigation.transform,'none');
    const separator=page.locator('.activity--active .watched-history__body>span+span').first();
    await separator.waitFor({state:'attached'});
    assert.equal(await separator.evaluate(node=>getComputedStyle(node,'::before').content),'"·"');

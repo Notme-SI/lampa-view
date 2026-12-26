@@ -1,4 +1,6 @@
 {
+ "Убрать уведомление о серии": {"en":"Dismiss an episode notification","uk":"Прибрати сповіщення про серію"},
+ "Убрать все текущие уведомления": {"en":"Dismiss all current notifications","uk":"Прибрати всі поточні сповіщення"},
  "Отключить уведомления о новых сериях": {"en":"Turn off new episode notifications","uk":"Вимкнути сповіщення про нові серії"},
  "Включить уведомления о новых сериях": {"en":"Turn on new episode notifications","uk":"Увімкнути сповіщення про нові серії"},
  "Убрать из истории и сбросить прогресс": {"en":"Remove from history and reset progress","uk":"Прибрати з історії та скинути прогрес"},

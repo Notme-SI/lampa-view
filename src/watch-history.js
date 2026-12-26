@@ -78,7 +78,7 @@ export default function watchHistory(L){
   }
  }
  function validChoices(rows){
-  return Array.isArray(rows)?rows.filter(row=>Array.isArray(row) && /^(tv|shiki):[0-9]+$/.test(row[0]) &&
+  return Array.isArray(rows)?rows.filter(row=>Array.isArray(row) && /^(tv|shiki):[0-9]+(?::[1-9][0-9]{0,3}:[1-9][0-9]{0,3})?$/.test(row[0]) &&
    Number.isSafeInteger(row[1]) && row[1]!==0 && Math.abs(row[1])<=Date.now()+86400000):[];
  }
  function savePreferences(){
@@ -295,6 +295,15 @@ export default function watchHistory(L){
   boost,
   alertChoice(card){preferences();return choices.get(alertId(card)) || 0;},
   muted(card){return api.alertChoice(card)>0;},
+  dismissed(card,s,e){preferences();return choices.has(alertId(card)+':'+s+':'+e);},
+  dismiss(card,rows){
+   preferences();
+   const id=alertId(card);
+   for(const [s,e] of rows)choices.set(id+':'+s+':'+e,Date.now());
+   savePreferences();
+   L.Listener?.send?.('state:changed',{target:'favorite',reason:'release-alert',card});
+   api.syncChoices?.();
+  },
   mute(card,value){
    preferences();
    const id=alertId(card);

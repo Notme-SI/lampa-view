@@ -265,9 +265,9 @@ function watchFooter(L,node,data,series){
 export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease=()=>false){
  const alerts=episodeAlerts(L);
  const cards=new WeakMap(),cache=new Map(),pending=new Map(),queue=[];let running=0,saveTimer;
- const storage='minimal_series_release_v5',lifetime=900000;
+ const storage='minimal_series_release_v5',lifetime=900000,retention=86400000;
  const saved=L.Storage && L.Storage.get?readCache(L,storage,[]):[];
- if(Array.isArray(saved))for(const pair of saved.slice(-80))if(Array.isArray(pair) && typeof pair[0]==='string' && pair[1] && pair[1].details && Date.now()-pair[1].at<lifetime)cache.set(pair[0],pair[1]);
+ if(Array.isArray(saved))for(const pair of saved.slice(-80))if(Array.isArray(pair) && typeof pair[0]==='string' && pair[1] && pair[1].details && Date.now()-pair[1].at<retention)cache.set(pair[0],pair[1]);
  const cacheKey=data=>(data.source==='minimal_shiki'?'shiki-seasoned':'tmdb')+':'+data.id+':'+(L.Storage && L.Storage.get?L.Storage.get('language','ru'):'ru');
  function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(L.Storage && L.Storage.set)writeCache(L,storage,Array.from(cache).filter(([,entry])=>entry.details).slice(-80));},150);}
  function detailsOnly(json){if(json.source==='minimal_shiki')return {id:json.id,source:json.source,episodes:json.episodes,episodes_aired:json.episodes_aired,status:json.status,minimal_release_season:json.minimal_release_season};return {id:json.id,number_of_seasons:json.number_of_seasons,seasons:(Array.isArray(json.seasons)?json.seasons:[]).map(s=>({season_number:s.season_number,name:s.name,episode_count:s.episode_count,air_date:s.air_date})),last_episode_to_air:json.last_episode_to_air,next_episode_to_air:json.next_episode_to_air,episode_run_time:json.episode_run_time};}
@@ -276,18 +276,20 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
   if(!data)return;
   const view=node.querySelector('.card__view');if(!view)return;
   const series=data.media_type!=='movie' && !!(data.name || data.original_name || data.first_air_date || data.media_type==='tv');
-  const key=cacheKey(data),entry=cache.get(key),fresh=entry && Date.now()-entry.at<(entry.details?lifetime:60000),facts=fresh?entry.value:null;
-  const details=fresh && entry.details,historyData=details?{...data,last_episode_to_air:details.last_episode_to_air || data.last_episode_to_air,next_episode_to_air:details.next_episode_to_air,episode_run_time:details.episode_run_time || data.episode_run_time,number_of_seasons:details.number_of_seasons || data.number_of_seasons,seasons:Array.from(new Map([...(Array.isArray(data.seasons)?data.seasons:[]),...(Array.isArray(details.seasons)?details.seasons:[])].map(season=>[Number(season.season_number),season])).values())}:data;
+  const history=series && inHistory(node);
+  const key=cacheKey(data),entry=cache.get(key),age=entry?Date.now()-entry.at:Infinity;
+  const fresh=entry && (age<(entry.details?(history?120000:lifetime):60000) || entry.retryAt>Date.now());
+  const known=age<retention && entry,facts=known?.value;
+  const details=known?.details,historyData=details?{...data,last_episode_to_air:details.last_episode_to_air || data.last_episode_to_air,next_episode_to_air:details.next_episode_to_air,episode_run_time:details.episode_run_time || data.episode_run_time,number_of_seasons:details.number_of_seasons || data.number_of_seasons,seasons:Array.from(new Map([...(Array.isArray(data.seasons)?data.seasons:[]),...(Array.isArray(details.seasons)?details.seasons:[])].map(season=>[Number(season.season_number),season])).values())}:data;
   const fetchable=series && (!data.source || ['cub','tmdb','trakt','minimal_shiki'].includes(data.source)) && Number(data.id)>0;
   // Saved coordinates are useful immediately. A finished episode is not proof
   // of a finished season; only verified season metadata may upgrade its label.
   watchFooter(L,node,historyData,series);
-  const history=series && inHistory(node);
   const badge=node.querySelector('.pt-release-count');
   if(!history)badge?.remove();
   if(!series || !focused && !history)return;
   const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(data) || []:[];
-  const dates=[...table,...(fresh && entry.dates || [])];
+  const dates=[...table,...(known?.dates || [])];
   if(historyData.last_episode_to_air)dates.push(historyData.last_episode_to_air);
   const local=releaseStatus(historyData,dates);
   const available=!facts || local && (local.season>facts.season || local.season===facts.season && local.count>facts.count)?local:facts;
@@ -324,12 +326,31 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
   while(running<(document.body.classList.contains('pt-tv')?1:2) && queue.length){const task=queue.shift();
    if(![...task.nodes].some(activeCard)){pending.delete(task.key);continue;}
    running++;let done=false;
-   const finish=(json,display,dates=[])=>{if(done)return;done=true;running--;pending.delete(task.key);const table=L.TimeTable && L.TimeTable.get?L.TimeTable.get(task.data) || []:[];cache.set(task.key,{at:Date.now(),dates,details:json && Number(json.id)===Number(task.data.id)?detailsOnly(json):null,value:display || releaseStatus(json && Number(json.id)===Number(task.data.id)?{...task.data,...json}:task.data,table)});if(cache.size>80)cache.delete(cache.keys().next().value);save();for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);pump();};
+   const finish=(json,display,dates=[])=>{
+    if(done)return;
+    done=true;running--;pending.delete(task.key);
+    const table=L.TimeTable?.get?.(task.data) || [],old=cache.get(task.key);
+    const valid=json && Number(json.id)===Number(task.data.id);
+    const details=valid?detailsOnly(json):null;
+    const value=display || releaseStatus(valid?{...task.data,...json}:task.data,table);
+    const keep=old?.details && Date.now()-old.at<retention;
+    if(keep && (!valid || !value?.count && old.value?.count)){
+     old.retryAt=Date.now()+60000;
+    }else{
+     if(keep && details && !details.seasons?.length && old.details.seasons?.length)details.seasons=old.details.seasons;
+     cache.delete(task.key);
+     cache.set(task.key,{at:Date.now(),dates:dates.length?dates:keep && old.dates || [],details,value});
+    }
+    if(cache.size>80)cache.delete(cache.keys().next().value);
+    save();
+    for(const node of task.nodes)if(activeCard(node) && (inHistory(node) || node.matches('.focus,.hover,.pt-card-pointer,.pt-card-touch')))schedule(node);
+    pump();
+   };
    if(task.data.source==='minimal_shiki'){requestShikiRelease(L,task.data,(json,status)=>finish(json && {...json,source:'minimal_shiki'},status));continue;}
    const receive=json=>{
     const card={...task.data,...json};
-    const airDates=(rows,season)=>Number(rows?.season_number)===season && Array.isArray(rows.episodes)?
-     rows.episodes.filter(e=>Number(e.season_number)===season && e.air_date).map(({season_number,episode_number,air_date})=>({season_number,episode_number,air_date})):[];
+    const airDates=(rows,season)=>Number(rows?.season_number)===season && Array.isArray(rows.episodes_original || rows.episodes)?
+     (rows.episodes_original || rows.episodes).filter(e=>Number(e.season_number)===season && e.air_date).map(({season_number,episode_number,air_date})=>({season_number,episode_number,air_date})):[];
     if(json && Number(json.id)===Number(task.data.id) && isAnime(card) && Number(json.number_of_seasons)===1 && L.Utils && L.Utils.splitEpisodesIntoSeasons){
      tmdbGet(L,'tv/'+task.data.id+'/season/1',{},season=>{const base=window.LampaView && window.LampaView.animeBase;
       const complete=status=>finish(json,status || groupedAnimeRelease(L,card,season),airDates(season,1));
@@ -340,8 +361,8 @@ export default function seriesStatus(L,schedule,inHistory=()=>false,shareRelease
      const season=Number((due?next:latest)?.season_number);
      const read=window.LampaView?.online?.reader?.(card);
      const n=Number(latest?.episode_number);
-     const needDates=read && n>1 && read(season,n)?.percent<WATCHED_PERCENT &&
-      read(season,n-1)?.percent<WATCHED_PERCENT && read(season,1)?.percent>=WATCHED_PERCENT;
+     const needDates=read && n>1 && !(read(season,n)?.percent>=WATCHED_PERCENT) &&
+      !(read(season,n-1)?.percent>=WATCHED_PERCENT) && read(season,1)?.percent>=WATCHED_PERCENT;
      if(!season || !due && !needDates){finish(json);return;}
      tmdbGet(L,'tv/'+task.data.id+'/season/'+season,{},rows=>{
       const dates=airDates(rows,season);

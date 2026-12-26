@@ -4,7 +4,8 @@ import {text as t} from './i18n.js';
 import tmdbGet from './tmdb.js';
 import {profileScope} from './timeline-meta.cjs';
 import {animeTarget} from './anime-index.js';
-import {shikiReleaseStatus} from './series-status.js';
+import episodeAlerts from './episode-alerts.js';
+import {episodeCaption,shikiReleaseStatus} from './series-status.js';
 import {WATCHED_PERCENT} from './watch-threshold.js';
 
 const integer=value=>Number.isInteger(Number(value)) && Number(value)>0?Number(value):0;
@@ -79,10 +80,26 @@ export function installCardWatchMenu(L,enabled){
    const bookmark=actions.findIndex(item=>item?.where==='book' || item?.type==='book');
    const position=bookmark>0 && actions[bookmark-1]?.separator?bookmark-1:bookmark;
    const alerts=releaseAlertOption(L,card,options.onBack);
-   actions.splice(position,0,mark,...(reset?[reset]:[]),...(alerts?[alerts]:[]));
+   actions.splice(position,0,mark,...(reset?[reset]:[]),...dismissAlertOptions(L,card,options.onBack),...(alerts?[alerts]:[]));
   }
   return show.call(this,{...options,items:actions},...args);
  };
+}
+
+export function dismissAlertOptions(L,card,back){
+ if(!card?.id || card.media_type==='movie' || L.Activity?.active?.()?.friend_id)return [];
+ const history=watchHistory(L),scope=history.profile(),alerts=episodeAlerts(L),rows=alerts.pending(card);
+ if(!rows.length)return [];
+ const close=()=>{L.Select.hide();if(typeof back==='function')back();else L.Controller.toggle('content');};
+ function dismiss(selected){
+  if(scope===history.profile() && !history.muted(card))alerts.dismiss(card,selected);
+  close();
+ }
+ const title=t('Убрать уведомление о серии');
+ return [{title,onSelect(){
+  L.Select.show({title,items:rows.map(pair=>({title:episodeCaption(card.source==='minimal_shiki'?0:pair[0],pair[1]),pair})),
+   onSelect:item=>dismiss([item.pair]),onBack:close});
+ }},{title:t('Убрать все текущие уведомления'),onSelect:()=>dismiss(rows)}];
 }
 
 export function releaseAlertOption(L,card,back){

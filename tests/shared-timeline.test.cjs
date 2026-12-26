@@ -159,7 +159,7 @@ test('eight PC episodes plus five offline phone edits survive cold start after a
  }finally{pc.close();phone.close();restart.close();}
 });
 
-test('optional Lampac Storage synchronizes only per-profile alert switches',async()=>{
+test('optional Lampac Storage synchronizes per-profile switches and dismissed episodes without timeline writes',async()=>{
  const server=backend(),files=new Map(),native=server.ajax;
  server.ajax=function(params){
   const u=new URL(params.url);
@@ -175,6 +175,11 @@ test('optional Lampac Storage synchronizes only per-profile alert switches',asyn
   b.L.Account.Permit.account.profile.id=8;b.history.syncChoices();assert.equal(b.history.muted(card),false);
   b.L.Account.Permit.account.profile.id=7;b.history.mute(card,false);a.history.syncChoices();
   assert.equal(a.history.muted(card),false);
+  a.history.dismiss(card,[[4,13]]);b.history.syncChoices();
+  assert.equal(b.history.dismissed(card,4,13),true);assert.equal(b.history.dismissed(card,4,12),false);
+  b.history.dismiss(card,[[4,12]]);a.history.syncChoices();
+  assert.equal(a.history.dismissed(card,4,12),true);assert.equal(a.history.muted(card),false);
+  b.L.Account.Permit.account.profile.id=8;b.history.syncChoices();assert.equal(b.history.dismissed(card,4,13),false);
   assert.equal(files.size,1);assert.deepEqual(Object.keys(JSON.parse([...files.values()][0])),['version','choices']);
  }finally{a.close();b.close();}
 });

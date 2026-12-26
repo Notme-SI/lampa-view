@@ -32,13 +32,19 @@ export function matchesSeason(card,title){
 }
 // Visible cards only, two requests at a time, bounded cache; use the user's parser.
 export default function quality(L,$,preparePoster){
-  const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node),node=>historyNodes.has(node) || L.Activity?.active?.()?.component==='watch_history',info.shareRelease),badges=badgeLayout(status);
+  const info=cardInfo(L),hydrating=new WeakSet(),status=seriesStatus(L,node=>badges.schedule(node),historyPoster,info.shareRelease),badges=badgeLayout(status);
   const cache=new Map(),pending=new Map(),queue=[],tracked=new Map(),nodes=new WeakMap(),visible=new Set(),deferred=new Set(),releases=new Map(),overflow=new Set(),retries=new Set(),remembered=new WeakSet();let running=0,timer,saveTimer,generation=0,painted=new WeakMap();
   const cardIdentities=new WeakMap(),historyNodes=new WeakSet(),historyCards=new Map(),grades=historyQuality(L,key=>{
     for(const [node,item] of tracked){
       if(cardIdentities.get(node)===key && activeCard(node))schedule(item);
     }
   });
+  function historyPoster(node){
+    if(historyNodes.has(node))return true;
+    const active=L.Activity?.active?.();
+    return active?.component==='watch_history' || active?.component==='category_full' &&
+      active.source==='minimal_continue' && [CONTINUE,ANIME_HISTORY].includes(active.url);
+  }
   function savedCard(node){
     if(historyNodes.has(node))return true;
     if(!node.closest('.activity--active'))return false;
@@ -111,6 +117,7 @@ export default function quality(L,$,preparePoster){
     node.classList.toggle('pt-has-quality',true);
     let badge=view.querySelector('.pt-quality');
     if(!badge){badge=document.createElement('span');badge.className='pt-quality';view.appendChild(badge);}
+    badge.dataset.identity=historyCards.get(node)?.savedKey || identity || cardIdentities.get(node) || '';
     if(badge.textContent!==q)badge.textContent=q;
     const data=tracked.get(node)?.data;
     if(data){if(identity)painted.set(data,{identity,q});else painted.delete(data);}
@@ -135,9 +142,10 @@ export default function quality(L,$,preparePoster){
           }
           // The result belongs to the identity that issued this request. The older
           // catalogue cache can also group display aliases, so do not promote them.
-          if(job.identity && verifiedRelease && (q || job.history))grades.set(job.identity,q);
-          const quality=job.history?grades.get(job.identity)?.q:q;
-          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.key===job.identity)paint(node,quality,grades.getExact(job.identity)?.q===quality?job.identity:'');});
+          const target=job.history?job.savedKey:job.identity;
+          if(target && verifiedRelease && (q || job.history))grades.set(target,q);
+          const quality=job.history?grades.getExact(job.identity)?.q || grades.get(target)?.q:q;
+          job.nodes.forEach(node=>{if(!job.history || historyCards.get(node)?.savedKey===target)paint(node,quality,grades.getExact(job.identity)?.q===quality?job.identity:'');});
         }
         drain();
         const next=overflow.values().next().value;if(next){overflow.delete(next);schedule(next);}
@@ -178,7 +186,9 @@ export default function quality(L,$,preparePoster){
           const years=title.match(/\b(?:19|20)\d{2}\b/g) || [];
           if(job.year && !job.tv && years.indexOf(job.year)<0)return;
           if(job.tv && years.length && !years.some(y=>Number(y)>=Number(job.year || 1870) && Number(y)<=new Date().getFullYear()))return;
-          const details=release.info || release.Info || {},q=label(title+' '+(details.quality || details.resolution || ''));
+          const details=release.info || release.Info || {};
+          // Bare 360/480 can be episode numbers or file sizes, not a resolution.
+          const q=label(title.replace(/\b(?:360|480)\b(?!\s*[pi]\b)/gi,'')+' '+(details.quality || details.resolution || ''));
           if((rank[q] || 0)>(rank[best] || 0))best=q;
           if((rank[q] || 0)>(rank[verified] || 0) && (job.history || job.identity && animeReleaseMatches(job.data,title,variants,job.tv,true)))verified=q;
         });if(best)return finish(best,best===verified);
@@ -266,12 +276,18 @@ export default function quality(L,$,preparePoster){
     const native=metadataQuality(data);
     const confirmed=native || label(node.querySelector('.card__quality')?.textContent);
     if(confirmed && !history)grades.set(identity,confirmed,true);
-    const canonical=grades.get(identity);
+    const last=tv && (data.watch_history?.last || data.last_episode_to_air);
+    const season=Number(last?.season ?? last?.season_number),episode=Number(last?.episode ?? last?.episode_number);
+    const savedKey=history && identity && season>0 && episode>0?identity+':s'+season+'e'+episode:identity;
+    if(history)historyCards.get(node).savedKey=savedKey;
+    const current=grades.get(identity);
+    if(history && native && !grades.get(savedKey))grades.set(savedKey,native);
+    const canonical=current?.exact?current:grades.get(savedKey)?.q?grades.get(savedKey):current;
     if(confirmed && !canonical?.q){paint(node,confirmed,identity);return;}
     if(canonical?.q){paint(node,canonical.q,canonical.exact?identity:'');return;}
-    const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+identity:identity?'release:'+identity:qualityCacheKey(data,tv);
+    const year=String(data.first_air_date || data.release_date || '').slice(0,4),key=history?'history:'+savedKey:identity?'release:'+identity:qualityCacheKey(data,tv);
     if(history){
-      if(node.classList.contains('pt-has-quality')){
+      if(node.classList.contains('pt-has-quality') && (!identity || canonical?.conflict || node.querySelector('.pt-quality')?.dataset.identity!==savedKey)){
         node.querySelector('.pt-quality')?.remove();node.classList.remove('pt-has-quality');badges.schedule(node);
       }
       if(canonical || !identity)return;
@@ -284,7 +300,7 @@ export default function quality(L,$,preparePoster){
     const canReadCub=/^tmdb:(tv|movie):[1-9]\d*$/.test(identity) && L.Api?.sources?.cub?.list;
     if(!configured && !(window.alc_auto_api && window.alc_auto_api.metadataQuality) && !canReadCub)return;
     const base=L.Reguest?parserBase(configured,window.location?.protocol):'';
-    const job={key,data,year,base,apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity};pending.set(key,job);queue.push(job);drain();
+    const job={key,data,year,base,apiKey:encodeURIComponent(L.Storage.get('jackett_key','') || ''),tv,nodes:[node],generation,history,identity,savedKey};pending.set(key,job);queue.push(job);drain();
   }
   function ROOTHEIGHT(){return window.innerHeight || 1080;}
   // Postpone layout reads and new parser requests until pointer scrolling settles.
@@ -418,7 +434,15 @@ export default function quality(L,$,preparePoster){
     }
   });
   document.addEventListener('minimal:wheel-idle',()=>{if(!observer)revisit();flush();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush();});
+  function refreshHistory(){
+    if(document.hidden || document.body.matches('.pt-wheel-active,.pt-tv-busy'))return;
+    for(const node of observer?visible:tracked.keys()){
+      if(activeCard(node) && historyPoster(node) && !scrollingCard(node))badges.schedule(node);
+    }
+  }
+  window.setInterval(refreshHistory,60000);
+  window.addEventListener('online',refreshHistory);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();refreshHistory();}});
   // Focus/visibility events already queued the cards that actually changed.
   // A remote pause is not a reason to re-annotate every visible poster.
   document.addEventListener('minimal:tv-idle',flush);

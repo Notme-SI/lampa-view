@@ -165,3 +165,23 @@ test('an unfocused saved series prepares full coordinates without requesting rel
   assert.equal(node.querySelector('.pt-card-watch__label').textContent,'5 серия · 3 сезон');assert.equal(node.querySelector('.pt-card-watch').dataset.watchState,'progress');assert.equal(node.querySelector('.pt-card-watch__icon').hidden,true,'Partial episodes use their saved time, never a history icon');assert.ok(node.querySelector('.card__view>.pt-card-watch__badge'));
  }finally{w.close();}
 });
+test('open history refreshes after two minutes without focus and retains captions on transient failure',()=>{
+ const d=new JSDOM('<body><div class="card"><div class="card__view"></div></div></body>',{runScripts:'outside-only'}),w=d.window;
+ try{
+  w.eval(code);
+  let now=Date.now(),count=14,requests=0;
+  w.Date.now=()=>now;
+  const node=w.document.querySelector('.card'),L={Storage:{get:(key,f)=>f},Api:{sources:{tmdb:{get:(path,p,ok,fail)=>{
+   requests++;if(!count)return fail();
+   ok({id:146339,seasons:[{season_number:3,episode_count:16}],last_episode_to_air:{season_number:3,episode_number:count,air_date:'2020-01-01'}});
+  }}}}};
+  w.LampaView={online:{reader:()=>((s,e)=>({percent:e<=14?100:0,updated:Date.parse('2019-01-01')}))}};
+  const api=w.SeriesStatus.default(L,n=>api.paint(n),()=>true);
+  api.track(node,{id:146339,name:'Пощади меня, великий господин!',source:'tmdb',media_type:'tv'});
+  api.paint(node);assert.equal(requests,1);
+  now+=120001;count=15;api.paint(node);
+  assert.equal(requests,2);assert.equal(node.querySelector('.pt-release-count')?.textContent,'1');
+  node.classList.add('focus');now+=120001;count=0;api.paint(node);
+  assert.equal(requests,3);assert.equal(node.querySelector('.pt-series-status').textContent,'Серия 15/16 · Сезон 3');
+ }finally{w.close();}
+});

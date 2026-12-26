@@ -191,3 +191,13 @@ test('a detail missing CUB resolution can use enabled online metadata for the ex
   assert.deepEqual(offered,[51]);
  }finally{f.close();}
 });
+test('a saved episode keeps its explicit quality on a sparse response without leaking to the next episode',async()=>{
+ const f=fixture();
+ try{
+  const card=episode=>({...anime,watch_history:{last:{season:3,episode}}});
+  const first=f.row([{...card(14),quality:'SD'}],history.anime,history.source);
+  await wait(120);assert.deepEqual(first(),['SD']);
+  const next=f.row([card(14),card(15)],history.anime,history.source);
+  await wait(150);assert.deepEqual(next(),['SD','']);
+ }finally{f.close();}
+});

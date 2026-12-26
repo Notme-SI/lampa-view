@@ -57,6 +57,23 @@ async function verify(page,mobile){
    },mobile);
    await page.waitForTimeout(350);
    const unpinned=await verify(page,mobile);
+   const row=page.locator('.activity--active .torrent-list .tc-item').first();
+   const advanced=await page.evaluate(()=>document.body.classList.contains('advanced--animation'));
+   await page.evaluate(()=>document.body.classList.add('advanced--animation'));
+   const state=()=>row.evaluate(node=>{
+    const css=getComputedStyle(node),r=node.getBoundingClientRect();
+    return {x:r.x,width:r.width,animation:css.animationName,transform:css.transform,transition:css.transitionProperty};
+   });
+   const before=await state();
+   if(!mobile)await row.hover();
+   await row.evaluate(node=>node.classList.add('hover'));
+   await page.waitForTimeout(80);
+   const after=await state();
+   assert.equal(after.animation,'none');assert.equal(after.transform,'none');assert.match(after.transition,/box-shadow/);
+   assert.ok(Math.abs(after.x-before.x)<1 && Math.abs(after.width-before.width)<1);
+   await row.evaluate(node=>node.classList.remove('hover'));
+   await page.evaluate(value=>document.body.classList.toggle('advanced--animation',value),advanced);
+   console.log(name,mobile?'mobile':'desktop',before,after);
    const banner=page.locator('.activity--active .minimal-torrent-banner');
    assert.match(await banner.locator('.minimal-torrent-banner__meta').textContent(),/2025/);assert.equal(await banner.locator('.pt-watch-season,.nova-hero__progress').count(),0);
    const info=page.locator('.activity--active .torrent-item .tc-info').first();

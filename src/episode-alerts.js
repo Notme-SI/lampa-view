@@ -18,6 +18,10 @@ export function updateAlerts(previous,release,seasons,read,now,dates=[]){
   for(let e=1;e<=n;e++){const mark=read(s,e);if(mark?.percent>0 || mark?.time>0)return true;}
   return false;
  };
+ const completeThrough=n=>{
+  for(let e=1;e<=n;e++)if(!watched(season,e))return false;
+  return true;
+ };
  const complete=s=>{
   const n=s===season?count:totals.get(s);
   if(!positive(n))return false;
@@ -37,10 +41,18 @@ export function updateAlerts(previous,release,seasons,read,now,dates=[]){
    if(previous?.premiere && previous.season===season && previous.count===count)return previous;
    return {season,count,premiere:true,pending:[[season,1]],caughtUp:previous?.caughtUp || now};
   }
-  if(previous && begun && !complete(season))return {season,count,trackingPaused:true,pending:[],caughtUp:previous?.caughtUp || now};
+  if(previous && begun && !complete(season)){
+   // An episode may air between sessions, before the next refresh observed
+   // completion. Reconcile against the old frontier, not the enlarged season.
+   if(previous.season===season && count>previous.count && completeThrough(previous.count))
+    return updateAlerts({...previous,premiere:false,pending:[]},release,seasons,read,now,dates);
+   return {season,count,trackingPaused:true,pending:[],caughtUp:previous?.caughtUp || now};
+  }
  }
  if(previous?.trackingPaused && season===previous.season){
   if(complete(season))return {season,count,pending:[],caughtUp:now};
+  if(count>previous.count && completeThrough(previous.count))
+   return updateAlerts({season,count:previous.count,pending:[],caughtUp:previous.caughtUp},release,seasons,read,now,dates);
   return previous;
  }
  if(!previous){
@@ -64,6 +76,11 @@ export function updateAlerts(previous,release,seasons,read,now,dates=[]){
    }
    if(pending.length)return {season,count,pending,caughtUp:last};
   }
+  // A dated, fully watched current run is a sufficient starting point for
+  // its next episode. Older seasons can be absent on a second device.
+  if(season>1 && complete(season) && dates.some(row=>Number(row.season_number)===season &&
+   Number(row.episode_number)===count && Date.parse(row.air_date)<=now))
+   return {season,count,pending:[],caughtUp:now};
   // Do not infer completion of earlier seasons from the most recent episode.
   for(let s=season;s>=1;s--){
    const end=s===season?count:totals.get(s);
@@ -93,10 +110,16 @@ export default function episodeAlerts(L){
   const rows=L.Storage?.get?.(key,[]);
   records=new Map(Array.isArray(rows)?rows.filter(row=>Array.isArray(row)&&positive(row[1]?.season)&&positive(row[1]?.count)&&Array.isArray(row[1]?.pending)&&row[1].pending.every(p=>Array.isArray(p)&&positive(p[0])&&positive(p[1]))):[]);
  }
+ const keyFor=card=>(card.source==='minimal_shiki'?'shiki:':'tv:')+card.id;
+ function save(id,next){
+  records.delete(id);records.set(id,next);
+  if(records.size>800)records.delete(records.keys().next().value);
+  L.Storage?.set?.(key,Array.from(records));
+ }
  function alerts(card,release,online,dates=[]){
   if(!card.id || !online?.reader)return 0;
   load();
-  const id=(card.source==='minimal_shiki'?'shiki:':'tv:')+card.id;
+  const id=keyFor(card);
   const old=records.get(id);
   const history=watchHistory(L),choice=history.alertChoice(card);
 
@@ -115,6 +138,10 @@ export default function episodeAlerts(L){
   });
   let next=updateAlerts(old,shiki?{...release,season:1}:release,seasons,
    shiki?(s,e)=>raw(Number(release.season)||s,e)?.percent>=WATCHED_PERCENT?{percent:100}:raw(s,e):raw,Date.now(),shiki?[]:dates);
+  if(next?.pending.length){
+   const pending=next.pending.filter(([s,e])=>!history.dismissed(card,s,e));
+   if(pending.length!==next.pending.length)next={...next,pending,premiere:false};
+  }
   if(next && (choice>0 || choice<0 && old?.choice!==choice && !(old?.choice>0))){
    // A previous badge must not reappear after opt-in, even on another device.
    if(next.pending.length || next!==old || old.choice!==choice)next={season:next.season,count:next.count,pending:[],caughtUp:Date.now()};
@@ -125,12 +152,30 @@ export default function episodeAlerts(L){
    const fresh=next.pending.some(([s,e])=>!old?.pending.some(([a,b])=>a===s && b===e));
    if(fresh || !next.pending.length || !old?.promoted)history.boost(card,!!next.pending.length,!fresh);
    if(next.pending.length)next.promoted=true;
-   records.delete(id);records.set(id,next);
-   if(records.size>800)records.delete(records.keys().next().value);
-   L.Storage?.set?.(key,Array.from(records));
+   save(id,next);
   }
   return choice>0?0:next?.pending.length || 0;
  }
+ alerts.pending=card=>{
+  load();
+  const history=watchHistory(L);
+  return history.muted(card)?[]:(records.get(keyFor(card))?.pending || []).filter(([s,e])=>!history.dismissed(card,s,e));
+ };
+ alerts.dismiss=(card,rows)=>{
+  load();
+  const id=keyFor(card),old=records.get(id);
+  if(!old || !rows.length)return;
+  // Leave releases that arrived while the menu was open untouched.
+  const removed=[],pending=old.pending.filter(pair=>{
+   if(!rows.some(([s,e])=>s===pair[0] && e===pair[1]))return true;
+   removed.push(pair);return false;
+  });
+  if(!removed.length)return;
+  save(id,{...old,pending,premiere:false});
+  const history=watchHistory(L);
+  if(!pending.length)history.boost(card,false);
+  history.dismiss(card,removed);
+ };
  instances.set(L,alerts);
  return alerts;
 }

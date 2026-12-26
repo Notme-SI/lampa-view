@@ -10,7 +10,7 @@ import comments,{nativeCommentsVisibility,prepareNativeComment} from './comments
 import aniNetComments from './aninet-comments.js';
 import {artworkSize,logoSize,detailBackdrop,officialBanner} from './artwork.js';
 import {onlineButton,watchActions,showWatchState} from './watch-actions.js';
-import {manualWatchOption,historyResetOption,releaseAlertOption} from './card-watch-menu.js';
+import {manualWatchOption,historyResetOption,dismissAlertOptions,releaseAlertOption} from './card-watch-menu.js';
 import {releaseTypeLabel} from './online-quality.js';
 import {detailEpisodeCaption} from './series-status.js';
 import {prepareScreenshotRow,styleScreenshots,nextDetailEpisode,detailSeriesStatus,orderDetailSections,styleSuggestions,removeDetailRows} from './detail-gallery.js';
@@ -333,6 +333,7 @@ export default function detail(L,event,loadLogo,calendarIcon,readQuality){
   if(card){
    event.options.push({title:lampaViewText('Состояние просмотра'),onSelect:()=>showWatchState(L,card)});
    const mark=manualWatchOption(L,card);if(mark)event.options.push(mark);
+   event.options.push(...dismissAlertOptions(L,card,()=>L.Controller.toggle('full_start')));
    const alerts=releaseAlertOption(L,card,()=>L.Controller.toggle('full_start'));if(alerts)event.options.push(alerts);
    const reset=historyResetOption(L,card,()=>L.Controller.toggle('full_start'));if(reset)event.options.push(reset);
   }

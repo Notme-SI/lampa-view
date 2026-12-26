@@ -304,3 +304,46 @@ test('an existing episode badge promotes once, a later release promotes again',(
  assert.equal(read(12),2);assert.equal(events,2);
  assert.equal(read(12),2);assert.equal(events,2);
 });
+test('dismissed coordinates survive storage, cloud merge, later arrivals and do not touch watch progress',()=>{
+ const saved={},profile={id:1};
+ const host=()=>({Storage:{get:(k,d)=>saved[k]??d,set:(k,v)=>saved[k]=JSON.parse(JSON.stringify(v))},Utils:{hash:x=>x},Account:{Permit:{sync:true,account:{profile}}}});
+ const L=host(),alerts=mod('episode-alerts').default(L),card={id:105009,name:'Токийские мстители',source:'tmdb',media_type:'tv'};
+ const online={reader:()=>((s,e)=>({percent:e<=11?100:0}))};
+ const tick=(n,api=alerts)=>api(card,{season:1,count:n},online);
+ assert.equal(tick(11),0);assert.equal(tick(13),2);
+ const snapshot=alerts.pending(card);
+ alerts.dismiss(card,[snapshot[1]]);
+ assert.deepEqual(alerts.pending(card),[[1,12]]);
+ assert.equal(tick(13,mod('episode-alerts').default(host())),1);
+ assert.equal(tick(14),2);alerts.dismiss(card,snapshot);
+ assert.deepEqual(alerts.pending(card),[[1,14]]);
+ alerts.dismiss(card,alerts.pending(card));assert.equal(tick(14),0);
+ assert.equal(tick(15),1);
+ assert.ok(Object.keys(saved).every(key=>/release_order|episode_alerts/.test(key)));
+ const choices=Object.values(saved).find(row=>row.choices).choices;
+ assert.equal(choices.length,3);
+ const remote=mod('watch-history').default({Storage:{get:(k,d)=>d}});
+ assert.equal(remote.mergeChoices(choices),null);
+ assert.equal(remote.muted(card),false);assert.equal(remote.dismissed(card,1,13),true);
+ assert.equal(remote.dismissed(card,1,15),false);
+ profile.id=2;assert.deepEqual(alerts.pending(card),[]);
+});
+
+test('a caught-up season is still recognised after an intervening release while the screen was closed',()=>{
+ const {updateAlerts}=mod('episode-alerts');
+ for(const [season,watched,count] of [[4,11,13],[2,12,13],[3,14,15]]){
+  const read=(s,e)=>({percent:s===season && e<=watched?100:0});
+  const old={season,count:watched,trackingPaused:true,pending:[],caughtUp:10};
+  const next=updateAlerts(old,{season,count},[],read,20);
+  assert.deepEqual(next.pending,Array.from({length:count-watched},(_,i)=>[season,watched+i+1]));
+ }
+});
+test('a dated current anime season can start tracking without prior seasons on this device',()=>{
+ const {updateAlerts}=mod('episode-alerts'),now=Date.parse('2026-12-26');
+ const date={season_number:4,episode_number:11,air_date:'2026-12-12'};
+ const read=(s,e)=>({percent:s===4 && e<=11?100:0});
+ const first=updateAlerts(null,{season:4,count:11},[],read,now,[date]);
+ assert.deepEqual(first.pending,[]);
+ assert.deepEqual(updateAlerts(first,{season:4,count:13},[],read,now).pending,[[4,12],[4,13]]);
+ assert.equal(updateAlerts(null,{season:4,count:11},[],(s,e)=>e===2?{}:read(s,e),now,[date]),undefined);
+});

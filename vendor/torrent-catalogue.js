@@ -553,11 +553,32 @@
         var enabledController=L.Controller.enabled();if(!enabledController || enabledController.name!=='content')return;
         var controller=enabledController.controller;if(controller._tcInfoKeys)return;controller._tcInfoKeys=true;
         var old={right:controller.right,left:controller.left,up:controller.up,down:controller.down};
-        function current(){var focused=window.Navigator && window.Navigator.getFocusedElement && window.Navigator.getFocusedElement(),root=comp.render(),scope=root && (root.nodeType?root:root[0]),row=focused && $(focused).closest('.torrent-item.tc-item')[0];return enabled() && scope && row && scope.contains(row)?{focused:focused,row:row,scope:scope}:null;}
+        function context(){
+            var focused=window.Navigator && window.Navigator.getFocusedElement && window.Navigator.getFocusedElement();
+            var root=comp.render(),scope=root && (root.nodeType?root:root[0]);
+            if(!enabled() || !scope || !scope.isConnected)return null;
+            var row=focused && scope.contains(focused) && focused.closest('.torrent-item');
+            return {focused:focused,row:row,scope:scope};
+        }
+        function current(){var c=context();return c && c.row?c:null;}
         function focus(node,scope){L.Controller.collectionFocus(node,scope);}
         controller.right=function(){var c=current(),button=c && c.row.querySelector('.tc-info');if(button && c.focused!==button)focus(button,c.scope);else if(old.right)old.right();};
         controller.left=function(){var c=current();if(c && c.focused.classList.contains('tc-info'))focus(c.row,c.scope);else if(old.left)old.left();};
-        function vertical(step,fallback){var c=current();if(c){var rows=Array.prototype.slice.call(c.scope.querySelectorAll('.torrent-item.tc-item')),next=rows[rows.indexOf(c.row)+step];if(next){focus(next,c.scope);return;}}if(fallback)fallback();}
+        function vertical(step,fallback){
+            var c=context();
+            if(c){
+                // Native selectors exist before async decoration and can replace
+                // the original collection after the parser responds.
+                var rows=Array.from(c.scope.querySelectorAll('.torrent-list .torrent-item.selector')).filter(function(row){return row.offsetParent!==null;});
+                var index=rows.indexOf(c.row),next=rows[index+step];
+                if(next){
+                    if(index<0)L.Controller.collectionSet(c.scope);
+                    focus(next,c.scope);return;
+                }
+                if(index>=0 && step>0)return;
+            }
+            if(fallback)fallback();
+        }
         controller.up=function(){vertical(-1,old.up);};controller.down=function(){vertical(1,old.down);};
     }
     function details(row, m, owner, target) {
